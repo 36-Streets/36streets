@@ -1,0 +1,17 @@
+{
+  // Cloudflare Worker for 36streetsofficial.com: static site + contact form (worker/index.js).
+  // The custom domains are managed in the Cloudflare dashboard. CONTACT_TO (the owners' inbox) is a secret set there too.
+  "name": "36streets",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "assets": { "directory": ".", "binding": "ASSETS" },
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["website@36streetsofficial.com"] }
+  ],
+  "ratelimits": [
+    { "name": "CONTACT_LIMIT", "namespace_id": "3601", "simple": { "limit": 5, "period": 60 } }
+  ]
+}
