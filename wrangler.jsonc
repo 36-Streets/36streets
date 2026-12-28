@@ -13,5 +13,14 @@
   ],
   "ratelimits": [
     { "name": "CONTACT_LIMIT", "namespace_id": "3601", "simple": { "limit": 5, "period": 60 } }
-  ]
+  ],
+  // Pull request previews (`wrangler preview`) need their own copy of the bindings.
+  "previews": {
+    "send_email": [
+      { "name": "EMAIL", "allowed_sender_addresses": ["website@36streetsofficial.com"] }
+    ],
+    "ratelimits": [
+      { "name": "CONTACT_LIMIT", "namespace_id": "3602", "simple": { "limit": 5, "period": 60 } }
+    ]
+  }
 }
