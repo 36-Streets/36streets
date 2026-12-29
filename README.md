@@ -10,7 +10,7 @@ Catering packages match the shop's ezCater pages and link there to order. Their 
 
 ## Shop hours
 
-Hours, addresses and phone numbers are written in the Contact cards in `index.html` and match each shop's Google Maps listing as of 2026-12-28. They don't update by themselves yet. A holiday line has a `data-until` date (its last day, Seattle time) and disappears after it.
+Hours, addresses and phone numbers are written in the Contact cards in `index.html` and match each shop's Google Maps listing as of 2026-12-28. They don't update by themselves yet. A link under each shop opens its Google listing for the latest hours. A holiday line has a `data-until` date (its last day, Seattle time) and disappears after it.
 
 ## Contact form
 
