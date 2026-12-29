@@ -36,6 +36,7 @@ export function clean(type, d) {
     const v = d?.[f.k];
     if (f.kind === 'pictures') out[f.k] = (Array.isArray(v) ? v : []).filter(p => p && PICTURE.test(p.src) && !p.src.includes('..')).slice(0, f.max).map(p => ({ src: p.src, alt: text(p.alt, 120) }));
     else if (f.kind === 'color') out[f.k] = f.options.some(o => o[0] === v) ? v : f.options[0][0];
+    else if (f.kind === 'choice') { if (f.options.some(o => o[0] === v)) out[f.k] = v; else if (TYPES[type].start[f.k]) out[f.k] = TYPES[type].start[f.k]; }
     else if (f.kind === 'button') {
       const b = { label: text(v?.label, f.max) };
       if (!f.nolink) { const l = text(v?.link, 500); b.link = okLink(l) ? l : ''; }

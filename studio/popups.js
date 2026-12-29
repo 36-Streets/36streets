@@ -74,6 +74,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
   function fieldHtml(f, d) {
     const v = d[f.k], id = `pf-${f.k}`, opt = f.need ? '' : ' <em>optional</em>';
     if (f.kind === 'color') return `<div class="fl"><span id="${id}">${esc(f.label)}</span><div class="pcol" role="group" aria-labelledby="${id}">${f.options.map(([k, n, h]) => `<button type="button" data-a="color" data-f="${f.k}" data-v="${k}" aria-pressed="${v === k}"><i style="background:${h}"></i>${esc(n)}</button>`).join('')}</div></div>`;
+    if (f.kind === 'choice') return `<label class="fl"><span>${esc(f.label)}</span><select class="fi" data-f="${f.k}">${f.options.map(([k, n]) => `<option value="${k}"${(v ?? TYPES[P.cur.type].start[f.k]) === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
     if (f.kind === 'button') {
       const b = v || {}, own = b.web || (b.link && !PLACES.some(p => p[0] === b.link));
       return `<label class="fl"><span>Button words${opt}${count(b.label, f.max)}</span><input class="fi" data-f="${f.k}" data-s="label" maxlength="${f.max}" value="${esc(b.label)}"></label>
