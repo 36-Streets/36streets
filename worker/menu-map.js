@@ -21,8 +21,4 @@ export const MENU = {
   snack: { sizes: ['Each'], names: ['Snack of the Week', 'Ăn Vặt Theo Tuần'] },
   'pho-co': { sizes: ['Combo'], names: ['Phố Cổ Combo', 'Combo Phố Cổ'] },
   flight: { sizes: ['Flight'], names: ['3 Coffee Flight', 'Coffee Flight'] },
-  'cat-phin': { sizes: ['Box'], names: ['Phin Coffee Box'] },
-  'cat-egg': { sizes: ['Pack'], names: ['Egg Coffee Party Pack'] },
-  'cat-banhmi': { sizes: ['Platter'], names: ['Panini Platter'] },
-  'cat-office': { sizes: ['Package'], names: ['Office Morning'] },
 };
