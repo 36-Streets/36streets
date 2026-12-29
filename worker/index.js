@@ -1,5 +1,8 @@
-/* 36 Streets site Worker: the static site, plus POST /api/contact, which emails the contact form to the owners.
+/* 36 Streets site Worker: the static site, GET /api/menu (Clover prices, see menu.js), and POST /api/contact,
+   which emails the contact form to the owners.
    The inbox address is NOT in this public repo. It is the Worker secret CONTACT_TO (several addresses: separate with commas). */
+import { menu } from './menu.js';
+
 const FROM = { name: '36 Streets website', email: 'website@36streetsofficial.com' };
 const TOPICS = ['Just saying hi', 'Catering', 'Events and partnerships', 'Something else'];
 const MAX = { name: 100, email: 254, message: 5000, body: 32768 };
@@ -60,8 +63,10 @@ async function contact(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
-    if (new URL(request.url).pathname === '/api/contact') return contact(request, env);
+  async fetch(request, env, ctx) {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/api/contact') return contact(request, env);
+    if (pathname === '/api/menu') return menu(request, env, ctx);
     return env.ASSETS.fetch(request);
   },
 };

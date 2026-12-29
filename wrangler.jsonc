@@ -1,6 +1,7 @@
 {
-  // Cloudflare Worker for 36streetsofficial.com: static site + contact form (worker/index.js).
-  // The custom domains are managed in the Cloudflare dashboard. CONTACT_TO (the owners' inbox) is a secret set there too.
+  // Cloudflare Worker for 36streetsofficial.com: static site, contact form and Clover menu prices (worker/).
+  // The custom domains are managed in the Cloudflare dashboard. CONTACT_TO (the owners' inbox) is a secret set there too,
+  // and so are the Clover merchant ids and tokens (see README.md).
   "name": "36streets",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
