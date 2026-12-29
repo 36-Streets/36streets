@@ -4,9 +4,13 @@ Redesign of the 36 Streets coffee website, served from `main` (root) by the Clou
 
 Single page: Hanoi wall hero (drip logo, swaying leaf shadows, passers-by), menu with cart, the "Our story" storybook, "Come sip with us" (locations, interiors carousel, Instagram wall) and Contact. Plain HTML/CSS/JS, no build step. lottie-web and Google Fonts load from CDNs.
 
-Placeholders still to replace: interior photos, Kirkland-only menu items, Lynnwood phone/hours. Checkout is not connected.
+Placeholders still to replace: interior photos, Kirkland-only menu items. Checkout is not connected.
 
 Catering packages match the shop's ezCater pages and link there to order. Their prices are written in the menu, not read from Clover, so update them when ezCater changes.
+
+## Shop hours
+
+Hours, addresses and phone numbers are written in the Contact cards in `index.html` and match each shop's Google Maps listing as of 2026-12-28. They don't update by themselves yet. A link under each shop opens its Google listing for the latest hours. A holiday line has a `data-until` date (its last day, Seattle time) and disappears after it.
 
 ## Contact form
 
