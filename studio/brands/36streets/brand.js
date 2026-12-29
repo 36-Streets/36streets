@@ -4,6 +4,8 @@
 const W = '#FFFBF7', Y = '#FBAB1A', C = '#333132', N = '#3A5276', R = '#AB221C', CR = '#FAF1EC';
 (window.BRANDS = window.BRANDS || {})['36streets'] = {
   name: '36 Streets',
+  // homepage pop-ups: the website's own server, its field list and its preview page. Leave this out and Studio has no Pop-ups page.
+  popups: {api: '/api/studio', fields: '../popup/fields.js', preview: '../popup/preview.html', zone: 'Seattle time'},
   fontsCss: 'fonts/fonts.css',   // self-hosted (Dec 14): the Google Fonts link broke once and fonts silently fell back
   fonts: {display: '"Dela Gothic One",sans-serif', script: 'Licorice,cursive', body: '"Be Vietnam Pro",sans-serif', label: '"Work Sans",sans-serif', tag: '"Bebas Neue",sans-serif'},   // tag: the brand line, in the site's stand-in for the logo wordmark
   fontLoads: ['1em "Dela Gothic One"', '1em "Bebas Neue"', '1em Licorice', '1em "Be Vietnam Pro"', '600 1em "Be Vietnam Pro"', '700 1em "Work Sans"'],

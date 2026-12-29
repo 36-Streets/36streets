@@ -1,8 +1,9 @@
 /* 36 Streets site Worker: the static site, GET /api/menu (Clover prices, see menu.js), GET /api/instagram (the
-   Instagram wall, see instagram.js), a weekly check of the Instagram key, and POST /api/contact, which emails the contact form to the owners.
+   Instagram wall, see instagram.js), the homepage pop-ups and Studio's schedule page (popups.js), a weekly check of the Instagram key, and POST /api/contact, which emails the contact form to the owners.
    The inbox address is NOT in this public repo. It is the Worker secret CONTACT_TO (several addresses: separate with commas). */
 import { menu } from './menu.js';
 import { instagram, keyProblem } from './instagram.js';
+import { popups, studio, PopupStore } from './popups.js';
 
 const FROM = { name: '36 Streets website', email: 'website@36streetsofficial.com' };
 const TOPICS = ['Just saying hi', 'Catering', 'Events and partnerships', 'Something else'];
@@ -40,7 +41,7 @@ async function contact(request, env) {
   const name = oneLine(d.name), email = oneLine(d.email), list = d.list === true;
   const topic = TOPICS.includes(d.topic) ? d.topic : 'Something else';
   const message = String(d.message ?? '').replace(/\r\n?/g, '\n').trim();
-  if (!name || !/^[^\s@<>(),;:"\\[\]]+@[^\s@<>(),;:"\\[\]]+\.[^\s@<>(),;:"\\[\]]{2,}$/.test(email)) return json(400, 'invalid');
+  if ((!name && !(list && !message)) || !/^[^\s@<>(),;:"\\[\]]+@[^\s@<>(),;:"\\[\]]+\.[^\s@<>(),;:"\\[\]]{2,}$/.test(email)) return json(400, 'invalid');
   if (!message && !list) return json(400, 'invalid');
   if (name.length > MAX.name || email.length > MAX.email || message.length > MAX.message) return json(413, 'too_long');
 
@@ -49,13 +50,13 @@ async function contact(request, env) {
 
   try {
     await env.EMAIL.send({
-      to, from: FROM, replyTo: { name, email },
-      subject: message ? `${topic}: message from ${name}` : `Email list signup: ${name}`,
+      to, from: FROM, replyTo: { name: name || email, email },
+      subject: message ? `${topic}: message from ${name}` : `Email list signup: ${name || email}`,
       text: [
-        `Name: ${name}`, `Email: ${email}`, `Topic: ${topic}`,
+        `Name: ${name || '(not given)'}`, `Email: ${email}`, `Topic: ${topic}`,
         `Email list: ${list ? 'YES, wants to join the list' : 'no'}`,
         '', message || '(no message)',
-        '', '--', 'Sent from the contact form on 36streetsofficial.com. Reply to this email to answer them.',
+        '', '--', 'Sent from 36streetsofficial.com. Reply to this email to answer them.',
       ].join('\n'),
     });
   } catch (e) {
@@ -65,12 +66,16 @@ async function contact(request, env) {
   return json(200);
 }
 
+export { PopupStore };
+
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/contact') return contact(request, env);
     if (pathname === '/api/menu') return menu(request, env, ctx);
     if (pathname === '/api/instagram' || pathname.startsWith('/api/instagram/')) return instagram(request, env, ctx);
+    if (pathname === '/api/popups' || pathname.startsWith('/api/popups/')) return popups(request, env);
+    if (pathname.startsWith('/api/studio/')) return studio(request, env);
     return env.ASSETS.fetch(request);
   },
 

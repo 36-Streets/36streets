@@ -1,0 +1,197 @@
+/* Homepage pop-ups, made and scheduled in Studio.
+   Public:       GET  /api/popups                    { popups: [the one for today] }, or an empty list
+                 GET  /api/popups/image/<id>         an uploaded picture
+   Signed in:    GET  /api/studio/login?to=/studio/  Cloudflare Access asks for the sign-in here, then this goes back to Studio
+                 GET  /api/studio/popups             everything, for the schedule page
+                 PUT  /api/studio/popups/<id>        save one   DELETE removes it
+                 POST /api/studio/images             store a picture
+   Sign-in is Cloudflare Access in front of /api/studio. The Worker checks Access's signature itself, so if Access is
+   missing or misconfigured, nobody gets in. Needs ACCESS_TEAM and ACCESS_AUD (see README.md).
+   Days are shop days in Seattle time: a pop-up shows from the start of its first day to the end of its last. */
+import { DurableObject } from 'cloudflare:workers';
+import { TYPES, okLink, missing } from '../popup/fields.js';
+
+const TZ = 'America/Los_Angeles';
+const MAX_POPUPS = 200, MAX_BODY = 16384, MAX_IMAGE = 1.5e6, MAX_IMAGES = 400;
+const ID = /^[a-z0-9]{6,24}$/;
+const PICTURE = /^\/(api\/popups\/image\/[a-z0-9]{6,40}|studio\/brands\/[\w./-]+\.webp)$/;
+const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+export const today = (now = Date.now()) => dayFormat.format(now);
+const isDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+
+/* The one pop-up for a day. When two overlap, the one that starts later wins, then the one switched on last. */
+export function pick(list, day) {
+  return list.filter(p => p.on && p.start <= day && (!p.end || p.end >= day))
+    .sort((a, b) => b.start.localeCompare(a.start) || b.onAt - a.onAt)[0] || null;
+}
+
+/* Keep only the fields this type has, as plain text within their limits. */
+export function clean(type, d) {
+  const out = {};
+  const text = (v, max, long) => {
+    let s = String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\p{Cc}\u2028\u2029]/gu, c => (long && c === '\n' ? c : ' ')).trim();
+    return [...s].slice(0, max).join('');
+  };
+  for (const f of TYPES[type].fields) {
+    const v = d?.[f.k];
+    if (f.kind === 'picture') { if (v && PICTURE.test(v.src) && !v.src.includes('..')) out[f.k] = { src: v.src, alt: text(v.alt, 120) }; }
+    else if (f.kind === 'color') out[f.k] = f.options.some(o => o[0] === v) ? v : f.options[0][0];
+    else if (f.kind === 'button') {
+      const b = { label: text(v?.label, f.max) };
+      if (!f.nolink) { const l = text(v?.link, 500); b.link = okLink(l) ? l : ''; }
+      out[f.k] = b;
+    } else out[f.k] = text(v, f.max, f.long);
+  }
+  return out;
+}
+
+class Refused extends Error { constructor(status, code) { super(code); this.status = status; } }
+
+export class PopupStore extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS popups (id TEXT PRIMARY KEY, body TEXT NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, type TEXT NOT NULL, bytes BLOB NOT NULL, t INTEGER NOT NULL)');
+  }
+  all() { return this.sql.exec('SELECT body FROM popups').toArray().map(r => JSON.parse(r.body)); }
+  live(day) { return pick(this.all(), day); }
+
+  // -> { ok, popup } or { error, status }. An error thrown here would reach the caller without its details.
+  put(id, d, by, day) {
+    const old = this.all().find(p => p.id === id);
+    if (old ? d.rev !== old.rev : d.rev) return { error: old ? 'changed' : 'gone', status: 409 };
+    if (!old && this.all().length >= MAX_POPUPS) return { error: 'full', status: 409 };
+    const now = Date.now(), wasOn = !!old?.on && (!old.end || old.end >= day);
+    const p = { id, type: d.type, name: d.name, data: d.data, on: d.on, start: d.now ? day : d.start, end: d.end,
+      run: old?.run || 0, onAt: old?.onAt || 0, rev: (old?.rev || 0) + 1, by, t: now };
+    // a new run gets a new public id, so people who closed the last one see it again; an edit while it's on doesn't
+    if (p.on && !wasOn) { p.run++; p.onAt = now; } else if (p.on && d.now) p.onAt = now;
+    this.sql.exec('INSERT INTO popups (id, body) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET body = excluded.body', id, JSON.stringify(p));
+    this.sweep();
+    return { ok: true, popup: p };
+  }
+  remove(id) { this.sql.exec('DELETE FROM popups WHERE id = ?', id); this.sweep(); }
+
+  image(id) { return this.sql.exec('SELECT type, bytes FROM images WHERE id = ?', id).toArray()[0] || null; }
+  addImage(type, bytes) {
+    this.sweep();
+    if (this.sql.exec('SELECT count(*) AS n FROM images').one().n >= MAX_IMAGES) return null;
+    const id = crypto.randomUUID().replaceAll('-', '');
+    this.sql.exec('INSERT INTO images (id, type, bytes, t) VALUES (?, ?, ?, ?)', id, type, bytes, Date.now());
+    return id;
+  }
+  sweep() {   // pictures no pop-up uses, once they are a day old (a newer one may belong to a pop-up that isn't saved yet)
+    const used = new Set(this.all().map(p => p.data.picture?.src.split('/').pop()));
+    for (const { id } of this.sql.exec('SELECT id FROM images WHERE t < ?', Date.now() - 864e5).toArray()) if (!used.has(id)) this.sql.exec('DELETE FROM images WHERE id = ?', id);
+  }
+}
+
+const store = env => env.POPUPS.get(env.POPUPS.idFromName('main'));
+const reply = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+
+/* ---------- who is asking ---------- */
+const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const part = s => JSON.parse(new TextDecoder().decode(bytes(s)));
+let keys = { at: 0, url: '', list: [] };
+async function accessKey(team, kid) {
+  const url = `https://${team}/cdn-cgi/access/certs`;
+  const find = () => keys.url === url && keys.list.find(k => k.kid === kid);
+  // ask again after an hour, or when Access signs with a key we haven't seen, but at most once a minute
+  if (Date.now() - keys.at > 3600e3 || (!find() && Date.now() - keys.at > 60e3)) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`Access keys answered ${r.status}`);
+    keys = { at: Date.now(), url, list: (await r.json()).keys || [] };
+  }
+  return find() || null;
+}
+async function signedIn(request, env) {
+  const team = (env.ACCESS_TEAM || '').trim().replace(/^https:\/\//, '').replace(/\/+$/, ''), aud = (env.ACCESS_AUD || '').trim();
+  if (!team || !aud) {
+    // pull request previews have their own empty storage and no Access; wrangler.jsonc opens them for trying things out
+    if (env.STUDIO_OPEN === 'preview') return 'preview';
+    throw new Refused(503, 'not_set_up');
+  }
+  const [h, p, s, extra] = (request.headers.get('cf-access-jwt-assertion') || '').split('.');
+  if (!s || extra !== undefined) throw new Refused(401, 'signed_out');
+  let who;
+  try {
+    const head = part(h), jwk = head.alg === 'RS256' && await accessKey(team, head.kid);
+    if (!jwk) throw new Error('unknown key');
+    const key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, bytes(s), new TextEncoder().encode(`${h}.${p}`))) throw new Error('bad signature');
+    who = part(p);
+  } catch (e) { console.error(`studio sign-in: ${e.message}`); throw new Refused(401, 'signed_out'); }
+  const now = Date.now() / 1000;
+  if (who.iss !== `https://${team}` || ![].concat(who.aud).includes(aud) || !(who.exp > now) || who.nbf > now + 60 || !who.email) throw new Refused(401, 'signed_out');
+  return who.email;
+}
+
+/* ---------- the routes ---------- */
+const sniff = b => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF ? 'image/jpeg'
+  : String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP' ? 'image/webp' : '';
+
+async function body(request, max) {
+  if (Number(request.headers.get('content-length')) > max) throw new Refused(413, 'too_big');
+  const b = new Uint8Array(await request.arrayBuffer());
+  if (b.length > max) throw new Refused(413, 'too_big');
+  return b;
+}
+
+export async function popups(request, env) {
+  const { pathname } = new URL(request.url), id = pathname.match(/^\/api\/popups\/image\/([a-z0-9]{6,40})$/)?.[1];
+  if (request.method !== 'GET') return new Response(null, { status: 405, headers: { allow: 'GET' } });
+  if (id) {
+    const p = await store(env).image(id);
+    return p ? new Response(p.bytes, { headers: { 'content-type': p.type, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } }) : new Response(null, { status: 404 });
+  }
+  if (pathname !== '/api/popups') return new Response(null, { status: 404 });
+  let live = null;
+  try { live = await store(env).live(today()); } catch (e) { console.error(`popups: ${e.message}`); } // the homepage just shows none
+  return Response.json({ popups: live ? [{ id: `${live.id}-${live.run}`, type: live.type, ...live.data }] : [] }, { headers: { 'cache-control': 'public, max-age=60' } });
+}
+
+export async function studio(request, env) {
+  const url = new URL(request.url), path = url.pathname.slice('/api/studio/'.length), m = request.method;
+  try {
+    const who = await signedIn(request, env);
+    if (path === 'login' && m === 'GET') {
+      const to = url.searchParams.get('to') || '/studio/';
+      return Response.redirect(url.origin + (/^\/studio\/[\w/]*$/.test(to) ? to : '/studio/') + '#popups', 302);
+    }
+    if (m !== 'GET' && request.headers.get('origin') !== url.origin) throw new Refused(403, 'forbidden');
+
+    if (path === 'popups' && m === 'GET') return reply({ who, today: today(), popups: await store(env).all() });
+
+    if (path === 'images' && m === 'POST') {
+      const b = await body(request, MAX_IMAGE), type = sniff(b);
+      if (!type) throw new Refused(415, 'not_a_picture');
+      const id = await store(env).addImage(type, b);
+      if (!id) throw new Refused(409, 'full');
+      return reply({ src: `/api/popups/image/${id}` });
+    }
+
+    const id = path.match(/^popups\/([^/]+)$/)?.[1];
+    if (id && ID.test(id) && m === 'DELETE') { await store(env).remove(id); return reply({ ok: true }); }
+    if (id && ID.test(id) && m === 'PUT') {
+      let d;
+      try { d = JSON.parse(new TextDecoder().decode(await body(request, MAX_BODY))); } catch (e) { throw e instanceof Refused ? e : new Refused(400, 'invalid'); }
+      if (!d || !Object.hasOwn(TYPES, d.type)) throw new Refused(400, 'invalid');
+      const p = { type: d.type, name: String(d.name ?? '').replace(/\s+/g, ' ').trim().slice(0, 60), data: clean(d.type, d.data), on: d.on === true, now: d.now === true,
+        start: isDay(d.start) ? d.start : '', end: isDay(d.end) ? d.end : '', rev: Number(d.rev) || 0 };
+      const day = today(), start = p.now ? day : p.start;
+      if (p.on) {
+        if (!start || (p.end && p.end < start)) throw new Refused(400, 'dates');
+        if (missing(p.type, p.data).length) throw new Refused(400, 'incomplete');
+      }
+      const r = await store(env).put(id, p, who, day);
+      if (r.error) throw new Refused(r.status, r.error);
+      return reply(r);
+    }
+    throw new Refused(404, 'not_found');
+  } catch (e) {
+    if (e instanceof Refused) return reply({ ok: false, error: e.message }, e.status);
+    console.error(`studio: ${e.message}`);
+    return reply({ ok: false, error: 'unavailable' }, 503);
+  }
+}

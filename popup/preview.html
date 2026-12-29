@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pop-up preview</title>
+<base href="/">
+<link rel="stylesheet" href="studio/brands/36streets/fonts/fonts.css">
+<link rel="stylesheet" href="popup/popup.css">
+<style>html,body{height:100%;margin:0}body{background:#FBAB1A url(wall-plaster-768.webp) center/512px;background-blend-mode:hard-light}</style>
+</head>
+<body>
+<script>
+/* Studio's preview: shows the pop-up it is sent with the site's own code. Nothing here goes anywhere or takes the cursor. */
+HTMLElement.prototype.focus = function () {};
+addEventListener('click', e => { if (e.target.closest('a')) e.preventDefault(); }, true);
+addEventListener('submit', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true);
+addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.popup) window.SitePopup.open(e.data.popup); });
+</script>
+<script src="popup/popup.js"></script>
+</body>
+</html>
