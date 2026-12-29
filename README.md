@@ -4,7 +4,7 @@ Redesign of the 36 Streets coffee website, served from `main` (root) by the Clou
 
 Single page: Hanoi wall hero (drip logo, swaying leaf shadows, passers-by), menu with cart, the "Our story" storybook, "Come sip with us" (locations, interiors carousel, Instagram wall) and Contact. Plain HTML/CSS/JS, no build step. lottie-web and Google Fonts load from CDNs.
 
-Placeholders still to replace: interior photos, Instagram feed, Kirkland-only menu items, Lynnwood phone/hours. Checkout is not connected.
+Placeholders still to replace: interior photos, Kirkland-only menu items, Lynnwood phone/hours. Checkout is not connected.
 
 Catering packages match the shop's ezCater pages and link there to order. Their prices are written in the menu, not read from Clover, so update them when ezCater changes.
 
@@ -30,3 +30,17 @@ Secrets on the `36streets` Worker, never in this repo:
 - `CLOVER_LYN_MERCHANT`, `CLOVER_LYN_TOKEN`: the same for Lynnwood. If both shops share one Clover account, use the same values.
 
 `worker/menu-map.js` says which Clover item is which. Items it can't match are listed in the Worker's logs; pin them there by Clover item id.
+
+## Instagram wall
+
+`/api/instagram` (`worker/instagram.js`) reads the latest 24 posts of @36streetsofficial through Meta's official API, read only, and serves small copies of the pictures. New posts show up within about 15 minutes. Until the key is set, the wall shows the placeholder pictures in `ig/`.
+
+One secret on the `36streets` Worker, never in this repo: `INSTAGRAM_TOKEN`. To make it, or to replace it:
+
+1. At https://developers.facebook.com/apps, open the shop's app. If there is none, create one with the use case **Manage messaging & content on Instagram** and connect the shop's business portfolio.
+2. Go to **Use cases > Customize > API setup with Unified login**. The first time, select **Create new configuration > Create from template**. Its preview should say that the token never expires.
+3. Under **Generate access tokens**, add @36streetsofficial as an Instagram Tester. Accept the invite on instagram.com in a browser: **Settings > Website permissions > Apps and websites > Tester invites**.
+4. Select **Generate token** next to the account, choose the shop's portfolio and Instagram account, and copy the token. Meta shows it once.
+5. In Cloudflare, open **Workers & Pages > 36streets > Settings > Variables and secrets** and save it as the secret `INSTAGRAM_TOKEN`.
+
+The app can stay in Development mode and needs no App Review, because it only reads the shop's own account. The key stops working if the app is removed from the portfolio or the Instagram account moves to another one. The Worker checks it every Monday and emails `CONTACT_TO` if Meta refuses it.
