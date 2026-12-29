@@ -1,7 +1,7 @@
 {
-  // Cloudflare Worker for 36streetsofficial.com: static site, contact form and Clover menu prices (worker/).
+  // Cloudflare Worker for 36streetsofficial.com: static site, contact form, Clover menu prices and Instagram wall (worker/).
   // The custom domains are managed in the Cloudflare dashboard. CONTACT_TO (the owners' inbox) is a secret set there too,
-  // and so are the Clover merchant ids and tokens (see README.md).
+  // and so are the Clover and Instagram keys (see README.md).
   "name": "36streets",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
@@ -15,8 +15,11 @@
   "ratelimits": [
     { "name": "CONTACT_LIMIT", "namespace_id": "3601", "simple": { "limit": 5, "period": 60 } }
   ],
+  "images": { "binding": "IMAGES" }, // shrinks the Instagram pictures
+  "triggers": { "crons": ["0 17 * * 1"] }, // Mondays 17:00 UTC: is the Instagram key still good?
   // Pull request previews (`wrangler preview`) need their own copy of the bindings.
   "previews": {
+    "images": { "binding": "IMAGES" },
     "send_email": [
       { "name": "EMAIL", "allowed_sender_addresses": ["website@36streetsofficial.com"] }
     ],
