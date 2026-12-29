@@ -80,12 +80,12 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
         ${f.nolink ? '' : `<label class="fl"><span>Button goes to</span><select class="fi" data-f="${f.k}" data-s="place"><option value="">Choose…</option>${PLACES.map(([k, n]) => `<option value="${k}"${!own && b.link === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="web"${own ? ' selected' : ''}>A web address</option></select></label>
         ${own ? `<label class="fl"><span>Web address</span><input class="fi" type="url" data-f="${f.k}" data-s="link" value="${esc(b.link)}" placeholder="https://"></label>` : ''}`}`;
     }
-    if (f.kind === 'picture') {
-      const pics = ITEMS.filter(i => i.img).map(i => [new URL(`${BASE}${i.img}.webp`, document.baseURI).pathname, i.en]);
-      return `<div class="fl"><span>${esc(f.label)}${opt}</span><div class="ppic">${v ? `<img src="${esc(v.src)}" alt="">` : `<span class="none">${ic('image')}</span>`}<div>
-          <button type="button" data-a="upload" data-f="${f.k}">${v ? 'Upload another' : 'Upload'}</button>${v ? `<button type="button" data-a="nopic" data-f="${f.k}">Remove</button>` : ''}</div></div>
-          <details><summary>Use a menu picture</summary><div class="pgrid">${pics.map(([s, n]) => `<button type="button" data-a="pic" data-f="${f.k}" data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${v?.src === s}"><img src="${esc(s)}" alt="" loading="lazy"></button>`).join('')}</div></details></div>
-        ${v ? `<label class="fl"><span>What the picture shows</span><input class="fi" data-f="${f.k}" data-s="alt" maxlength="120" value="${esc(v.alt)}" placeholder="Read aloud to people who can't see it"></label>` : ''}`;
+    if (f.kind === 'pictures') {
+      const pics = ITEMS.filter(i => i.img).map(i => [new URL(`${BASE}${i.img}.webp`, document.baseURI).pathname, i.en]), l = v || [], full = l.length >= f.max;
+      return `<div class="fl"><span>${esc(f.label)}${opt}${f.max > 1 ? `<i class="pct">${l.length}/${f.max}</i>` : ''}</span>
+          ${l.map((p, i) => `<div class="ppic"><img src="${esc(p.src)}" alt=""><div><input class="fi" data-f="${f.k}" data-i="${i}" maxlength="120" value="${esc(p.alt)}" aria-label="What picture ${i + 1} shows" placeholder="What it shows"><span class="prow">${f.max > 1 && i ? `<button type="button" data-a="first" data-f="${f.k}" data-i="${i}">Make it the main one</button>` : ''}<button type="button" data-a="nopic" data-f="${f.k}" data-i="${i}">Remove</button></span></div></div>`).join('')}
+          <button type="button" class="add" data-a="upload" data-f="${f.k}"${full && f.max > 1 ? ' disabled' : ''}>${ic('plus')}${full && f.max === 1 ? 'Upload another' : 'Upload a picture'}</button>
+          <details${P.more ? ' open' : ''}><summary>Use a menu picture</summary><div class="pgrid">${pics.map(([s, n]) => { const on = l.some(p => p.src === s); return `<button type="button" data-a="pic" data-f="${f.k}" data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${on}"${full && !on && f.max > 1 ? ' disabled' : ''}><img src="${esc(s)}" alt="" loading="lazy"></button>`; }).join('')}</div></details></div>`;
     }
     const a = `class="fi" data-f="${f.k}" maxlength="${f.max}"`;
     return `<label class="fl"><span>${esc(f.label)}${opt}${count(v, f.max)}</span>${f.long ? `<textarea ${a} rows="3">${esc(v)}</textarea>` : `<input ${a} value="${esc(v)}">`}</label>`;
@@ -143,12 +143,12 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
 
   /* ---------- the stage: both sizes, then the calendar ---------- */
   const SIZES = [['Computer', 1280, 800], ['Phone', 390, 800]];
-  let frames = [], fresh = true, last = '';
+  let frames = [], last = '', shown = '';
   function drawStage() {
     const show = P.cur || winner(P.today) || [...P.list].filter(p => status(p) === 'scheduled').sort((a, b) => a.start.localeCompare(b.start))[0];
     if (!frames.length || !stage.querySelector('.pprev')) {
       stage.innerHTML = `<h2 id="ppH"></h2><div class="pprev">${SIZES.map(([n, w, h]) => `<figure style="--w:${w};--h:${h}"><div class="pfr"><iframe title="${n} preview" src="${esc(new URL(C.preview, document.baseURI).href)}" width="${w}" height="${h}"></iframe></div><figcaption>${n}</figcaption></figure>`).join('')}</div><p class="note" id="ppN"></p><h2>Calendar</h2><div class="pcal" id="ppC"></div>`;
-      frames = [...stage.querySelectorAll('iframe')]; fresh = true;
+      frames = [...stage.querySelectorAll('iframe')];
       frames.forEach(f => f.addEventListener('load', () => { f.ready = true; show2(true); })); fit();
     }
     $('ppH').textContent = !show ? 'Preview' : P.cur ? 'Preview' : status(show) === 'scheduled' ? `Next: ${title(show)}` : `On the site now: ${title(show)}`;
@@ -157,8 +157,8 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
   }
   function show2(force) {
     if (!P.show) return; const d = { id: 'preview', type: P.show.type, ...P.show.data }, k = JSON.stringify(d);
-    if (!force && k === last) return; last = k;
-    for (const f of frames) if (f.ready) f.contentWindow.postMessage({ popup: d }, location.origin);
+    if (!force && k === last) return; last = k; const anim = !!force || shown !== P.show.id; shown = P.show.id;
+    for (const f of frames) if (f.ready) f.contentWindow.postMessage({ popup: d, animate: anim }, location.origin);
   }
   function fit() {
     const w = stage.clientWidth; if (!w || !frames.length) return;
@@ -179,6 +179,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
   }
 
   /* ---------- what people do ---------- */
+  function addPic(c, k, p) { const l = c.data[k] ||= [], max = TYPES[c.type].fields.find(f => f.k === k).max; if (max === 1) l.length = 0; if (l.length < max) l.push(p); }
   const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; let upField = '';
   input.addEventListener('change', async () => {
     const f = input.files[0], c = P.cur; input.value = ''; if (!f || !c) return;
@@ -186,7 +187,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
       let pic; try { pic = await shrinkImage(f); } catch { throw new Problem('not_a_picture'); }
       const { src } = await call('images', { method: 'POST', body: await (await fetch(pic.data)).blob() });
       if (P.cur !== c) return;
-      c.data[upField] = { src, alt: '' }; P.err = ''; drawEdit(); drawStage();
+      addPic(c, upField, { src, alt: '' }); P.err = ''; drawEdit(); drawStage();
     } catch (e) { if (P.cur === c) { P.err = say(e); refresh(); } }
   });
   const clickAct = {
@@ -203,8 +204,13 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
     },
     color: b => { P.cur.data[b.dataset.f] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); refresh(); show2(); },
     upload: b => { upField = b.dataset.f; input.click(); },
-    nopic: b => { delete P.cur.data[b.dataset.f]; drawEdit(); drawStage(); },
-    pic: b => { P.cur.data[b.dataset.f] = { src: b.dataset.v, alt: b.dataset.n }; drawEdit(); drawStage(); },
+    nopic: b => { P.cur.data[b.dataset.f].splice(b.dataset.i, 1); drawEdit(); drawStage(); },
+    first: b => { const l = P.cur.data[b.dataset.f]; l.unshift(...l.splice(b.dataset.i, 1)); drawEdit(); drawStage(); },
+    pic: b => {
+      const { f, v, n } = b.dataset, l = P.cur.data[f] ||= [], at = l.findIndex(p => p.src === v);
+      if (at < 0) addPic(P.cur, f, { src: v, alt: n }); else l.splice(at, 1);
+      P.more = true; drawEdit(); drawStage(); P.more = false; box.querySelector(`.pgrid [data-v="${v}"]`)?.focus({ preventScroll: true });
+    },
   };
   // leaving with unsaved changes: a draft saves itself, one that people can see asks first
   let leaving = false;
@@ -219,6 +225,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
   box.addEventListener('input', e => {
     const t = e.target, c = P.cur; if (!c) return; leaving = false; P.err = '';
     if (t.dataset.r) { c[t.dataset.r] = t.value; if (t.dataset.r !== 'name') drawCal(); }
+    else if (t.dataset.i) c.data[t.dataset.f][t.dataset.i].alt = t.value;
     else if (t.dataset.s) {
       const v = c.data[t.dataset.f] ||= {};
       if (t.dataset.s === 'place') { v.web = t.value === 'web'; v.link = v.web ? '' : t.value; drawEdit(); box.querySelector(`[data-f="${t.dataset.f}"][data-s="${v.web ? 'link' : 'place'}"]`)?.focus(); }

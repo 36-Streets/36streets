@@ -7,13 +7,14 @@ export const TYPES = {
       { k: 'heading', label: 'Headline', max: 32, need: true },
       { k: 'viet', label: 'Vietnamese line', max: 28 },
       { k: 'text', label: 'Text', max: 120, long: true },
-      { k: 'picture', label: 'Picture', kind: 'picture' },
+      { k: 'pictures', label: 'Pictures', kind: 'pictures', max: 3, need: true },
       { k: 'price', label: 'Price', max: 6 },
       { k: 'color', label: 'Colour', kind: 'color', options: [['red', 'Red', '#AB221C'], ['navy', 'Navy', '#3A5276'], ['yellow', 'Yellow', '#FBAB1A']] },
       { k: 'button', label: 'Button', kind: 'button', max: 22 },
       { k: 'fine', label: 'Small print', max: 60 },
     ],
-    start: { heading: 'Coffee Flight', viet: '', text: 'Salt, egg and condensed milk coffee, side by side.', price: '', color: 'red', button: { label: 'See the menu', link: '#menu' }, fine: '' },
+    start: { heading: 'Coffee flight', viet: 'Muối, trứng và bạc xỉu', text: 'Salt coffee, egg coffee and bạc xỉu in three small glasses, so you don’t have to choose.', price: '',
+      pictures: [{ src: '/studio/brands/36streets/ca-phe-trung.webp', alt: 'Egg coffee' }, { src: '/studio/brands/36streets/ca-phe-muoi.webp', alt: 'Salt coffee' }, { src: '/studio/brands/36streets/bac-xiu.webp', alt: 'Bạc xỉu' }], color: 'red', button: { label: 'See the menu', link: '#menu' }, fine: '' },
   },
   newsletter: {
     name: 'Newsletter', about: 'A postcard with an email box to join the list',
@@ -24,7 +25,7 @@ export const TYPES = {
       { k: 'button', label: 'Button', kind: 'button', max: 22, nolink: true, need: true },
       { k: 'thanks', label: 'Message after they join', max: 100, long: true },
     ],
-    start: { heading: 'Join the list', viet: '', text: 'New drinks and shop news, by email.', button: { label: 'Sign me up' }, thanks: 'Thank you. You are on the list.' },
+    start: { heading: 'Letters from the counter', viet: 'Thư từ phố cổ', text: 'New drinks, small stories and the odd treat, sent to your inbox now and then.', button: { label: 'Join us' }, thanks: 'We’ll write when there’s something worth sipping.' },
   },
   announcement: {
     name: 'Announcement', about: 'A hanging shop sign for big news',
@@ -33,7 +34,7 @@ export const TYPES = {
       { k: 'heading', label: 'Headline', max: 32, need: true },
       { k: 'viet', label: 'Vietnamese line', max: 28 },
       { k: 'text', label: 'Text', max: 160, long: true },
-      { k: 'picture', label: 'Picture', kind: 'picture' },
+      { k: 'pictures', label: 'Picture', kind: 'pictures', max: 1 },
       { k: 'button', label: 'Button', kind: 'button', max: 22 },
       { k: 'fine', label: 'Small print', max: 60 },
     ],
@@ -50,7 +51,8 @@ export function missing(type, data) {
   const out = [];
   for (const f of TYPES[type].fields) {
     const v = data[f.k];
-    if (f.kind === 'button') {
+    if (f.kind === 'pictures') { if (f.need && !v?.length) out.push('Add a picture.'); }
+    else if (f.kind === 'button') {
       if (f.need && !v?.label) out.push('Add the words on the button.');
       if (!f.nolink && v?.label && !v.link) out.push('Choose where the button goes.');
       if (!f.nolink && v?.link && !okLink(v.link)) out.push('The button address has to start with https://.');
