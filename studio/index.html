@@ -2973,7 +2973,7 @@ function setView(v, hash, push) {
   if (v !== 'start') $('tkind').textContent = KINDS[v === 'popup' ? 'popup' : S.type].n;
   if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash || location.pathname + location.search);
   here = location.hash; savedNote();
-  if (was !== v) scrollTo(0, 0); if (was === 'popup' && v !== was) PPA?.close(); syncUI();
+  if (v !== 'start') startUI?.leave(); if (was !== v) scrollTo(0, 0); if (was === 'popup' && v !== was) PPA?.close(); syncUI();
 }
 // swap two views; `from` (a picture) grows into what `to()` returns
 function swapView(from, fn, to) {

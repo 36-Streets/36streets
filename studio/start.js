@@ -1,3 +1,4 @@
+import { fibers } from './fibers.js';
 /* Studio's start screen and the Designs view (Billy, Dec 29): pick what to make, then start from scratch, from a template or
    from something saved. The Designs view (saved files + templates, as pictures or as a list) is one component, used on the
    start screen and in the editor's side panel. index.html owns the designs, the drawing and the navigation; this only shows them. */
@@ -120,6 +121,8 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   /* ---------- the start screen ---------- */
   /* It opens on one question, what to make. Saved work is on the other side of the toggle (Billy, Dec 30). A place is '' (the
      question), a kind (how to start one), 'saved', or 'saved=<kind>'. */
+  let glow;   // the moving background, made the first time the question shows
+  const back = v => { if (v && (glow === undefined || glow?.lost)) { try { glow = fibers(); } catch (e) { glow = null; } } if (v && glow) host.prepend(glow.el); glow?.run(v); };
   let page = '', last = '';   // last: the side of the toggle someone came from
   function home(place = '') {
     page = place || ''; host.querySelectorAll('.dth').forEach(killLogos); jobs = []; views.length = 0; if (panel.firstChild) panel.innerHTML = '';
@@ -132,7 +135,8 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
       : load ? `<div class="st-in">${mode}<section class="st-lib"></section></div>`
       : `<div class="st-in">${mode}<div class="st-q"><h2 tabindex="-1">What are you making?</h2>
         <div class="st-kinds">${kinds.map((k, i) => `<button type="button" class="st-card" data-go="${k}" style="--i:${i}"><span class="st-art"><span class="dth"></span></span><b>${esc(KINDS[k].n)}</b><small>${esc(KINDS[k].about)}</small></button>`).join('')}</div></div></div>`;
-    if (load) { browser(host.querySelector('.st-lib'), { filter: page.slice(6), wide: true, tabs: true, head: 'Designs' }); return; }
+    if (load) { back(false); browser(host.querySelector('.st-lib'), { filter: page.slice(6), wide: true, tabs: true, head: 'Designs' }); return; }
+    back(!page);
     const w = host.querySelector('.st-art')?.clientWidth || 260;
     if (kind) host.querySelectorAll('[data-tpl]').forEach((b, i) => queue(b.querySelector('.dth'), tpl[i], w - 28, w * .625 - 24));
     else host.querySelectorAll('.st-kinds [data-go]').forEach(b => { const x = ready(b.dataset.go)[0]; if (x) queue(b.querySelector('.dth'), x, w, w * .5625, { fmt: 'tv', live: b.dataset.go === 'bumper' }); });
@@ -148,5 +152,5 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   }
   const refresh = () => views.forEach(fill);
   let rw = 0; addEventListener('resize', () => { clearTimeout(rw); const w0 = innerWidth; rw = setTimeout(() => { if (!host.hidden && w0 !== home.w) { home.w = w0; home(page); } }, 250); });
-  return { home, last: () => last, inPanel, refresh, notes: () => views.forEach(V => V.el.isConnected && sift(V)), thumb: id => host.querySelector(`.dcard[data-id="${CSS.escape(id)}"] .dth`), paintNow: id => { const at = jobs.findIndex(j => j[1].id === id && j[0].closest('.dcard')); if (at >= 0) { const [j] = jobs.splice(at, 1); paint(...j); } } };
+  return { home, leave: () => back(false), last: () => last, inPanel, refresh, notes: () => views.forEach(V => V.el.isConnected && sift(V)), thumb: id => host.querySelector(`.dcard[data-id="${CSS.escape(id)}"] .dth`), paintNow: id => { const at = jobs.findIndex(j => j[1].id === id && j[0].closest('.dcard')); if (at >= 0) { const [j] = jobs.splice(at, 1); paint(...j); } } };
 }
