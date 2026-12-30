@@ -2885,7 +2885,7 @@ const act = {
   del: async id => {
     if (id === CUR) save(); const at = DESIGNS.findIndex(x => x.id === id), d = DESIGNS[at], raw = localStorage.getItem(dkey(id)), open = id === CUR && VIEW === 'design';
     DESIGNS.splice(at, 1); localStorage.removeItem(dkey(id)); if (id === CUR) CUR = ''; CLOUD?.forget(id, d.rev || -1);
-    saveList(); if (open) await goStart(d.type);
+    saveList(); if (open) await goStart(`saved=${d.type}`);
     toast(`Deleted ${d.name}.`, () => { storeDesign(id, JSON.parse(raw)); d.rev = CLOUD?.back(id); DESIGNS.splice(Math.min(at, DESIGNS.length), 0, d); touch(d); saveList(); startUI.refresh(); });
   }
 };
@@ -2896,7 +2896,7 @@ function reopen() {   // the open design changed underneath: show it as it is no
   const tab = S.tab; if (editId) closeEditor(true); if (assetId) closeAsset(); if (SEL) deselect();
   loadDesign(CUR); hydrate(); S.tab = tab; syncUI(); showTitle(); itemsUI(); libUI(); render(false);
 }
-function goneNow(id, d) { if (id !== CUR) return; CUR = ''; saveList(); if (VIEW === 'design') return goStart(d.type).then(() => toast(`${d.name} was deleted on another device.`)); }
+function goneNow(id, d) { if (id !== CUR) return; CUR = ''; saveList(); if (VIEW === 'design') return goStart(`saved=${d.type}`).then(() => toast(`${d.name} was deleted on another device.`)); }
 let shownList = '', wanted = '';   // wanted: a design's address that opened before the website's list was in
 const SAVED = {   // the note next to the title: [text, more about it]
   saving: ['Saving…'], saved: ['Saved', 'Saved on the website, for everyone who can sign in'],
@@ -2973,7 +2973,7 @@ function setView(v, hash, push) {
   if (v !== 'start') $('tkind').textContent = KINDS[v === 'popup' ? 'popup' : S.type].n;
   if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash || location.pathname + location.search);
   here = location.hash; savedNote();
-  if (was !== v) scrollTo(0, 0); if (was === 'popup' && v !== was) PPA?.close(); syncUI();
+  if (v !== 'start') startUI?.leave(); if (was !== v) scrollTo(0, 0); if (was === 'popup' && v !== was) PPA?.close(); syncUI();
 }
 // swap two views; `from` (a picture) grows into what `to()` returns
 function swapView(from, fn, to) {
@@ -2983,15 +2983,15 @@ function swapView(from, fn, to) {
   t.ready.catch(() => {}); t.finished.finally(() => { clearNames(); root.classList.remove('vt-go'); });
 }
 const okToLeave = async () => VIEW !== 'popup' || !PPA || await PPA.leave();
-async function goStart(kind = null, {push = true, hash = kind ? `#new=${kind}` : ''} = {}) {
+async function goStart(place = '', {push = true, hash = !place ? '' : place.startsWith('saved') ? `#${place}` : `#new=${place}`} = {}) {
   if (!await okToLeave()) return false;
   const id = VIEW === 'design' ? CUR : ''; tidy();
-  swapView(id && big.querySelector('.fig > *'), () => { setView('start', hash, push); title(null); startUI.home(kind); killLogos(big); big.innerHTML = ''; lastBig = null; if (id) startUI.paintNow(id); $('start').querySelector('h2')?.focus({preventScroll: true}); },
+  swapView(id && big.querySelector('.fig > *'), () => { setView('start', hash, push); title(null); startUI.home(place); killLogos(big); big.innerHTML = ''; lastBig = null; if (id) startUI.paintNow(id); $('start').querySelector('h2')?.focus({preventScroll: true}); },
     () => { const th = startUI.thumb(id)?.firstElementChild, r = th?.getBoundingClientRect(); return r && r.top < innerHeight ? th : null; });
   return true;
 }
 async function goDesign(id, {push = true, from} = {}) {
-  if (!DESIGNS.some(d => d.id === id)) return goStart(null, {push: false});
+  if (!DESIGNS.some(d => d.id === id)) return goStart('', {push: false});
   if (VIEW === 'design' && id === CUR) return true;
   if (!await okToLeave()) return false;
   const stay = VIEW !== 'start' && tabNow() === 'designs'; tidy();
@@ -3002,10 +3002,10 @@ async function goDesign(id, {push = true, from} = {}) {
   return true;
 }
 async function goPopup(id, t, {push = true} = {}) {
-  if (!PPA) return goStart('popup', {push: false});
+  if (!PPA) return goStart('saved=popup', {push: false});
   if (!await okToLeave()) return false;
-  if (PPA.state() !== 'ready') { await goStart('popup', {push: false}); const s = PPA.state(); if (s === 'out') PPA.signIn(); else toast(s === 'loading' ? 'Still loading the pop-ups. Try again in a moment.' : s === 'setup' ? 'Pop-ups can be made once the website’s Studio sign-in is set up.' : 'The website did not answer. Reload to try again.'); return false; }
-  if (id && !PPA.list().some(p => p.id === id)) return goStart('popup', {push: false});
+  if (PPA.state() !== 'ready') { await goStart(t ? 'popup' : 'saved=popup', {push: false}); const s = PPA.state(); if (s === 'out') PPA.signIn(); else toast(s === 'loading' ? 'Still loading the pop-ups. Try again in a moment.' : s === 'setup' ? 'Pop-ups can be made once the website’s Studio sign-in is set up.' : 'The website did not answer. Reload to try again.'); return false; }
+  if (id && !PPA.list().some(p => p.id === id)) return goStart('saved=popup', {push: false});
   const stay = VIEW === 'popup' && PTAB === 'designs'; tidy(); PTAB = stay ? 'designs' : 'popups';
   swapView(null, () => { setView('popup', `#popup=${id || 'new'}`, push); if (id) PPA.open(id); else PPA.create(t.type, t.data || {heading: 'Your headline', color: 'red', art: 'none'}); if (stay) startUI.inPanel('popup'); });
   return true;
@@ -3013,13 +3013,13 @@ async function goPopup(id, t, {push = true} = {}) {
 async function route() {   // the address -> a view: on load, and on the browser's Back and Forward
   const [k, v] = location.hash.slice(1).split('='); let ok;
   if (k === 'design') ok = await goDesign(v, {push: false});
-  else if (k === 'popup' && v !== 'new' && PPA?.state() === 'loading') ok = await goStart('popup', {push: false, hash: location.hash});   // boot() comes back here once the list is in
+  else if (k === 'popup' && v !== 'new' && PPA?.state() === 'loading') ok = await goStart('saved=popup', {push: false, hash: location.hash});   // boot() comes back here once the list is in
   else if (k === 'popup' && v !== 'new') ok = await goPopup(v, null, {push: false});
-  else ok = await goStart(k === 'popups' || k === 'popup' ? 'popup' : k === 'new' && KINDS[v] && (v !== 'popup' || B.popups) ? v : null, {push: false});
+  else ok = await goStart(k === 'popups' || k === 'popup' ? 'saved=popup' : k === 'saved' ? (KINDS[v] ? `saved=${v}` : 'saved') : k === 'new' && KINDS[v] && (v !== 'popup' || B.popups) ? v : '', {push: false});
   return ok;
 }
 addEventListener('popstate', async () => { const was = here; if (await route() === false && VIEW === 'popup') history.pushState(null, '', was); here = location.hash; });
-$('tback').addEventListener('click', () => goStart());
+$('tback').addEventListener('click', () => goStart(startUI.last()));   // back to the side it was opened from
 
 /* ---------- Export (Billy, Dec 14): top-right button; PNG of every screen, at full size, per format ----------
    Drawn with HTML-in-Canvas (drawElementImage): the very same frames as the preview, no screenshot step.
@@ -3173,7 +3173,7 @@ async function boot() {
   setName = nameBar($('tname2'), {max: 60, label: 'Name of this design', icon: ic('edit'), onRename: v => titleFor?.onName(v)});
   startUI = start({B, KEY, KINDS, ICONS, ago, killLogos, act, match: (q, t) => hit(norm(q).split(/\s+/).filter(Boolean), t), host: $('start'), panel: $('dlist'), designs: () => DESIGNS, templates: () => TPLS, cur: () => VIEW === 'design' ? CUR : VIEW === 'popup' ? location.hash.slice(7) : '', draw: drawThumb, popups: () => PPA, store: () => CLOUD?.state()});
   if (B.designs) CLOUD = (await import('./cloud.js')).cloud({api: B.designs.api, KEY, D: cloudD});
-  if (pop) PPA = await pop.start({B, BASE, ITEMS, ICONS, toast, shrinkImage, title: t => { if (VIEW !== 'popup') return; if (t) title(t); else if (PTAB === 'popups') goStart('popup'); }, onTab: f => { tabFns.push(f); f(VIEW === 'popup'); }});
+  if (pop) PPA = await pop.start({B, BASE, ITEMS, ICONS, toast, shrinkImage, title: t => { if (VIEW !== 'popup') return; if (t) title(t); else if (PTAB === 'popups') goStart('saved=popup'); }, onTab: f => { tabFns.push(f); f(VIEW === 'popup'); }});
   let first = true;   // a pop-up's own address has to wait for the website's list
   PPA?.onList(() => {
     if (VIEW === 'popup' && PPA.current()) history.replaceState(null, '', here = `#popup=${PPA.current()}`);   // a new pop-up has a lasting address once it is saved
