@@ -225,9 +225,9 @@ export function fibers() {
     st.w = w; st.h = h; st.fit = clamp(w / h / 1.5, .6, 1); render();
   }
   function pace(ms) {   // half a second of slow frames is one step down
-    if (++seen < 20) return;   // the first ones also carry the page's own start
+    if (++seen < 6) return;   // the first ones also carry the page's own start
     slow = ms > 24 ? slow + ms : Math.max(0, slow - ms); if (slow < 700) return;
-    slow = 0; if (sharp > 1) { sharp = Math.max(1, sharp - .5); resize(); } else if (sharp > .75) { sharp = .75; resize(); } else if (ms > 45) { frozen = true; st.intro = INTRO; render(); }
+    slow = 0; if (ms > 200) sharp = .75; if (sharp > 1) { sharp = Math.max(1, sharp - .5); resize(); } else if (sharp > .75) { sharp = .75; resize(); } else if (ms > 45) { frozen = true; st.intro = INTRO; render(); }
   }
   function frame(now) {
     raf = 0; if (!on || lost || document.hidden || !el.isConnected) return;
