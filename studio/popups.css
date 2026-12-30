@@ -45,3 +45,8 @@ body:has(.app.pp) .toast{left:auto;right:18px}   /* off the panel's own buttons 
 .app.pp .stage{grid-template-rows:1fr;align-content:stretch}#play[hidden]{display:none}
 @media(min-width:901px){.app.pp #ppStage{position:sticky;top:16px;align-self:start}}   /* the preview stays in view while the form scrolls */
 .ppic>div{flex:1}.ppic .prow{display:flex;flex-wrap:wrap;gap:6px}#ppBox .add{margin-top:0;color:var(--ink);min-height:44px}#ppBox .add:disabled,.pgrid button:disabled{opacity:.4;cursor:default}
+.pset{border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;margin:0;display:grid;gap:10px}.pset legend{font-size:13px;padding:0 4px}.pset em{font-style:normal;color:var(--mute);font-size:12px}
+.pfocus{position:relative;display:block;padding:0;border:0;border-radius:10px;overflow:hidden;cursor:crosshair;background:var(--well)}.pfocus img{display:block;width:100%}
+.pfocus i{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #1d1d20,inset 0 0 0 2px #1d1d20;pointer-events:none}
+.pgrid.wide{grid-template-columns:repeat(3,minmax(0,1fr))}.pgrid.wide button{aspect-ratio:3/2;padding:0;overflow:hidden}.pgrid.wide img{object-fit:cover}
+#ppBox .prow{display:flex;gap:8px}#ppBox .prow .add{flex:1}.pcol{flex-wrap:wrap}.pcol button{flex:1 1 40%}

@@ -74,12 +74,26 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
   function fieldHtml(f, d) {
     const v = d[f.k], id = `pf-${f.k}`, opt = f.need ? '' : ' <em>optional</em>';
     if (f.kind === 'color') return `<div class="fl"><span id="${id}">${esc(f.label)}</span><div class="pcol" role="group" aria-labelledby="${id}">${f.options.map(([k, n, h]) => `<button type="button" data-a="color" data-f="${f.k}" data-v="${k}" aria-pressed="${v === k}"><i style="background:${h}"></i>${esc(n)}</button>`).join('')}</div></div>`;
-    if (f.kind === 'choice') return `<label class="fl"><span>${esc(f.label)}</span><select class="fi" data-f="${f.k}">${f.options.map(([k, n]) => `<option value="${k}"${(v ?? TYPES[P.cur.type].start[f.k]) === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+    if (f.kind === 'choice') return `<label class="fl"><span>${esc(f.label)}</span><select class="fi" data-f="${f.k}">${f.options.map(([k, n]) => `<option value="${k}"${(v ?? f.def ?? TYPES[P.cur.type].start[f.k]) === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
     if (f.kind === 'button') {
       const b = v || {}, own = b.web || (b.link && !PLACES.some(p => p[0] === b.link));
       return `<label class="fl"><span>Button words${opt}${count(b.label, f.max)}</span><input class="fi" data-f="${f.k}" data-s="label" maxlength="${f.max}" value="${esc(b.label)}"></label>
         ${f.nolink ? '' : `<label class="fl"><span>Button goes to</span><select class="fi" data-f="${f.k}" data-s="place"><option value="">Choose…</option>${PLACES.map(([k, n]) => `<option value="${k}"${!own && b.link === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="web"${own ? ' selected' : ''}>A web address</option></select></label>
         ${own ? `<label class="fl"><span>Web address</span><input class="fi" type="url" data-f="${f.k}" data-s="link" value="${esc(b.link)}" placeholder="https://"></label>` : ''}`}`;
+    }
+    if (f.kind === 'offer') {
+      const o = v || {};
+      return `<fieldset class="pset"><legend>${esc(f.label)}${opt}</legend>${f.parts.map(([k, n, max, eg]) => `<label class="fl"><span>${esc(n)}${count(o[k], max)}</span><input class="fi" data-f="${f.k}" data-s="${k}" maxlength="${max}" value="${esc(o[k])}" placeholder="${esc(eg)}"></label>`).join('')}
+        <label class="fl"><span>Shown as</span><select class="fi" data-f="${f.k}" data-s="style">${f.options.map(([k, n]) => `<option value="${k}"${o.style === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label></fieldset>`;
+    }
+    if (f.kind === 'photo') {
+      const [x, y] = v?.focus || [50, 50];
+      return `<div class="fl"><span>${esc(f.label)}${opt}</span>
+          ${v ? `<button type="button" class="pfocus" data-a="focus" data-f="${f.k}" aria-label="Part of the photo to keep in view. Tap it, or use the arrow keys."><img src="${esc(v.src)}" alt="" draggable="false"><i style="left:${x}%;top:${y}%"></i></button>
+          <p class="hint">Tap the part that should always stay in view.</p>
+          <input class="fi" data-f="${f.k}" data-s="alt" maxlength="120" value="${esc(v.alt)}" aria-label="What the photo shows" placeholder="What the photo shows">` : f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ''}
+          <div class="prow"><button type="button" class="add" data-a="upload" data-f="${f.k}">${ic('plus')}${v ? 'Upload another' : 'Upload a photo'}</button>${v ? `<button type="button" class="add" data-a="nophoto" data-f="${f.k}">Remove</button>` : ''}</div>
+          ${C.photos?.length ? `<details${P.more ? ' open' : ''}><summary>Use a shop photo</summary><div class="pgrid wide">${C.photos.map(([s, n]) => `<button type="button" data-a="photo" data-f="${f.k}" data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${v?.src === s}"><img src="${esc(s)}" alt="" loading="lazy"></button>`).join('')}</div></details>` : ''}</div>`;
     }
     if (f.kind === 'pictures') {
       const pics = ITEMS.filter(i => i.img).map(i => [new URL(`${BASE}${i.img}.webp`, document.baseURI).pathname, i.en]), l = v || [], full = l.length >= f.max;
@@ -181,14 +195,30 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
 
   /* ---------- what people do ---------- */
   function addPic(c, k, p) { const l = c.data[k] ||= [], max = TYPES[c.type].fields.find(f => f.k === k).max; if (max === 1) l.length = 0; if (l.length < max) l.push(p); }
+  // a photo runs to the card's edges, so it keeps more pixels than a cut-out product picture
+  async function shrinkPhoto(file) {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
+    const as = (t, q) => new Promise(ok => c.toBlob(ok, t, q));
+    let b = await as('image/webp', .8); if (b?.type !== 'image/webp') b = await as('image/jpeg', .82);   // Safari can't write WebP
+    return b.size > 1.4e6 ? as('image/jpeg', .6) : b;
+  }
+  function setFocus(b, x, y) {
+    const n = [x, y].map(v => Math.round(Math.min(100, Math.max(0, v)))); P.cur.data[b.dataset.f].focus = n;
+    Object.assign(b.querySelector('i').style, { left: `${n[0]}%`, top: `${n[1]}%` }); refresh(); show2();
+  }
+  box.addEventListener('keydown', e => {
+    const b = e.target.closest('.pfocus'), d = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key]; if (!b || !d) return;
+    e.preventDefault(); const f = P.cur.data[b.dataset.f].focus || [50, 50]; setFocus(b, f[0] + d[0], f[1] + d[1]);
+  });
   const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; let upField = '';
   input.addEventListener('change', async () => {
-    const f = input.files[0], c = P.cur; input.value = ''; if (!f || !c) return;
+    const f = input.files[0], c = P.cur, photo = c && TYPES[c.type].fields.find(q => q.k === upField)?.kind === 'photo'; input.value = ''; if (!f || !c) return;
     try {
-      let pic; try { pic = await shrinkImage(f); } catch { throw new Problem('not_a_picture'); }
-      const { src } = await call('images', { method: 'POST', body: await (await fetch(pic.data)).blob() });
+      let pic; try { pic = photo ? await shrinkPhoto(f) : await (await fetch((await shrinkImage(f)).data)).blob(); } catch { throw new Problem('not_a_picture'); }
+      const { src } = await call('images', { method: 'POST', body: pic });
       if (P.cur !== c) return;
-      addPic(c, upField, { src, alt: '' }); P.err = ''; drawEdit(); drawStage();
+      if (photo) c.data[upField] = { src, alt: '', focus: [50, 50] }; else addPic(c, upField, { src, alt: '' }); P.err = ''; drawEdit(); drawStage();
     } catch (e) { if (P.cur === c) { P.err = say(e); refresh(); } }
   });
   const clickAct = {
@@ -205,6 +235,9 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
     },
     color: b => { P.cur.data[b.dataset.f] = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); refresh(); show2(); },
     upload: b => { upField = b.dataset.f; input.click(); },
+    focus: (b, e) => { if (!e.detail) return; const q = b.getBoundingClientRect(); setFocus(b, (e.clientX - q.left) / q.width * 100, (e.clientY - q.top) / q.height * 100); },   // detail 0 = Enter or Space, which has no place
+    nophoto: b => { delete P.cur.data[b.dataset.f]; drawEdit(); drawStage(); },
+    photo: b => { const { f, v, n } = b.dataset; P.cur.data[f] = { src: v, alt: n, focus: [50, 50] }; P.more = true; drawEdit(); drawStage(); P.more = false; box.querySelector(`.pgrid [data-v="${v}"]`)?.focus({ preventScroll: true }); },
     nopic: b => { P.cur.data[b.dataset.f].splice(b.dataset.i, 1); drawEdit(); drawStage(); },
     first: b => { const l = P.cur.data[b.dataset.f]; l.unshift(...l.splice(b.dataset.i, 1)); drawEdit(); drawStage(); },
     pic: b => {
@@ -221,7 +254,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
     if (await save({ on: false })) { toast('Draft saved.'); return true; }
     leaving = true; return false;
   }
-  for (const el of [box, stage]) el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) clickAct[b.dataset.a]?.(b); });
+  for (const el of [box, stage]) el.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) clickAct[b.dataset.a]?.(b, e); });
   let tm = 0;
   box.addEventListener('input', e => {
     const t = e.target, c = P.cur; if (!c) return; leaving = false; P.err = '';

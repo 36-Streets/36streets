@@ -1,9 +1,11 @@
 /* 36 Streets homepage pop-ups: one renderer for the site and for Studio's preview.
    SitePopup.open(data, {base, onSubmit, onClose, animate, layout}) shows one now, replacing any open one (animate:false skips the entrance). SitePopup.auto(list, opts) applies the homepage rules.
-   data: {id, type:'promo'|'newsletter'|'announcement', heading, viet, text, fine, button:{label, link},
+   data: {id, type:'promo'|'photo'|'newsletter'|'announcement', heading, viet, text, fine, button:{label, link},
      promo: pictures:[{src, alt}] (1 to 3), price, color:'red'|'navy'|'yellow'
-     newsletter: thanks
-     announcement: tag, pictures:[{src, alt}] (0 or 1),
+     photo and newsletter: photo:{src, alt, focus:[x, y] in % = the part to keep in view} (one finished picture, runs to the card's edges), side:'left'|'right'|'top' (phones always show it on top),
+       color:'paper'|'red'|'navy'|'yellow' (the words' side), offer:{lead, big, after, style:'words'|'stamp'}, for example 'Save' '20% off' 'any bag of beans'
+     newsletter: thanks (without a photo it shows our street drawing)
+     announcement: sign:'dark' (oiled wood on twine, the default)|'light' (painted metal on a chain), tag, pictures:[{src, alt}] (0 or 1),
      art: floating illustrations behind the card, one of SitePopup.themes ('coffee', 'landmarks', 'farm', 'tet', 'none'); left out = the design's own default} */
 (function (global) {
   'use strict';
@@ -24,10 +26,14 @@
       "desk": {"w":760,"h":380,"t":0.82,"pics":{"1":{"s":0.85,"x":3,"y":-7},"2":{"s":0.8,"x":5,"y":-13},"3":{"s":0.71,"x":5.2,"y":-14.6}},"stamp":{"w":108,"x":42,"y":76}},
       "tablet": {"w":592,"h":380,"t":0.82,"pics":{"1":{"s":0.9,"x":3,"y":-12},"2":{"s":0.84,"x":5,"y":-18},"3":{"s":0.78,"x":5.5,"y":-22.9}},"stamp":{"w":108,"x":42,"y":76}},
       "phone": {"w":344,"h":216,"t":0.9,"pics":{"1":{"s":0.9,"x":0,"y":-2},"2":{"s":0.86,"x":0,"y":-2},"3":{"s":0.83,"x":-0.7,"y":-1.8}},"stamp":{"w":84,"x":18,"y":56}}},
+    "photo": {
+      "desk": {"w":780,"h":410,"t":0.86,"tw":540,"th":236},
+      "tablet": {"w":620,"h":400,"t":0.8,"tw":500,"th":250},
+      "phone": {"w":344,"h":204,"t":0.9}},
     "newsletter": {
-      "desk": {"w":740,"h":370,"t":0.8},
-      "tablet": {"w":620,"h":360,"t":0.74},
-      "phone": {"w":344,"h":140,"t":0.85}},
+      "desk": {"w":740,"h":370,"t":0.8,"tw":540,"th":220},
+      "tablet": {"w":620,"h":360,"t":0.74,"tw":500,"th":230},
+      "phone": {"w":344,"h":168,"t":0.85}},
     "announcement": {
       "desk": {"w":620,"h":290,"t":0.8,"pics":{"1":{"s":1,"x":0,"y":0}}},
       "tablet": {"w":540,"h":290,"t":0.76,"pics":{"1":{"s":1,"x":0,"y":0}}},
@@ -242,7 +248,7 @@
         "tablet": {"e":"r","at":20.3,"out":5.3,"w":18,"r":75},
         "phone": {"e":"t","at":88,"out":1.6,"w":10,"r":75}}]},
     "none": {"name": "None", "pieces": []}}};/*END*/
-  const DEFAULT_ART = {promo: 'coffee', newsletter: 'landmarks', announcement: 'farm'};
+  const DEFAULT_ART = {promo: 'coffee', photo: 'coffee', newsletter: 'landmarks', announcement: 'farm'};
   // Vietnamese zodiac: [width, height] of each drawing. From October on, the animal is the coming year's. art: 'tet-rooster' asks for one by name.
   const ZODIAC = {rat: [655, 816], buffalo: [655, 816], tiger: [588, 816], cat: [560, 816], dragon: [550, 816], snake: [658, 816], horse: [655, 816], goat: [655, 816], monkey: [656, 816], rooster: [655, 816], dog: [503, 816], pig: [655, 816]};
   const animal = a => { const now = new Date(), k = (/^tet-(\w+)$/.exec(a || '') || [])[1]; return ZODIAC[k] ? k : Object.keys(ZODIAC)[(now.getFullYear() + (now.getMonth() > 8 ? 1 : 0) - 4) % 12]; };
@@ -257,8 +263,8 @@
     return `<div class="p-art" aria-hidden="true">${t.pieces.map((p, i) => piece(real(at(p, screen()), z), i, base)).join('')}</div>`;
   }
   function dress(dlg, type, L) {
-    const c = L.cards[type][screen()], S = (el, v) => { if (el) for (const k in v) el.style.setProperty('--' + k, v[k]); }, p = dlg.querySelector('.p-pics'), m = p && c.pics[p.dataset.n];
-    S(dlg.querySelector('.p-rig'), {cw: c.w, ch: c.h, t: c.t}); if (m) S(p, {ps: m.s, px: m.x, py: m.y}); if (c.stamp) S(dlg.querySelector('.p-stamp'), {sw: c.stamp.w, sx: c.stamp.x, sy: c.stamp.y});
+    const c = {...LAYOUT.cards[type][screen()], ...(L.cards[type] || {})[screen()]}, S = (el, v) => { if (el) for (const k in v) el.style.setProperty('--' + k, v[k]); }, p = dlg.querySelector('.p-pics'), m = p && c.pics[p.dataset.n];
+    S(dlg.querySelector('.p-rig'), {cw: c.w, ch: c.h, t: c.t, tw: c.tw || c.w, th: c.th || c.h}); const o = dlg.querySelector('.p-offer strong'); if (o) { o.style.fontSize = '40px'; o.style.fontSize = Math.min(small() ? 76 : 88, 40 * o.parentNode.clientWidth / o.scrollWidth * .985).toFixed(1) + 'px'; } if (m) S(p, {ps: m.s, px: m.x, py: m.y}); if (c.stamp) S(dlg.querySelector('.p-stamp'), {sw: c.stamp.w, sx: c.stamp.x, sy: c.stamp.y});
   }
   // the drawings grow or shrink with the room above the card, so heads aren't cut off on short screens
   function fitArt(dlg) { const rig = dlg.querySelector('.p-rig'), room = Math.max(parseFloat(getComputedStyle(rig).marginTop), (innerHeight - rig.offsetHeight) / 2); dlg.querySelector('.p-art').style.setProperty('--s', Math.min(1, Math.max(.55, room / (small() ? 104 : 212))).toFixed(3)); }
@@ -287,18 +293,25 @@
   const text = d => d.text ? `<p class="p-text">${esc(d.text)}</p>` : '';
   const go = d => d.button && d.button.label ? `<a class="p-go" href="${esc(safeLink(d.button.link))}">${esc(d.button.label)}</a>` : '';
   const fine = d => d.fine ? `<p class="p-fine">${esc(d.fine)}</p>` : '';
-  const pics = (d, base, max) => { const l = (d.pictures || []).slice(0, max); return l.length ? `<div class="p-pics" data-n="${l.length}">${l.map(p => `<img src="${esc(/^(https:|data:|blob:|\/)/.test(p.src) ? p.src : base + p.src)}" alt="${esc(p.alt)}">`).join('')}</div>` : ''; };
+  const url = (s, base) => esc(/^(https:|data:|blob:|\/)/.test(s) ? s : base + s);
+  const PAINT = ['paper', 'red', 'navy', 'yellow'], face = d => `data-side="${['left', 'right', 'top'].includes(d.side) ? d.side : 'left'}" data-color="${PAINT.includes(d.color) ? d.color : 'paper'}"`;
+  const shot = (p, base) => { const f = (p && p.focus || []).map(n => Math.min(100, Math.max(0, +n || 0))); return `<div class="p-shot">${p && p.src ? `<img src="${url(p.src, base)}" alt="${esc(p.alt)}" style="object-position:${f.length === 2 ? f[0] + '% ' + f[1] + '%' : '50% 50%'}">` : ''}</div>`; };
+  const deal = d => { const o = d.offer; if (!o || !o.big) return ''; const s = k => o[k] ? `<span>${esc(o[k])}</span> ` : ''; return o.style === 'stamp' ? `<p class="p-line">${s('lead')}<b>${esc(o.big)}</b> ${s('after')}</p>` : `<p class="p-offer">${s('lead')}<strong>${esc(o.big)}</strong> ${s('after')}</p>`; };
+  const seal = d => { const o = d.offer; if (!o || !o.big || o.style !== 'stamp') return ''; const w = String(o.big).trim().split(/\s+/), l = w.length > 1 ? w.pop() : ''; return stamp(w.join(' '), l); };
+  const pics = (d, base, max) => { const l = (d.pictures || []).slice(0, max); return l.length ? `<div class="p-pics" data-n="${l.length}">${l.map(p => `<img src="${url(p.src, base)}" alt="${esc(p.alt)}">`).join('')}</div>` : ''; };
 
-  function stamp(price) {
-    const id = 'pst' + uid, p = String(price).replace(/^\$/, '');
-    return `<div class="p-stamp"><svg viewBox="0 0 200 200" role="img" aria-label="$${esc(p)}"><defs><path id="${id}" d="M100,100 m-66,0 a66,66 0 1,1 132,0 a66,66 0 1,1 -132,0"/></defs><circle cx="100" cy="100" r="90" fill="none" stroke="#AB221C" stroke-width="5"/><circle cx="100" cy="100" r="50" fill="none" stroke="#AB221C" stroke-width="2.5"/><text fill="#AB221C" style="font:700 19px 'Work Sans',sans-serif"><textPath href="#${id}" textLength="408" lengthAdjust="spacing">VIETNAM · VIETNAM · </textPath></text><text x="100" y="102" fill="#3A5276" text-anchor="middle" dominant-baseline="central" style="font:400 ${p.length < 3 ? 44 : p.length < 4 ? 32 : 21}px 'Dela Gothic One',sans-serif">$${esc(p)}</text></svg></div>`;
+  function stamp(big, low) {   // low = a second, smaller line
+    const id = 'pst' + uid, p = String(big), n = p.length;
+    return `<div class="p-stamp"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><path id="${id}" d="M100,100 m-66,0 a66,66 0 1,1 132,0 a66,66 0 1,1 -132,0"/></defs><circle cx="100" cy="100" r="90" fill="none" stroke="#AB221C" stroke-width="5"/><circle cx="100" cy="100" r="50" fill="none" stroke="#AB221C" stroke-width="2.5"/><text fill="#AB221C" style="font:700 19px 'Work Sans',sans-serif"><textPath href="#${id}" textLength="408" lengthAdjust="spacing">VIETNAM · VIETNAM · </textPath></text><text x="100" y="${low ? 92 : 102}" fill="#3A5276" text-anchor="middle" dominant-baseline="central" style="font:400 ${n < 4 ? (low ? 33 : n < 3 ? 41 : 32) : n < 5 ? 29 : 20}px 'Dela Gothic One',sans-serif">${esc(p)}</text>${low ? `<text x="100" y="121" fill="#3A5276" text-anchor="middle" dominant-baseline="central" style="font:400 ${low.length < 5 ? 20 : 13}px 'Dela Gothic One',sans-serif">${esc(low.toUpperCase())}</text>` : ''}</svg></div>`;
   }
   const mark = () => { const id = 'pmk' + uid; return `<svg class="p-mark" viewBox="0 0 172 90" aria-hidden="true" fill="none" stroke="currentColor"><defs><path id="${id}" d="M45,45 m-30,0 a30,30 0 1,1 60,0 a30,30 0 1,1 -60,0"/></defs><circle cx="45" cy="45" r="42" stroke-width="2"/><circle cx="45" cy="45" r="24" stroke-width="1.3"/><text fill="currentColor" stroke="none" style="font:700 10.5px 'Work Sans',sans-serif"><textPath href="#${id}" textLength="184" lengthAdjust="spacing">HÀ NỘI · PHỐ CỔ · HÀ NỘI · PHỐ CỔ · </textPath></text><text x="45" y="46" fill="currentColor" stroke="none" text-anchor="middle" dominant-baseline="central" style="font:400 21px 'Dela Gothic One',sans-serif">36</text>${[22, 34, 46, 58, 70].map(y => `<path stroke-width="1.8" d="M88 ${y}q10-7 20 0t20 0t20 0t20 0"/>`).join('')}</svg>`; };
 
+  const STREET = {src: 'story/s1/street-0.webp', alt: '', focus: [66, 60]};
   const make = {
-    promo: (d, b) => `<div class="p-box p-promo" data-color="${['red', 'navy', 'yellow'].includes(d.color) ? d.color : 'red'}"><div class="p-wall"><img class="p-leaf" src="${b}shadow-a.webp" alt=""><div class="p-sheet"></div></div>${pics(d, b, 3)}${d.price ? stamp(d.price) : ''}<div class="p-words">${head(d)}${text(d)}${go(d)}${fine(d)}</div>${X}</div>`,
-    newsletter: (d, b) => `<div class="p-box p-post"><div class="p-view"><span lang="vi">Phố cổ Hà Nội</span></div><div class="p-back"><div class="p-frank">${mark()}<div class="p-tem"><i><img src="${b}icon-192.png" alt=""></i></div></div>${head(d)}${text(d)}<form novalidate><label for="pop-e${uid}">Your email</label><div class="p-row"><input id="pop-e${uid}" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="pop-m${uid}"><button class="p-go" type="submit">${esc(d.button && d.button.label || 'Sign up')}</button></div><input class="p-hp" name="hp_note" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="p-msg" id="pop-m${uid}" role="status"></p></form></div>${X}</div>`,
-    announcement: (d, b) => { const p = pics(d, b, 1); return `<div class="p-hang"><i class="p-rope l"></i><i class="p-rope r"></i><div class="p-box p-sign ${p ? 'p-has' : 'p-plain'}"><div class="p-board"></div>${d.tag ? `<span class="p-tag">${esc(d.tag)}</span>` : ''}<div class="p-words">${head(d)}${text(d)}${go(d)}${fine(d)}</div>${p}${X}</div></div>`; }
+    promo: (d, b) => `<div class="p-box p-promo" data-color="${['red', 'navy', 'yellow'].includes(d.color) ? d.color : 'red'}"><div class="p-wall"><img class="p-leaf" src="${b}shadow-a.webp" alt=""><div class="p-sheet"></div></div>${pics(d, b, 3)}${d.price ? `<span class="p-sr">$${esc(String(d.price).replace(/^\$/, ''))}</span>` + stamp('$' + String(d.price).replace(/^\$/, '')) : ''}<div class="p-words">${head(d)}${text(d)}${go(d)}${fine(d)}</div>${X}</div>`,
+    photo: (d, b) => `<div class="p-box p-photo" ${face(d)}>${shot(d.photo, b)}${seal(d)}<div class="p-words">${head(d)}${deal(d)}${text(d)}${go(d)}${fine(d)}</div>${X}</div>`,
+    newsletter: (d, b) => `<div class="p-box p-photo p-post" ${face(d)}>${shot(d.photo && d.photo.src ? d.photo : STREET, b)}${seal(d)}<div class="p-back"><div class="p-frank">${mark()}<div class="p-tem"></div></div>${head(d)}${deal(d)}${text(d)}<form novalidate><label for="pop-e${uid}">Your email</label><div class="p-row"><input id="pop-e${uid}" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="pop-m${uid}"><button class="p-go" type="submit">${esc(d.button && d.button.label || 'Sign up')}</button></div><input class="p-hp" name="hp_note" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="p-msg" id="pop-m${uid}" role="status"></p></form></div>${X}</div>`,
+    announcement: (d, b) => { const p = pics(d, b, 1); return `<div class="p-hang"><div class="p-box p-sign ${d.sign === 'light' ? 'p-light' : 'p-dark'} ${p ? 'p-has' : 'p-plain'}"><div class="p-board"></div><i class="p-rope l"></i><i class="p-rope r"></i>${d.tag ? `<span class="p-tag">${esc(d.tag)}</span>` : ''}<div class="p-words">${head(d)}${text(d)}${go(d)}${fine(d)}</div>${p}${X}</div></div>`; }
   };
 
   // hand-drawn outline, 3 frames (the menu cards' recipe)
@@ -339,10 +352,11 @@
     const el = dlg.querySelector('.p-body').firstElementChild, a = [dlg.animate({'--bd': [0, 1]}, {duration: 400, fill: 'both'})], o = {fill: 'both', easing: EXPO}, late = type === 'announcement' ? 420 : 320;
     if (type === 'announcement') { const h = Math.round(innerHeight * .9), ks = swing(5, 40);
       a.push(el.animate({translate: [`0 ${-h}px`, '0 0']}, {...o, duration: 900}), el.animate({rotate: ks.map(d => d.toFixed(2) + 'deg')}, {duration: 3000, fill: 'both', delay: 120}));
-    } else if (type === 'newsletter') a.push(el.animate({translate: ['60vw 24vh', '0 0'], rotate: ['16deg', '-1.2deg']}, {...o, duration: 1100}));
+    } else if (type === 'newsletter') a.push(el.animate({translate: ['60vw 24vh', '0 0'], rotate: ['16deg', '0deg']}, {...o, duration: 1100}));
     else a.push(el.animate({translate: ['0 140px', '0 0'], opacity: [0, 1]}, {...o, duration: 1000}));
     inner(dlg).forEach((n, i) => a.push(n.animate({transform: ['translateY(34px)', 'none'], opacity: [0, 1]}, {...o, duration: 800, delay: late + i * 70})));
     dlg.querySelectorAll('.p-pics img').forEach((im, i) => a.push(im.animate({transform: ['translateY(110px) rotate(5deg)', 'none'], opacity: [0, 1]}, {...o, duration: 1000, delay: late - 120 + i * 100})));
+    const ph = dlg.querySelector('.p-shot img'); if (ph) a.push(ph.animate({scale: [1.16, 1]}, {...o, duration: 1500}));
     const s = dlg.querySelector('.p-stamp,.p-tag'); if (s) a.push(s.animate({scale: [1.9, .93, 1.03, 1], opacity: [0, 1, 1, 1]}, {duration: 460, delay: 960, fill: 'both', easing: 'ease-out'}));
     const x = dlg.querySelector('.p-x'); a.push(x.animate({scale: [.3, 1], opacity: [0, 1]}, {duration: 420, delay: 760, fill: 'both', easing: POP}));
     film(a, type === 'announcement' ? 3150 : 1650).then(() => { if (!dlg._closing) a.forEach(x => x.cancel()); });
@@ -356,7 +370,7 @@
     inner(dlg).reverse().forEach((n, i) => a.push(n.animate({transform: ['none', 'translateY(22px)'], opacity: [1, 0]}, {...o, duration: 220, delay: i * 26})));
     dlg.querySelectorAll('.p-pics img').forEach((im, i) => a.push(im.animate({transform: ['none', 'translateY(90px) rotate(5deg)'], opacity: [1, 0]}, {...o, duration: 280, delay: 60 + i * 40})));
     const t = {...o, duration: 380, delay: 300};
-    a.push(el.animate(type === 'announcement' ? {translate: ['0 0', `0 ${-innerHeight}px`]} : type === 'newsletter' ? {translate: ['0 0', '-70vw 18vh'], rotate: ['-1.2deg', '-15deg']} : {translate: ['0 0', '0 140px'], opacity: [1, 0]}, t), dlg.animate({'--bd': [1, 0]}, {duration: 320, delay: 380, fill: 'both'}));
+    a.push(el.animate(type === 'announcement' ? {translate: ['0 0', `0 ${-innerHeight}px`]} : type === 'newsletter' ? {translate: ['0 0', '-70vw 18vh'], rotate: ['0deg', '-15deg']} : {translate: ['0 0', '0 140px'], opacity: [1, 0]}, t), dlg.animate({'--bd': [1, 0]}, {duration: 320, delay: 380, fill: 'both'}));
     dlg.querySelectorAll('.p-mv.on').forEach(mv => a.push(mv.animate({opacity: [1, 0]}, {duration: 60, delay: 440, fill: 'both'})));
     return film(a, 700);
   }
@@ -370,10 +384,9 @@
     const root = document.documentElement; if (current) current.remove(); else was = root.style.overflow; uid++;
     const type = make[d.type] ? d.type : 'announcement', base = opt.base || '', L = opt.layout || LAYOUT, dlg = document.createElement('dialog');
     dlg.className = 'pop'; dlg.setAttribute('aria-labelledby', 'pop-h' + uid); dlg.innerHTML = `<div class="p-stage"><div class="p-rig">${art(d, type, esc(base), L)}<div class="p-body">${make[type](d, esc(base))}</div></div></div>`; dress(dlg, type, L); document.body.append(dlg); current = dlg;
-    if (type === 'newsletter') dlg.querySelector('.p-box').style.rotate = '-1.2deg';
     const t0 = performance.now(); root.style.overflow = 'hidden';
     dlg.showModal(); dlg.querySelector('h2').focus({preventScroll: true}); dlg.scrollTop = 0;
-    const box = dlg.querySelector('.p-box'), R = type === 'newsletter' ? 8 : 20; sketch(box, R); const ro = new ResizeObserver(() => { dress(dlg, type, L); sketch(box, R); fitArt(dlg); }); ro.observe(box);
+    const box = dlg.querySelector('.p-box'), R = type === 'announcement' ? 12 : 20; sketch(box, R); const ro = new ResizeObserver(() => { dress(dlg, type, L); sketch(box, R); fitArt(dlg); }); ro.observe(box);
     dlg.querySelectorAll('.p-pics[data-n="1"] img').forEach(trim);
     if (opt.animate !== false) enter(dlg, type); fitArt(dlg); growArt(dlg, opt.animate !== false);
     const close = async (why, then) => { if (dlg._closing) return; dlg._closing = true; ro.disconnect(); if (opt.onClose) opt.onClose(why, d);

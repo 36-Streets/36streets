@@ -5,7 +5,8 @@ const W = '#FFFBF7', Y = '#FBAB1A', C = '#333132', N = '#3A5276', R = '#AB221C',
 (window.BRANDS = window.BRANDS || {})['36streets'] = {
   name: '36 Streets',
   // homepage pop-ups: the website's own server, its field list and its preview page. Leave this out and Studio has no Pop-ups page.
-  popups: {api: '/api/studio', fields: '../popup/fields.js', preview: '../popup/preview.html', zone: 'Seattle time'},
+  popups: {api: '/api/studio', fields: '../popup/fields.js', preview: '../popup/preview.html', zone: 'Seattle time',
+    photos: [['/popup/photos/kir-storefront.webp', 'The Kirkland shop at night: lit 36 Streets sign, neon open sign and rattan lamps in the window'], ['/popup/photos/lyn-lounge.webp', 'Lynnwood lounge chairs beside the 36 Streets banner and the Ding Tea mural'], ['/popup/photos/kir-counter.webp', 'The Kirkland counter: white plaster bar, espresso machine and trailing plants under the 36 Streets sign'], ['/popup/photos/lyn-window.webp', 'Lynnwood sofa and blue resin table by the front windows, with olive trees and hanging bulbs'], ['/popup/photos/kir-phin.webp', 'A 36 Streets phin filter on a glass in front of two bags of our coffee'], ['/popup/photos/lyn-tables.webp', 'A row of wooden chairs and tables along the bench in Lynnwood']]},
   fontsCss: 'fonts/fonts.css',   // self-hosted (Dec 14): the Google Fonts link broke once and fonts silently fell back
   fonts: {display: '"Dela Gothic One",sans-serif', script: 'Licorice,cursive', body: '"Be Vietnam Pro",sans-serif', label: '"Work Sans",sans-serif', tag: '"Bebas Neue",sans-serif'},   // tag: the brand line, in the site's stand-in for the logo wordmark
   fontLoads: ['1em "Dela Gothic One"', '1em "Bebas Neue"', '1em Licorice', '1em "Be Vietnam Pro"', '600 1em "Be Vietnam Pro"', '700 1em "Work Sans"'],

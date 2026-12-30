@@ -14,7 +14,7 @@ import { TYPES, okLink, missing } from '../popup/fields.js';
 const TZ = 'America/Los_Angeles';
 const MAX_POPUPS = 200, MAX_BODY = 16384, MAX_IMAGE = 1.5e6, MAX_IMAGES = 400;
 const ID = /^[a-z0-9]{6,24}$/;
-const PICTURE = /^\/(api\/popups\/image\/[a-z0-9]{6,40}|studio\/brands\/[\w./-]+\.webp)$/;
+const PICTURE = /^\/(api\/popups\/image\/[a-z0-9]{6,40}|studio\/brands\/[\w./-]+\.webp|popup\/photos\/[\w-]+\.webp)$/;
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 export const today = (now = Date.now()) => dayFormat.format(now);
 const isDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
@@ -32,11 +32,14 @@ export function clean(type, d) {
     let s = String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\p{Cc}\u2028\u2029]/gu, c => (long && c === '\n' ? c : ' ')).trim();
     return [...s].slice(0, max).join('');
   };
+  const okPicture = p => p && PICTURE.test(p.src) && !p.src.includes('..');
   for (const f of TYPES[type].fields) {
     const v = d?.[f.k];
-    if (f.kind === 'pictures') out[f.k] = (Array.isArray(v) ? v : []).filter(p => p && PICTURE.test(p.src) && !p.src.includes('..')).slice(0, f.max).map(p => ({ src: p.src, alt: text(p.alt, 120) }));
+    if (f.kind === 'pictures') out[f.k] = (Array.isArray(v) ? v : []).filter(okPicture).slice(0, f.max).map(p => ({ src: p.src, alt: text(p.alt, 120) }));
     else if (f.kind === 'color') out[f.k] = f.options.some(o => o[0] === v) ? v : f.options[0][0];
-    else if (f.kind === 'choice') { if (f.options.some(o => o[0] === v)) out[f.k] = v; else if (TYPES[type].start[f.k]) out[f.k] = TYPES[type].start[f.k]; }
+    else if (f.kind === 'choice') out[f.k] = f.options.some(o => o[0] === v) ? v : TYPES[type].start[f.k];
+    else if (f.kind === 'photo') { if (okPicture(v)) out[f.k] = { src: v.src, alt: text(v.alt, 120), focus: [0, 1].map(i => Math.round(Math.min(100, Math.max(0, Number(v.focus?.[i] ?? 50) || 0)))) }; }
+    else if (f.kind === 'offer') { out[f.k] = { style: f.options.some(o => o[0] === v?.style) ? v.style : f.options[0][0] }; for (const [k, , max] of f.parts) out[f.k][k] = text(v?.[k], max); }
     else if (f.kind === 'button') {
       const b = { label: text(v?.label, f.max) };
       if (!f.nolink) { const l = text(v?.link, 500); b.link = okLink(l) ? l : ''; }
@@ -83,7 +86,7 @@ export class PopupStore extends DurableObject {
     return id;
   }
   sweep() {   // pictures no pop-up uses, once they are a day old (a newer one may belong to a pop-up that isn't saved yet)
-    const used = new Set(this.all().flatMap(p => (p.data.pictures || []).map(i => i.src.split('/').pop())));
+    const used = new Set(this.all().flatMap(p => [...(p.data.pictures || []), p.data.photo].filter(Boolean).map(i => i.src.split('/').pop())));
     for (const { id } of this.sql.exec('SELECT id FROM images WHERE t < ?', Date.now() - 864e5).toArray()) if (!used.has(id)) this.sql.exec('DELETE FROM images WHERE id = ?', id);
   }
 }
