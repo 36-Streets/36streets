@@ -1,9 +1,10 @@
 /* What each homepage pop-up holds: one list, read by Studio (to build its form) and by the Worker (to check what comes in).
    Change a label or a limit here and both follow. `need` = must be filled in before it can go live; a field without it can be
-   switched off in Studio. `in` = the section of the form it belongs to, `eg` = the grey example in an empty field. */
+   switched off in Studio. `in` = the section of the form it belongs to, `eg` = the example it starts with when it is
+   switched on; it clears when someone goes to write their own. */
 const HEADING = { k: 'heading', in: 'Text', label: 'Headline', max: 32, need: true };
 const VIET = { k: 'viet', in: 'Text', label: 'Vietnamese line', max: 28, eg: 'Cà phê sữa đá' };
-const TEXT = { k: 'text', in: 'Text', label: 'Description', max: 120, long: true, eg: 'One or two short sentences' };
+const TEXT = { k: 'text', in: 'Text', label: 'Description', max: 120, long: true, eg: 'Made fresh, one cup at a time.' };
 const FINE = { k: 'fine', in: 'Text', label: 'Small print', max: 60, eg: 'Until we run out' };
 const CTA = { k: 'button', in: 'Buttons', label: 'Primary CTA', kind: 'button', max: 22, note: 60, first: { label: 'See the menu', link: '#menu' } };
 const CTA2 = { k: 'button2', in: 'Buttons', label: 'Secondary CTA', kind: 'button', max: 22, note: 60, first: { label: 'Find a shop', link: '#contact' } };

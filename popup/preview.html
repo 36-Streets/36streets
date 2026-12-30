@@ -7,16 +7,66 @@
 <title>Pop-up preview</title>
 <link rel="stylesheet" href="../studio/brands/36streets/fonts/fonts.css">
 <link rel="stylesheet" href="popup.css">
-<style>html,body{height:100%;margin:0}body{background:#FBAB1A url(../menu/wall-plaster-768.webp) center/512px;background-blend-mode:hard-light}</style>
+<style>html,body{height:100%;margin:0}body{background:#FBAB1A url(../menu/wall-plaster-768.webp) center/512px;background-blend-mode:hard-light}
+.typing *,.typing *::before,.typing *::after{animation-play-state:paused!important} /* motion waits while the words change, so typing stays quick */
+.edit [data-k]{cursor:pointer}.edit [data-sel]:not(.p-shot,.p-drop){outline:3px solid #0D99FF;outline-offset:4px;border-radius:3px}
+@media(hover:hover){.edit [data-k]:not([data-sel],.p-shot,.p-drop):hover{outline:3px dashed #0D99FF;outline-offset:4px;border-radius:3px}}
+.edit .p-shot[data-sel]{box-shadow:inset 0 0 0 5px #0D99FF}.edit .p-shot[data-sel] img{z-index:-1}
+.edit [contenteditable]{cursor:text;white-space:pre-wrap;user-select:text;-webkit-user-select:text}.edit [contenteditable]:empty::before{content:"\200b"}</style>
 </head>
 <body>
 <script>
-/* Studio's preview: shows the pop-up it is sent with the site's own code. Nothing here goes anywhere or takes the cursor. */
-HTMLElement.prototype.focus = function () {};
-addEventListener('click', e => { if (e.target.closest('a')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-let last = null, tm = 0;
-const show = animate => window.SitePopup.open(last, { base: '../', animate, onSubmit: async () => {}, onClose: () => { tm = setTimeout(() => show(true), 1200); } }); // closed here: it comes back
-addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.popup) { clearTimeout(tm); last = e.data.popup; show(e.data.animate); } });
+/* Studio's preview: shows the pop-up it is sent with the site's own code. Nothing here goes anywhere, and only a tap on it takes the cursor.
+   With edit:true, a tap on a piece picks it and texts are typed right there. Each step is told to Studio as a `popedit` event on this
+   page's iframe, at once, so Studio may answer in the event's detail and open the file picker from the same tap. */
+const takeFocus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function () {};
+let last = null, tm = 0, rest = 0, sel = '', ed = null;
+const opts = animate => ({ base: '../', animate, onSubmit: async () => {}, onClose: () => { tm = setTimeout(() => show(true), 1200); } }), show = animate => window.SitePopup.open(last, opts(animate)); // closed here: it comes back
+const tell = d => { frameElement?.dispatchEvent(new CustomEvent('popedit', { detail: d })); return d; };
+const mark = () => { for (const e of document.querySelectorAll('[data-sel]')) if (e.dataset.k !== sel) e.removeAttribute('data-sel'); if (sel) for (const e of document.querySelectorAll(`[data-k="${sel}"]`)) e.setAttribute('data-sel', ''); };
+addEventListener('message', e => {
+  if (e.origin !== location.origin || e.source !== parent || !e.data?.popup) return;
+  clearTimeout(tm); last = e.data.popup; sel = e.data.sel || ''; document.documentElement.classList.toggle('edit', !!last.edit);
+  if (e.data.animate) { ed = null; show(true); return mark(); }
+  document.documentElement.classList.add('typing'); clearTimeout(rest); rest = setTimeout(() => document.documentElement.classList.remove('typing'), 700);
+  window.SitePopup.update(last, opts(false)); mark();
+});
+
+const words = el => el.textContent.replace(/\u200b/g, '').replace(/\s+/g, ' ');
+function type(el, x, y) {
+  const k = el.dataset.k, d = tell({ t: 'pick', k, inline: true }); sel = k; mark();
+  if (d.wiped || !words(el)) el.textContent = '';
+  try { el.contentEditable = 'plaintext-only'; } catch { el.contentEditable = 'true'; }
+  el.spellcheck = false; ed = { el, k, max: d.max }; takeFocus.call(el, { preventScroll: true });
+  const s = getSelection(), p = document.caretPositionFromPoint?.(x, y), at = p ? [p.offsetNode, p.offset] : (q => q && [q.startContainer, q.startOffset])(document.caretRangeFromPoint?.(x, y));
+  if (at && el.contains(at[0])) s.collapse(at[0], at[1]); else { s.selectAllChildren(el); s.collapseToEnd(); }
+}
+function finish() {
+  if (!ed) return; const { el, k } = ed; ed = null; el.removeAttribute('contenteditable'); const v = tell({ t: 'done', k }).value || '';
+  el.textContent = /\.(was|now)$/.test(k) && /^[\d.]/.test(v) ? `$${v}` : v; sel = ''; mark();
+}
+addEventListener('click', e => {
+  if (!last?.edit) { if (e.target.closest('a')) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+  if (e.target.closest('.p-x')) return;
+  e.preventDefault(); e.stopImmediatePropagation(); if (ed?.el.contains(e.target)) return; finish();
+  const el = e.target.closest('[data-k]') || e.target.closest('.p-go')?.querySelector('[data-k]');
+  if (!el) { sel = ''; mark(); tell({ t: 'none' }); return; }
+  if (el.matches('.p-drop')) tell({ t: 'upload', k: el.dataset.k });
+  else if (el.matches('.p-stamp,.p-pics,.p-shot')) tell({ t: 'pick', k: el.dataset.k });
+  else type(el, e.clientX, e.clientY);
+}, true);
+addEventListener('focusout', e => { if (e.target === ed?.el) finish(); });
+addEventListener('beforeinput', e => {
+  if (!ed || !e.data || e.isComposing || !e.cancelable) return;
+  if ([...words(ed.el)].length - [...getSelection().toString()].length + [...e.data].length > ed.max) e.preventDefault();
+});
+addEventListener('input', e => { if (ed && e.target === ed.el) tell({ t: 'text', k: ed.k, v: [...words(ed.el)].slice(0, ed.max).join('') }); });
+addEventListener('keydown', e => { if (ed && !e.isComposing && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); e.stopPropagation(); ed.el.blur(); } }, true);
+// a picture dragged in from the desktop, or from another app on a tablet
+const zone = e => last?.edit && e.target.closest?.('.p-drop,.p-pics,.p-shot'), lit = z => document.querySelectorAll('.over').forEach(x => x !== z && x.classList.remove('over'));
+addEventListener('dragover', e => { const z = zone(e); e.preventDefault(); e.dataTransfer.dropEffect = z ? 'copy' : 'none'; lit(z); z?.classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) lit(); });
+addEventListener('drop', e => { e.preventDefault(); lit(); const z = zone(e), f = e.dataTransfer.files[0]; if (z && f) tell({ t: 'file', k: z.dataset.k || z.querySelector('[data-k]').dataset.k, file: f }); });
 </script>
 <script src="popup.js"></script>
 </body>
