@@ -22,6 +22,13 @@
 .pop .p-fine{margin:0;font-size:14px;color:var(--mute)}
 .pop .p-go{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 24px;border:0;border-radius:11px;background:var(--y);color:var(--ink);font:600 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .2s;-webkit-tap-highlight-color:transparent}
 .pop .p-go:hover{background:#ffbd3d}
+/* up to two buttons in a row, the second one outlined, each with an optional line under it */
+.pop .p-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin-top:6px;max-width:100%}.pop .p-acts .p-act .p-go{margin:0}
+.pop .p-act{display:grid;gap:5px;max-width:100%}.pop .p-note{display:block;font-size:13.5px;line-height:1.35;color:inherit;opacity:.88;text-align:center;overflow-wrap:break-word}.pop form .p-note{text-align:left;margin-top:8px}.pop form+.p-acts{margin-top:-12px}
+.pop .p-act:has(.p-note){width:min-content;min-width:max-content}.pop .p-act .p-note{width:0;min-width:100%}
+.pop .p-acts .p-act .p-go.p-alt{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.8px currentColor}.pop .p-acts .p-act .p-go.p-alt:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+.pop .p-photo[data-side=top] .p-acts,.pop .p-plain .p-acts{justify-content:center}
+.pop .p-cost{margin:0;display:flex;align-items:baseline;gap:10px;font-size:19px;line-height:1.2;font-weight:500}.pop .p-cost s{opacity:.8;text-decoration-thickness:2px}.pop .p-cost b{font:400 27px/1 "Dela Gothic One",sans-serif}
 .pop .p-x{position:absolute;z-index:6;top:14px;right:14px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pop .p-x:hover{background:rgba(51,49,50,.1)}
 .pop .p-x svg{width:22px;height:22px}
@@ -84,6 +91,7 @@
 .pop .p-photo[data-side=top] .p-shot{min-height:0;height:min(calc(var(--th)*1px),34dvh);border-radius:20px 20px 0 0;clip-path:inset(0 round 20px 20px 0 0)}
 .pop .p-photo .p-words{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;padding:46px 34px 34px 38px}
 .pop .p-photo[data-side=top] .p-words{align-items:center;text-align:center;padding:26px 40px 30px}
+@media(min-width:761px){.pop .p-photo[data-side=top]:not(.p-post):has(.p-stamp) .p-words{padding-top:58px}}   /* clear of the stamp */
 .pop .p-photo .p-go{margin-top:6px}
 .pop .p-photo[data-side=right] .p-x,.pop .p-photo[data-side=top] .p-x{background:rgba(255,251,247,.9);color:var(--ink)}.pop .p-photo[data-side=right] .p-x:hover,.pop .p-photo[data-side=top] .p-x:hover{background:#fff}
 /* the offer: a small lead-in, one very large line sized to the column, a short line under it */
@@ -177,7 +185,7 @@
   .pop .p-promo .p-sheet::after{inset:64px 0 0}
   .pop .p-promo .p-words{padding:22px 24px 28px;gap:10px}
     .pop .p-promo .p-x{color:#fff;background:rgba(51,49,50,.45)}.pop .p-promo .p-x:hover{background:rgba(51,49,50,.7)}
-  .pop .p-go{width:100%}
+  .pop .p-go{width:100%}.pop .p-acts{align-self:stretch}.pop .p-acts .p-act{flex:1 1 100%;min-width:0;width:auto}.pop .p-act .p-note{width:auto;min-width:0}
   .pop .p-photo,.pop .p-photo[data-side=top]{width:min(var(--cw)*1px,100vw - 32px);min-height:0;grid-template-columns:minmax(0,1fr)}
   .pop .p-photo .p-shot,.pop .p-photo[data-side] .p-shot{order:0;min-height:0;height:min(29dvh,var(--ch)*1px);border-radius:20px 20px 0 0;clip-path:inset(0 round 20px 20px 0 0)}
   .pop .p-photo .p-words,.pop .p-photo[data-side=top] .p-words{padding:22px 24px 26px;align-items:flex-start;text-align:left}

@@ -39,10 +39,11 @@ export function clean(type, d) {
     else if (f.kind === 'color') out[f.k] = f.options.some(o => o[0] === v) ? v : f.options[0][0];
     else if (f.kind === 'choice') out[f.k] = f.options.some(o => o[0] === v) ? v : TYPES[type].start[f.k];
     else if (f.kind === 'photo') { if (okPicture(v)) out[f.k] = { src: v.src, alt: text(v.alt, 120), focus: [0, 1].map(i => Math.round(Math.min(100, Math.max(0, Number(v.focus?.[i] ?? 50) || 0)))) }; }
-    else if (f.kind === 'offer') { out[f.k] = { style: f.options.some(o => o[0] === v?.style) ? v.style : f.options[0][0] }; for (const [k, , max] of f.parts) out[f.k][k] = text(v?.[k], max); }
+    else if (f.kind === 'offer') { out[f.k] = { style: f.options.some(o => o[0] === v?.style) ? v.style : f.options[0][0] }; for (const [k, , max] of f.parts) out[f.k][k] = text(k === 'was' || k === 'now' ? String(v?.[k] ?? '').replace(/\$/g, '') : v?.[k], max); }
     else if (f.kind === 'button') {
       const b = { label: text(v?.label, f.max) };
       if (!f.nolink) { const l = text(v?.link, 500); b.link = okLink(l) ? l : ''; }
+      b.note = b.label ? text(v?.note, f.note) : '';
       out[f.k] = b;
     } else out[f.k] = f.k === 'price' ? text(String(v ?? '').replace(/\$/g, ''), f.max) : text(v, f.max, f.long);
   }

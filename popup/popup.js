@@ -1,9 +1,9 @@
 /* 36 Streets homepage pop-ups: one renderer for the site and for Studio's preview.
    SitePopup.open(data, {base, onSubmit, onClose, animate, layout}) shows one now, replacing any open one (animate:false skips the entrance). SitePopup.auto(list, opts) applies the homepage rules.
-   data: {id, type:'promo'|'photo'|'newsletter'|'announcement', heading, viet, text, fine, button:{label, link},
-     promo: pictures:[{src, alt}] (1 to 3), price, color:'red'|'navy'|'yellow'
+   data: {id, type:'promo'|'photo'|'newsletter'|'announcement', heading, viet, text, fine, button:{label, link, note} (note = small text under it), button2: a second, outlined button with the same fields,
+     promo: pictures:[{src, alt}] (1 to 3), price (on the stamp), color:'red'|'navy'|'yellow', offer (as below; a stamped offer takes the price's stamp)
      photo and newsletter: photo:{src, alt, focus:[x, y] in % = the part to keep in view} (one finished picture, runs to the card's edges), side:'left'|'right'|'top' (phones always show it on top),
-       color:'paper'|'red'|'navy'|'yellow' (the words' side), offer:{lead, big, after, style:'words'|'stamp'}, for example 'Save' '20% off' 'any bag of beans'
+       color:'paper'|'red'|'navy'|'yellow' (the words' side), offer:{lead, big, after, was, now, style:'words'|'stamp'}, for example 'Save' '20% off' 'any bag of beans', with the old and new price
      newsletter: thanks (without a photo it shows our street drawing)
      announcement: sign:'dark' (oiled wood on twine, the default)|'light' (painted metal on a chain), tag, pictures:[{src, alt}] (0 or 1),
      art: floating illustrations behind the card, one of SitePopup.themes ('coffee', 'landmarks', 'farm', 'tet', 'none'); left out = the design's own default} */
@@ -291,12 +291,16 @@
 
   const head = d => `<h2 id="pop-h${uid}" tabindex="-1"${(d.heading || '').length > 20 ? ' class="p-long"' : ''}>${esc(d.heading)}</h2>` + (d.viet ? `<p class="p-vn" lang="vi">${esc(d.viet)}</p>` : '');
   const text = d => d.text ? `<p class="p-text">${esc(d.text)}</p>` : '';
-  const go = d => d.button && d.button.label ? `<a class="p-go" href="${esc(safeLink(d.button.link))}">${esc(d.button.label)}</a>` : '';
+  // one button on its own, or a row when there are two or one has a note under it
+  const act = (b, alt) => { if (!b || !b.label) return ''; const n = b.note ? `pop-n${uid}${alt ? 'b' : ''}` : ''; return `<div class="p-act"><a class="p-go${alt ? ' p-alt' : ''}" href="${esc(safeLink(b.link))}"${n ? ` aria-describedby="${n}"` : ''}>${esc(b.label)}</a>${n ? `<small class="p-note" id="${n}">${esc(b.note)}</small>` : ''}</div>`; };
+  const go = d => { const a = act(d.button) + act(d.button2, true); return a ? `<div class="p-acts">${a}</div>` : ''; };
   const fine = d => d.fine ? `<p class="p-fine">${esc(d.fine)}</p>` : '';
   const url = (s, base) => esc(/^(https:|data:|blob:|\/)/.test(s) ? s : base + s);
   const PAINT = ['paper', 'red', 'navy', 'yellow'], face = d => `data-side="${['left', 'right', 'top'].includes(d.side) ? d.side : 'left'}" data-color="${PAINT.includes(d.color) ? d.color : 'paper'}"`;
   const shot = (p, base) => { const f = (p && p.focus || []).map(n => Math.min(100, Math.max(0, +n || 0))); return `<div class="p-shot">${p && p.src ? `<img src="${url(p.src, base)}" alt="${esc(p.alt)}" style="object-position:${f.length === 2 ? f[0] + '% ' + f[1] + '%' : '50% 50%'}">` : ''}</div>`; };
-  const deal = d => { const o = d.offer; if (!o || !o.big) return ''; const s = k => o[k] ? `<span>${esc(o[k])}</span> ` : ''; return o.style === 'stamp' ? `<p class="p-line">${s('lead')}<b>${esc(o.big)}</b> ${s('after')}</p>` : `<p class="p-offer">${s('lead')}<strong>${esc(o.big)}</strong> ${s('after')}</p>`; };
+  const money = v => /^[\d.]/.test(v) ? '$' + v : v;
+  const cost = o => o.was || o.now ? `<p class="p-cost">${o.was ? `<s><span class="p-sr">Was </span>${esc(money(o.was))}</s> ` : ''}${o.now ? `<b>${o.was ? '<span class="p-sr">Now </span>' : ''}${esc(money(o.now))}</b>` : ''}</p>` : '';
+  const deal = d => { const o = d.offer; if (!o) return ''; const s = k => o[k] ? `<span>${esc(o[k])}</span> ` : ''; return (!o.big ? '' : o.style === 'stamp' ? `<p class="p-line">${s('lead')}<b>${esc(o.big)}</b> ${s('after')}</p>` : `<p class="p-offer">${s('lead')}<strong>${esc(o.big)}</strong> ${s('after')}</p>`) + cost(o); };
   const seal = d => { const o = d.offer; if (!o || !o.big || o.style !== 'stamp') return ''; const w = String(o.big).trim().split(/\s+/), l = w.length > 1 ? w.pop() : ''; return stamp(w.join(' '), l); };
   const pics = (d, base, max) => { const l = (d.pictures || []).slice(0, max); return l.length ? `<div class="p-pics" data-n="${l.length}">${l.map(p => `<img src="${url(p.src, base)}" alt="${esc(p.alt)}">`).join('')}</div>` : ''; };
 
@@ -308,9 +312,9 @@
 
   const STREET = {src: 'story/s1/street-0.webp', alt: '', focus: [66, 60]};
   const make = {
-    promo: (d, b) => `<div class="p-box p-promo" data-color="${['red', 'navy', 'yellow'].includes(d.color) ? d.color : 'red'}"><div class="p-wall"><img class="p-leaf" src="${b}shadow-a.webp" alt=""><div class="p-sheet"></div></div>${pics(d, b, 3)}${d.price ? `<span class="p-sr">$${esc(String(d.price).replace(/^\$/, ''))}</span>` + stamp('$' + String(d.price).replace(/^\$/, '')) : ''}<div class="p-words">${head(d)}${text(d)}${go(d)}${fine(d)}</div>${X}</div>`,
+    promo: (d, b) => `<div class="p-box p-promo" data-color="${['red', 'navy', 'yellow'].includes(d.color) ? d.color : 'red'}"><div class="p-wall"><img class="p-leaf" src="${b}shadow-a.webp" alt=""><div class="p-sheet"></div></div>${pics(d, b, 3)}${seal(d) || (d.price ? `<span class="p-sr">$${esc(String(d.price).replace(/^\$/, ''))}</span>` + stamp('$' + String(d.price).replace(/^\$/, '')) : '')}<div class="p-words">${head(d)}${deal(d)}${text(d)}${go(d)}${fine(d)}</div>${X}</div>`,
     photo: (d, b) => `<div class="p-box p-photo" ${face(d)}>${shot(d.photo, b)}${seal(d)}<div class="p-words">${head(d)}${deal(d)}${text(d)}${go(d)}${fine(d)}</div>${X}</div>`,
-    newsletter: (d, b) => `<div class="p-box p-photo p-post" ${face(d)}>${shot(d.photo && d.photo.src ? d.photo : STREET, b)}${seal(d)}<div class="p-back"><div class="p-frank">${mark()}<div class="p-tem"></div></div>${head(d)}${deal(d)}${text(d)}<form novalidate><label for="pop-e${uid}">Your email</label><div class="p-row"><input id="pop-e${uid}" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="pop-m${uid}"><button class="p-go" type="submit">${esc(d.button && d.button.label || 'Sign up')}</button></div><input class="p-hp" name="hp_note" tabindex="-1" autocomplete="off" aria-hidden="true"><p class="p-msg" id="pop-m${uid}" role="status"></p></form></div>${X}</div>`,
+    newsletter: (d, b) => `<div class="p-box p-photo p-post" ${face(d)}>${shot(d.photo && d.photo.src ? d.photo : STREET, b)}${seal(d)}<div class="p-back"><div class="p-frank">${mark()}<div class="p-tem"></div></div>${head(d)}${deal(d)}${text(d)}<form novalidate><label for="pop-e${uid}">Your email</label><div class="p-row"><input id="pop-e${uid}" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="pop-m${uid}"><button class="p-go" type="submit">${esc(d.button && d.button.label || 'Sign up')}</button></div><input class="p-hp" name="hp_note" tabindex="-1" autocomplete="off" aria-hidden="true">${d.button && d.button.note ? `<small class="p-note">${esc(d.button.note)}</small>` : ''}<p class="p-msg" id="pop-m${uid}" role="status"></p></form>${go({button2: d.button2})}</div>${X}</div>`,
     announcement: (d, b) => { const p = pics(d, b, 1); return `<div class="p-hang"><div class="p-box p-sign ${d.sign === 'light' ? 'p-light' : 'p-dark'} ${p ? 'p-has' : 'p-plain'}"><div class="p-board"></div><i class="p-rope l"></i><i class="p-rope r"></i>${d.tag ? `<span class="p-tag">${esc(d.tag)}</span>` : ''}<div class="p-words">${head(d)}${text(d)}${go(d)}${fine(d)}</div>${p}${X}</div></div>`; }
   };
 
