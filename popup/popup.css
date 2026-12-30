@@ -1,0 +1,221 @@
+/* 36 Streets homepage pop-ups. Four fixed designs, one per kind:
+   promo = poster on a painted wall with torn paper, photo = one picture to the card's edges, newsletter = the same with a sign-up, announcement = hanging shop sign.
+   Everything is scoped under .pop. Art comes from the site's own files and this folder.
+   No CSS filters on the cards: Safari draws a filtered card at low resolution and loses its rounded corners. */
+.pop{--y:#FBAB1A;--ink:#333132;--cream:#FAF1EC;--card:#FFFBF7;--navy:#3A5276;--red:#AB221C;--paper:#ECE8E1;--mute:rgba(51,49,50,.76);
+  color-scheme:light;border:0;padding:0;margin:0;background:none;width:100vw;max-width:none;height:100dvh;max-height:none;overflow:hidden auto;overscroll-behavior:contain;
+  color:var(--ink);font:400 16px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+.pop[open]{display:block}
+/* the stage centres the rig and cuts off art that runs past the screen */
+.pop .p-stage{min-height:100dvh;width:100%;display:grid;place-items:center;overflow:hidden;overflow:clip}
+.pop .p-rig{position:relative;isolation:isolate;margin:112px 0 76px}
+.pop .p-body{position:relative;z-index:1}
+.pop::backdrop{background:rgba(58,24,6,.54);opacity:var(--bd,1)}
+.pop *{box-sizing:border-box;min-width:0}
+.pop [hidden]{display:none!important}
+.pop :focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.pop h2{margin:0;font:400 calc(38px*var(--t,1))/1.04 "Dela Gothic One",sans-serif;text-transform:uppercase;text-wrap:balance;text-shadow:.07em .07em 0 #fff;overflow-wrap:break-word}
+.pop h2:focus{outline:0}
+.pop h2.p-long{font-size:calc(31px*var(--t,1))}
+.pop .p-vn{margin:0;font:400 calc(32px*(.35 + .65*var(--t,1)))/1.1 Licorice,cursive;color:rgba(51,49,50,.92)}
+.pop .p-text{margin:0;max-width:38ch;text-wrap:pretty;overflow-wrap:break-word}
+.pop .p-fine{margin:0;font-size:14px;color:var(--mute)}
+.pop .p-go{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:10px 24px;border:0;border-radius:11px;background:var(--y);color:var(--ink);font:600 16px/1.2 "Be Vietnam Pro",system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .2s;-webkit-tap-highlight-color:transparent}
+.pop .p-go:hover{background:#ffbd3d}
+/* up to two buttons in a row, the second one outlined, each with an optional line under it */
+.pop .p-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;margin-top:6px;max-width:100%}.pop .p-acts .p-act .p-go{margin:0}
+.pop .p-act{display:grid;gap:5px;max-width:100%}.pop .p-note{display:block;font-size:13.5px;line-height:1.35;color:inherit;opacity:.88;text-align:center;overflow-wrap:break-word}.pop form .p-note{text-align:left;margin-top:8px}.pop form+.p-acts{margin-top:-12px}
+.pop .p-act:has(.p-note){width:min-content;min-width:max-content}.pop .p-act .p-note{width:0;min-width:100%}
+.pop .p-acts .p-act .p-go.p-alt{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.8px currentColor}.pop .p-acts .p-act .p-go.p-alt:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+.pop .p-photo[data-side=top] .p-acts,.pop .p-plain .p-acts{justify-content:center}
+/* Studio's preview only: where a picture will go */
+.pop .p-drop{position:absolute;z-index:5;inset:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px;text-align:center;border:3px dashed rgba(51,49,50,.62);border-radius:16px;background:rgba(255,251,247,.9);color:var(--ink);font-size:15px;line-height:1.35;cursor:pointer}.pop .p-drop b{font-weight:600;font-size:18px}.pop .p-drop svg{width:36px;height:36px;margin-bottom:4px}.pop .p-drop.over{background:#fff;border-color:#0D99FF}
+.pop .p-promo .p-drop{inset:76px 58px 40px 62px}.pop .p-sign .p-drop{inset:54px 58px 34px 14px}
+@media(max-width:760px){.pop .p-drop{inset:16px 68px 16px 16px}.pop .p-promo .p-drop{inset:14px 74px 34px 74px}.pop .p-sign .p-drop{inset:18px 44px 8px}.pop .p-drop svg{width:26px;height:26px;margin:0}}
+.pop .p-cost{margin:0;display:flex;align-items:baseline;gap:10px;font-size:19px;line-height:1.2;font-weight:500}.pop .p-cost s{opacity:.94;text-decoration-thickness:2px}.pop .p-cost b{font:400 27px/1 "Dela Gothic One",sans-serif}
+.pop .p-x{position:absolute;z-index:6;top:14px;right:14px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pop .p-x:hover{background:rgba(51,49,50,.1)}
+.pop .p-x svg{width:22px;height:22px}
+.pop .p-box{position:relative;isolation:isolate}
+
+/* ---------- floating illustrations behind the card: 2 or 3 drawn frames that boil, plus a slow drift ---------- */
+.pop .p-art{position:absolute;inset:0;z-index:0;pointer-events:none}
+.pop .p-pc{position:absolute;width:calc(var(--w)*1px*var(--s,1));aspect-ratio:var(--ar);rotate:calc(var(--r)*1deg)}
+.pop .p-mv,.pop .p-id,.pop .p-id img{position:absolute;inset:0;width:100%;height:100%}
+.pop .p-mv{visibility:hidden}.pop .p-mv.on{visibility:visible}
+.pop .p-id{animation:popdrift var(--d) ease-in-out var(--dl) infinite alternate}
+.pop .p-loose .p-id{animation-name:popfloat}
+@keyframes popdrift{from{transform:rotate(-1.4deg)}to{transform:rotate(1.8deg) translateY(-5px)}}
+@keyframes popfloat{from{transform:translateY(7px) rotate(-7deg)}to{transform:translateY(-9px) rotate(8deg)}}
+.pop .p-flip .p-id img{scale:-1 1}
+.pop .p-id img{opacity:0}.pop .p-id img:first-child{opacity:1}
+.pop .boil .p-id[data-f="3"] img{animation:popboil .4s infinite}
+.pop .boil .p-id[data-f="3"] img:nth-child(2){animation-delay:-.2667s}.pop .boil .p-id[data-f="3"] img:nth-child(3){animation-delay:-.1333s}
+.pop .boil .p-id[data-f="2"] img{animation:popboil2 .32s infinite}.pop .boil .p-id[data-f="2"] img:nth-child(2){animation-delay:-.16s}
+@keyframes popboil2{0%,50%{opacity:1}50.1%,100%{opacity:0}}
+
+/* drawn outline that boils, same recipe as the menu cards */
+.pop .p-sk{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);pointer-events:none;fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round;overflow:visible;z-index:3}
+.pop .p-sk path{stroke-width:1.7;stroke-opacity:.85}.pop .p-sk .b{stroke-width:1.1;stroke-opacity:.4}.pop .p-sk .p{stroke-width:.9;stroke-opacity:.35}
+.pop .p-sk g{opacity:0;animation:popboil .4s infinite}.pop .p-sk g:nth-child(2){animation-delay:-.2667s}.pop .p-sk g:nth-child(3){animation-delay:-.1333s}
+@keyframes popboil{0%,33.3%{opacity:1}33.4%,100%{opacity:0}}
+
+/* ---------- 1. promo: a poster. Product on the painted wall, words on torn paper ---------- */
+.pop .p-promo{width:min(var(--cw)*1px,100vw - 72px);min-height:calc(var(--ch)*1px);display:grid;grid-template-columns:53% 47%;border-radius:20px;box-shadow:0 20px 34px -6px rgba(40,18,0,.5),0 4px 10px rgba(40,18,0,.25)}
+.pop .p-promo .p-wall{position:absolute;inset:0;z-index:-1;border-radius:20px;overflow:hidden;clip-path:inset(0 round 20px);isolation:isolate;background:var(--wall)}
+.pop .p-promo[data-color=red]{--wall:var(--red)}.pop .p-promo[data-color=navy]{--wall:var(--navy)}.pop .p-promo[data-color=yellow]{--wall:var(--y)}
+.pop .p-promo .p-wall::before{content:"";position:absolute;inset:0;border-radius:20px;background:url(../menu/wall-plaster-768.webp) 0 0/620px repeat;mix-blend-mode:hard-light;opacity:.4}
+.pop .p-promo .p-leaf{position:absolute;left:-6%;top:-4%;width:62%;opacity:.42;mix-blend-mode:multiply;transform-origin:0 0;animation:popsway 7s ease-in-out infinite alternate}
+@keyframes popsway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.6deg)}}
+.pop .p-fill{position:absolute;left:0;top:0;bottom:0;width:calc(49% + 68px)}.pop .p-fill img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.pop .p-promo .p-whole{translate:none;scale:none;margin:0;padding:0}   /* a photo runs on under the torn edge */
+.pop .p-promo .p-sheet{position:absolute;top:0;bottom:0;right:0;width:51%;border-radius:0 20px 20px 0;overflow:hidden}
+.pop .p-promo .p-sheet::before{content:"";position:absolute;inset:0;z-index:1;background:url(paper-tear-left.webp) 0 0/155px 592px repeat-y}
+.pop .p-promo .p-sheet::after{content:"";position:absolute;inset:0 0 0 64px;background:url(paper-grain.webp) 0 0/760px auto #eee9e1}
+.pop .p-promo .p-pics{position:relative;z-index:4;display:flex;align-items:flex-end;justify-content:center;padding:0 6% 26px 0;margin-left:-28px}
+.pop .p-pics{translate:calc(var(--px,0)*1%) calc(var(--py,0)*1%);scale:var(--ps,1);transform-origin:50% 100%}
+.pop .p-promo .p-pics img{display:block;height:auto;position:relative}
+.pop .p-promo .p-pics[data-n="1"] img{width:92%;max-height:calc(var(--ch)*1px - 44px);object-fit:contain;object-position:50% 100%}
+.pop .p-promo .p-pics[data-n="2"] img{width:62%;margin:0 -8%}
+.pop .p-promo .p-pics[data-n="2"] img:first-child{z-index:1}
+.pop .p-promo .p-pics[data-n="3"] img{width:47%;margin:0 -8.5%}
+.pop .p-promo .p-pics[data-n="3"] img:nth-child(1){order:2;width:60%;z-index:2;margin-bottom:-14px}
+.pop .p-promo .p-pics[data-n="3"] img:nth-child(2){order:1}.pop .p-promo .p-pics[data-n="3"] img:nth-child(3){order:3}
+.pop .p-stamp{position:absolute;z-index:4;width:calc(var(--sw)*1px);left:calc(var(--sx)*1%);top:calc(var(--sy)*1px);translate:-50% -50%;rotate:-11deg;background:url(stamp-paper.webp) 50% 50%/114.5% no-repeat}
+.pop .p-stamp svg{display:block;width:100%;overflow:visible;mix-blend-mode:multiply;-webkit-mask:url(ink-wear.webp) 0 0/144%;mask:url(ink-wear.webp) 0 0/144%}
+.pop .p-promo .p-words{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:11px;padding:44px 30px 30px 38px}
+
+/* ---------- 2. photo: one finished picture that runs to the card's edges, words beside or below it. The newsletter is the same card with a sign-up ---------- */
+.pop .p-photo{width:min(var(--cw)*1px,100vw - 72px);min-height:calc(var(--ch)*1px);display:grid;grid-template-columns:50% 50%;border-radius:20px;background:#eee9e1;box-shadow:0 20px 34px -6px rgba(40,18,0,.5),0 4px 10px rgba(40,18,0,.25)}
+.pop .p-photo::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:20px;background:url(paper-grain.webp) 0 0/760px auto}
+.pop .p-photo[data-color=red]{background:var(--red)}.pop .p-photo[data-color=navy]{background:var(--navy)}.pop .p-photo[data-color=yellow]{background:var(--y)}
+.pop .p-photo:not([data-color=paper])::before{background:url(../menu/wall-plaster-768.webp) 0 0/620px;mix-blend-mode:hard-light;opacity:.36}
+.pop .p-shot{position:relative;min-height:100%;overflow:hidden;background:var(--y) url(../menu/wall-plaster-768.webp) 0 0/620px;background-blend-mode:hard-light;border-radius:20px 0 0 20px;clip-path:inset(0 round 20px 0 0 20px)}
+.pop .p-shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pop .p-photo[data-side=right] .p-shot{order:2;border-radius:0 20px 20px 0;clip-path:inset(0 round 0 20px 20px 0)}
+.pop .p-photo[data-side=top]{width:min(var(--tw)*1px,100vw - 72px);min-height:0;grid-template-columns:minmax(0,1fr)}
+.pop .p-photo[data-side=top] .p-shot{min-height:0;height:min(calc(var(--th)*1px),34dvh);border-radius:20px 20px 0 0;clip-path:inset(0 round 20px 20px 0 0)}
+.pop .p-photo .p-words{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;padding:46px 34px 34px 38px}
+.pop .p-photo[data-side=top] .p-words{align-items:center;text-align:center;padding:26px 40px 30px}
+@media(min-width:761px){.pop .p-photo[data-side=top]:not(.p-post):has(.p-stamp) .p-words{padding-top:58px}}   /* clear of the stamp */
+.pop .p-photo .p-go{margin-top:6px}
+.pop .p-photo[data-side=right] .p-x,.pop .p-photo[data-side=top] .p-x{background:rgba(255,251,247,.9);color:var(--ink)}.pop .p-photo[data-side=right] .p-x:hover,.pop .p-photo[data-side=top] .p-x:hover{background:#fff}
+/* the offer: a small lead-in, one very large line sized to the column, a short line under it */
+.pop .p-offer{margin:4px 0 2px;align-self:stretch;display:grid;gap:4px;font-weight:600;font-size:17px;line-height:1.3}
+.pop .p-offer strong{display:block;width:max-content;max-width:none;white-space:nowrap;font:400 40px/1 "Dela Gothic One",sans-serif;text-transform:uppercase;color:var(--red);letter-spacing:-.01em}
+.pop .p-photo[data-side=top] .p-offer{justify-items:center}
+.pop .p-line{margin:0;font-weight:500;font-size:18px;line-height:1.35;text-wrap:balance}.pop .p-line b{color:var(--red);font-weight:700}
+.pop :has(>.p-offer)>h2{font-size:calc(29px*var(--t,1))}.pop :has(>.p-offer)>h2.p-long{font-size:calc(26px*var(--t,1))}
+.pop .p-photo .p-stamp{width:148px;left:45%;top:82%}.pop .p-photo[data-side=right] .p-stamp{left:55%}.pop .p-post .p-stamp{left:39%}.pop .p-post[data-side=right] .p-stamp{left:61%}
+.pop .p-photo[data-side=top] .p-stamp{width:124px;left:13%;top:min(calc(var(--th)*1px),34dvh)}
+.pop :is([data-color=red],[data-color=navy]).p-photo{color:var(--cream)}
+.pop :is([data-color=red],[data-color=navy]).p-photo :is(h2,.p-offer strong){color:var(--cream);text-shadow:.06em .06em 0 rgba(0,0,0,.4)}
+.pop :is([data-color=red],[data-color=navy]).p-photo :is(.p-vn,.p-line b){color:var(--cream)}.pop :is([data-color=red],[data-color=navy]).p-photo .p-fine{color:rgba(250,241,236,.9)}
+.pop [data-color=yellow].p-photo h2{text-shadow:none}.pop [data-color=yellow].p-photo :is(.p-offer strong,.p-line b){color:#8d1812}.pop [data-color=yellow].p-photo .p-fine{color:var(--ink)}
+.pop [data-color=yellow].p-photo .p-go{background:var(--ink);color:var(--cream)}.pop [data-color=yellow].p-photo .p-go:hover{background:#4a4648}
+.pop :is([data-color=red],[data-color=navy]).p-photo[data-side=left] .p-x{color:var(--cream)}.pop :is([data-color=red],[data-color=navy]).p-photo[data-side=left] .p-x:hover{background:rgba(250,241,236,.16)}
+.pop :is([data-color=red],[data-color=navy]).p-photo :focus-visible{outline-color:var(--cream)}
+.pop .p-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pop .p-post .p-back{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:9px;padding:18px 28px 16px 32px}
+.pop .p-post[data-side=right] .p-frank{margin-right:0}
+.pop .p-post[data-side=top] .p-back{padding:20px 34px 18px}
+.pop .p-post[data-side=top] .p-stamp{left:16%}
+.pop .p-post[data-side=top] .p-frank{position:absolute;right:26px;top:-44px;margin:0;width:auto}
+.pop .p-post[data-side=top] .p-mark{display:none}
+.pop .p-post[data-side=top] h2{padding-right:80px}
+.pop .p-post .p-frank{display:flex;align-items:center;align-self:stretch;height:76px;margin-bottom:2px;margin-right:34px;justify-content:flex-end}
+.pop .p-post .p-frank .p-tem{width:62px;height:79px;flex:none;background:url(postage.webp) 50% 50%/109.76% auto no-repeat;rotate:2deg}
+.pop .p-post .p-frank .p-mark{width:144px;margin-right:-30px;position:relative;z-index:1;color:var(--ink);opacity:.62;rotate:-5deg}
+.pop .p-post form{align-self:stretch;margin-top:6px}
+.pop .p-post label{display:block;font-weight:500;font-size:15px;margin-bottom:6px}
+.pop .p-post .p-row{display:flex;flex-wrap:wrap;gap:10px}.pop .p-post .p-row .p-go{margin:0;flex:1 0 auto}
+.pop .p-post input[type=email]{flex:20 1 168px;height:50px;padding:0 14px;border:1.5px solid rgba(51,49,50,.5);border-radius:11px;background:#fff;color:var(--ink);font:400 16px "Be Vietnam Pro",system-ui,sans-serif}
+.pop .p-post input[aria-invalid=true]{border-color:var(--red)}
+.pop .p-post .p-msg{margin:8px 0 0;min-height:21px;font-size:14px;color:var(--red)}.pop :is([data-color=red],[data-color=navy]).p-post .p-msg{color:var(--cream)}.pop [data-color=yellow].p-post .p-msg{color:#7a120d}
+.pop :is([data-color=red],[data-color=navy]) .p-frank .p-mark{opacity:.8;color:var(--cream)}
+.pop .p-post .p-hp{position:absolute;left:0;bottom:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none}
+
+/* ---------- 3. announcement: a hanging shop sign. dark = oiled wood on twine, light = painted metal on a small chain ---------- */
+.pop .p-hang{position:relative;width:min(var(--cw)*1px,100vw - 72px);transform-origin:50% -46vh}
+.pop .p-sign{display:grid;grid-template-columns:minmax(0,1fr) 38%;min-height:calc(var(--ch)*1px);color:var(--cream)}
+.pop .p-sign .p-board{position:absolute;inset:0;z-index:-1;border-radius:12px;background:#30211a url(board-dark.webp) 50% 50%/cover;
+  box-shadow:inset 0 2px 1px -.5px rgba(255,205,160,.38),inset 2px 0 1px -1px rgba(255,205,160,.22),inset 0 -5px 7px -2px rgba(0,0,0,.6),inset -3px 0 5px -2px rgba(0,0,0,.5),0 20px 34px -6px rgba(40,18,0,.5),0 4px 10px rgba(40,18,0,.3)}
+/* hangers run from above the screen to the sign; three drawn frames, like the outline */
+.pop .p-rope{position:absolute;z-index:1;top:-100vh;width:26px;pointer-events:none}
+.pop .p-rope::before,.pop .p-rope::after{content:"";position:absolute;left:0;right:0}
+.pop .p-rope.l{left:6px}.pop .p-rope.r{right:6px}
+.pop .p-dark .p-rope{bottom:-6px;background:linear-gradient(90deg,transparent 42%,rgba(0,0,0,.6) 66%,transparent 92%) 0 100vh no-repeat}
+.pop .p-dark .p-rope::before{inset:0;border-radius:0 0 9px 9px;background:url(twine-0.webp) 0 0/26px 137.6px repeat-y;animation:poptwine .4s infinite}
+.pop .p-dark .p-rope::after{top:calc(100vh - 35px);height:38.2px;background:url(twine-knot-0.webp) 0 0/100% 100% no-repeat;animation:popknot .4s infinite}
+.pop .p-light .p-rope{width:23px;height:calc(100vh + 24px);background:radial-gradient(circle 5.5px,#17110d 3.6px,#6b3a1c 4.3px,rgba(107,58,28,.35) 5px,transparent 5.5px) 0 calc(100vh + 5px)/23px 12px no-repeat}
+.pop .p-light .p-rope.l{left:17px}.pop .p-light .p-rope.r{right:17px}
+.pop .p-light .p-rope::before{top:0;height:calc(100vh - 60px);background:url(chain-0.webp) 0 100%/23px 35.46px repeat-y;animation:popchain .4s infinite}
+.pop .p-light .p-rope::after{top:calc(100vh - 60px);height:76.7px;background:url(chain-hook-0.webp) 0 0/100% 100% no-repeat;animation:pophook .4s infinite}
+@keyframes poptwine{0%,33.3%{background-image:url(twine-0.webp)}33.4%,66.6%{background-image:url(twine-1.webp)}66.7%,100%{background-image:url(twine-2.webp)}}
+@keyframes popknot{0%,33.3%{background-image:url(twine-knot-0.webp)}33.4%,66.6%{background-image:url(twine-knot-1.webp)}66.7%,100%{background-image:url(twine-knot-2.webp)}}
+@keyframes popchain{0%,33.3%{background-image:url(chain-0.webp)}33.4%,66.6%{background-image:url(chain-1.webp)}66.7%,100%{background-image:url(chain-2.webp)}}
+@keyframes pophook{0%,33.3%{background-image:url(chain-hook-0.webp)}33.4%,66.6%{background-image:url(chain-hook-1.webp)}66.7%,100%{background-image:url(chain-hook-2.webp)}}
+.pop .p-sign .p-sk{z-index:0}.pop .p-dark .p-sk{stroke:#17100c}.pop .p-dark .p-sk .p{stroke:var(--cream)}
+.pop .p-sign .p-words{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:9px;padding:42px 0 30px 46px}
+.pop .p-sign h2{font-size:calc(42px*var(--t,1))}.pop .p-sign h2.p-long{font-size:calc(34px*var(--t,1))}
+.pop .p-sign .p-go{margin-top:8px}
+.pop .p-sign .p-x{right:36px}
+.pop .p-dark h2{text-shadow:.07em .07em 0 rgba(0,0,0,.6)}.pop .p-dark .p-text,.pop .p-dark .p-vn,.pop .p-dark .p-fine{text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.pop .p-dark .p-vn{color:rgba(250,241,236,.96)}.pop .p-dark .p-fine{color:rgba(250,241,236,.88)}
+.pop .p-dark .p-x{color:var(--cream)}.pop .p-dark .p-x:hover{background:rgba(250,241,236,.14)}
+.pop .p-dark :focus-visible{outline-color:var(--cream)}
+.pop .p-light{color:var(--ink)}
+.pop .p-light .p-board{border-radius:13px;background:none;box-shadow:0 20px 34px -6px rgba(40,18,0,.5),0 4px 10px rgba(40,18,0,.3)}
+.pop .p-light .p-board::before{content:"";position:absolute;inset:4px;border-radius:9px;background:#f1e6cb url(board-light.webp) 50% 50%/cover}
+.pop .p-light .p-board::after{content:"";position:absolute;inset:0;border:19px solid transparent;border-image:url(rim-light.webp) 44 stretch}
+.pop .p-light h2{color:var(--red);text-shadow:none}.pop .p-light .p-vn{color:#1f5a52}
+/* enamel street plate: the screwed ends keep their shape and the middle stretches to fit any label */
+.pop .p-tag{display:block;height:48px;padding:0 34px;color:#fbeedd;font:400 19px/47px "Dela Gothic One",sans-serif;text-transform:uppercase;white-space:nowrap;border:0;isolation:isolate}
+.pop .p-tag::before{content:"";position:absolute;z-index:-1;inset:-4.4px;border-style:solid;border-width:0 22px;border-image:url(plate-red.webp) 0 60 0 60 fill stretch}
+.pop .p-sign .p-tag{position:absolute;z-index:5;top:-25px;left:50%;translate:-50% 0;rotate:-2deg}
+.pop .p-sign .p-pics{position:relative;z-index:4}
+.pop .p-sign .p-pics img{position:absolute;display:block;right:28px;bottom:-26px;width:calc(100% - 34px);height:calc(100% + 58px);object-fit:contain;object-position:60% 100%}
+.pop .p-sign.p-plain{grid-template-columns:minmax(0,1fr);min-height:0}
+.pop .p-sign.p-plain .p-text{text-wrap:balance}
+.pop .p-sign.p-plain .p-words{align-items:center;text-align:center;padding:48px 54px 32px}
+
+@media(max-width:760px){
+  .pop h2{font-size:calc(31px*var(--t,1))}.pop h2.p-long{font-size:calc(26px*var(--t,1))}.pop .p-vn{font-size:27px}
+  .pop .p-promo{width:min(var(--cw)*1px,100vw - 32px);min-height:0;grid-template-columns:minmax(0,1fr)}
+  .pop .p-rig{margin:70px 0 44px}
+  .pop .p-promo .p-pics{height:min(36dvh,var(--ch)*1px);margin:0;padding:0 12px;top:8px}
+  .pop .p-promo .p-pics[data-n="1"] img{width:78%;max-height:100%}
+  .pop .p-promo .p-pics[data-n="2"] img,.pop .p-promo .p-pics[data-n="3"] img{max-height:100%;object-fit:contain;object-position:50% 100%}
+  .pop .p-promo .p-sheet{width:auto;left:0;top:calc(min(36dvh,var(--ch)*1px) - 30px);border-radius:0 0 20px 20px}
+  .pop .p-fill{width:auto;right:0;bottom:auto;height:calc(min(36dvh,var(--ch)*1px) + 38px)}.pop .p-promo .p-whole{top:0}
+  .pop .p-promo .p-sheet::before{background:url(paper-tear-top.webp) 0 0/592px 155px repeat-x}
+  .pop .p-promo .p-sheet::after{inset:64px 0 0}
+  .pop .p-promo .p-words{padding:22px 24px 28px;gap:10px}
+    .pop .p-promo .p-x{color:#fff;background:rgba(51,49,50,.45)}.pop .p-promo .p-x:hover{background:rgba(51,49,50,.7)}
+  .pop .p-go{width:100%}.pop .p-acts{align-self:stretch}.pop .p-acts .p-act{flex:1 1 100%;min-width:0;width:auto}.pop .p-act .p-note{width:auto;min-width:0}
+  .pop .p-photo,.pop .p-photo[data-side=top]{width:min(var(--cw)*1px,100vw - 32px);min-height:0;grid-template-columns:minmax(0,1fr)}
+  .pop .p-photo .p-shot,.pop .p-photo[data-side] .p-shot{order:0;min-height:0;height:min(29dvh,var(--ch)*1px);border-radius:20px 20px 0 0;clip-path:inset(0 round 20px 20px 0 0)}
+  .pop .p-photo .p-words,.pop .p-photo[data-side=top] .p-words{padding:22px 24px 26px;align-items:flex-start;text-align:left}
+  .pop .p-photo[data-side=top] .p-offer{justify-items:start}
+  .pop .p-photo[data-side][data-color] .p-x{background:rgba(255,251,247,.9);color:var(--ink)!important}
+  .pop .p-photo[data-side] .p-stamp{width:112px;left:80%;top:min(29dvh,var(--ch)*1px)}
+  .pop .p-photo:has(.p-stamp) h2{padding-right:76px}
+  .pop .p-post .p-back,.pop .p-post[data-side=top] .p-back{padding:18px 22px 14px;gap:8px}
+  .pop .p-post .p-frank,.pop .p-post[data-side] .p-frank{position:absolute;right:20px;top:-44px;margin:0;height:78px;width:auto}
+  .pop .p-post .p-frank .p-tem{width:64px;height:81px}
+  .pop .p-post .p-mark{display:none}
+  .pop .p-post h2,.pop .p-post[data-side=top] h2{margin-top:18px;padding-right:0}
+  .pop .p-post:has(.p-stamp) .p-frank{display:none}
+  .pop .p-post .p-row{flex-direction:column}.pop .p-post input[type=email]{flex:none;width:100%}
+  .pop .p-hang{width:min(var(--cw)*1px,100vw - 32px)}
+  .pop .p-rope.l{left:0}.pop .p-rope.r{right:0}.pop .p-light .p-rope.l{left:9px}.pop .p-light .p-rope.r{right:9px}.pop .p-sign .p-x{right:28px}
+  .pop .p-sign{grid-template-columns:minmax(0,1fr);min-height:0}
+  .pop .p-sign h2{font-size:calc(33px*var(--t,1))}.pop .p-sign h2.p-long{font-size:calc(27px*var(--t,1))}
+  .pop .p-sign .p-pics{order:-1;height:min(29dvh,var(--ch)*1px);margin-top:-6px}
+  .pop .p-sign .p-pics img{right:auto;left:50%;translate:-50% 0;bottom:0;width:80%;height:calc(100% - 22px);object-position:50% 100%}
+  .pop .p-sign .p-words{padding:14px 32px 28px;gap:9px}
+  .pop .p-sign.p-plain .p-words{padding:54px 32px 30px}
+}
+@media(max-height:640px) and (min-width:761px){.pop .p-promo{min-height:min(var(--ch)*1px,360px)}.pop .p-photo{min-height:min(var(--ch)*1px,340px)}}
+/* phones held sideways */
+@media(max-height:480px) and (min-width:761px){.pop .p-rig{margin:40px 0 20px}.pop .p-promo{min-height:320px}.pop .p-photo{min-height:290px}}
+@media(prefers-reduced-motion:reduce){.pop *,.pop *::before,.pop *::after{animation:none!important;transition:none!important}.pop .p-sk g:first-child{opacity:1}}

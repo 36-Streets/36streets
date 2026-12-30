@@ -24,6 +24,23 @@ Set up in the Cloudflare dashboard, not in this repo:
 
 Until that is done, the form tells visitors to call instead.
 
+## Homepage pop-ups
+
+Made and scheduled in Studio (`/studio/`, **Pop-ups**). `worker/popups.js` keeps them, with their pictures, in a Durable Object that Cloudflare creates on deploy, so there is nothing to set up for storage. The homepage asks `/api/popups` for the one that is up today and loads `popup/popup.js` only when there is one.
+
+- `popup/fields.js`: the fields and limits of each kind. Studio's form and the Worker's checks both read it.
+- `popup/popup.js`, `popup/popup.css`: how a pop-up looks. Studio's preview uses the same files.
+- Days are Seattle days. If two overlap, the one that starts later shows.
+
+Sign-in is Cloudflare Access, which emails a one-time code. Until it is set up, nobody can save a pop-up. In the Cloudflare dashboard:
+
+1. Open **Zero Trust** and choose a team name if there isn't one.
+2. Under **Access controls > Applications**, add a **self-hosted** application for `36streetsofficial.com` with the path `api/studio`. Leave the rest of the site out of it.
+3. Give it an **Allow** policy that lists the email addresses of the people who may change pop-ups, with **One-time PIN** as the login method.
+4. On the `36streets` Worker, under **Settings > Variables and secrets**, add `ACCESS_TEAM` (such as `yourteam.cloudflareaccess.com`) and `ACCESS_AUD` (the application's **Application Audience (AUD) Tag**).
+
+To add or remove a person later, edit the policy. Pull request previews have no sign-in and their own empty storage, so anyone with a preview's address can try pop-ups there without touching the real ones.
+
 ## Menu prices from Clover
 
 `/api/menu` (`worker/menu.js`) reads the owners' Clover register, read only, and gives the page prices and sold-out status. The page asks for it after it loads. Names, descriptions, photos and which items appear stay in `menu/menu.js`. Any item without an exact match in Clover keeps its written price, and so does everything until the secrets are set. Changes in Clover show up within a few minutes.
