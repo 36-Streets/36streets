@@ -1,7 +1,7 @@
 /* Studio's start screen and the Designs view (Billy, Dec 29): pick what to make, then start from scratch, from a template or
    from something saved. The Designs view (saved files + templates, as pictures or as a list) is one component, used on the
    start screen and in the editor's side panel. index.html owns the designs, the drawing and the navigation; this only shows them. */
-export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel, designs, templates, cur, draw, popups, act }) {
+export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel, designs, templates, cur, draw, popups, store = () => '', act }) {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = n => `<span class="ic">${ICONS[n]}</span>`;
   const low = t => t.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());   // "TV promos" keeps its capitals
@@ -54,6 +54,7 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
       else if (seg?.matches('.dv-look')) { look = b.dataset.v; try { localStorage.setItem(KEY + ':dview', look); } catch {} views.forEach(fill); }
       else if (seg?.matches('.dv-kind')) { V.kind = b.dataset.v; fill(V); }
       else if (b?.dataset.a === 'signin') popups()?.signIn();
+      else if (b?.dataset.a === 'signin2') act.signIn();
       else if (b?.matches('.dmore')) more(V, b, c.dataset);
       else if (c && !e.target.closest('.dren')) pick(c);
     });
@@ -84,8 +85,10 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
     for (const c of V.list.children) { const ok = match(q, c.querySelector('.dtx').textContent + (c.querySelector('.dren')?.value || '')); c.classList.toggle('fhide', !ok); n += ok; }
     const note = V.el.querySelector('.dv-note'), st = V.tab === 'saved' && (!V.kind || V.kind === 'popup') && B.popups ? popups()?.state() || 'loading' : 'ready', many = V.kind ? low(KINDS[V.kind].many) : 'designs';
     const door = { out: 'Pop-ups are kept on the website. <button type="button" data-a="signin">Sign in to see them</button>', setup: 'Pop-ups will show here once the website’s Studio sign-in is set up.', error: 'The website did not answer, so its pop-ups are missing here. Reload to try again.' }[st] || '';
-    const none = n ? '' : st === 'loading' && V.kind === 'popup' ? 'Loading…' : q ? 'Nothing matches.' : door && V.kind === 'popup' ? '' : V.tab === 'tpl' ? `No templates for ${many} yet.` : `No saved ${many} yet.`;
-    note.innerHTML = [none, door].filter(Boolean).map(t => `<p>${t}</p>`).join(''); note.hidden = !none && !door;
+    const ds = V.tab === 'saved' && V.kind !== 'popup' ? store() : '', both = !V.kind && st === ds;   // the same sign-in, so one note for both
+    const mine = { out: `${n ? 'These are the ones on this device. ' : ''}<button type="button" data-a="signin2">Sign in to see everything on the website</button>`, setup: 'Designs stay on this device until the website’s Studio sign-in is set up.', offline: 'No connection, so other people’s latest changes may be missing.', error: 'The website did not answer, so other people’s latest changes may be missing.' }[ds] || '';
+    const none = n ? '' : (st === 'loading' && V.kind === 'popup') || (ds === 'loading' && !q) ? 'Loading…' : q ? 'Nothing matches.' : door && V.kind === 'popup' ? '' : V.tab === 'tpl' ? `No templates for ${many} yet.` : `No saved ${many} yet.`;
+    const l = [none, mine, both && mine ? '' : door].filter(Boolean); note.innerHTML = l.map(t => `<p>${t}</p>`).join(''); note.hidden = !l.length;
   }
   const pick = c => {
     const { src, id } = c.dataset, th = c.querySelector('.dth').firstElementChild;
@@ -141,5 +144,5 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   }
   const refresh = () => views.forEach(fill);
   let rw = 0; addEventListener('resize', () => { clearTimeout(rw); const w0 = innerWidth; rw = setTimeout(() => { if (!host.hidden && w0 !== home.w) { home.w = w0; home(page); } }, 250); });
-  return { home, inPanel, refresh, thumb: id => host.querySelector(`.dcard[data-id="${CSS.escape(id)}"] .dth`), paintNow: id => { const at = jobs.findIndex(j => j[1].id === id && j[0].closest('.dcard')); if (at >= 0) { const [j] = jobs.splice(at, 1); paint(...j); } } };
+  return { home, inPanel, refresh, notes: () => views.forEach(V => V.el.isConnected && sift(V)), thumb: id => host.querySelector(`.dcard[data-id="${CSS.escape(id)}"] .dth`), paintNow: id => { const at = jobs.findIndex(j => j[1].id === id && j[0].closest('.dcard')); if (at >= 0) { const [j] = jobs.splice(at, 1); paint(...j); } } };
 }

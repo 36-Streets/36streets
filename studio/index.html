@@ -565,7 +565,7 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
 <header class="top">
   <button type="button" class="tback" id="tback" hidden><span class="ic" data-i="left"></span>Start</button>
   <h1 class="appbrand"><span class="hlogo" id="hlogo" role="img"></span><span class="appname">Studio</span></h1>
-  <div class="ttl" id="ttl" hidden><div class="tname2" id="tname2"></div><span class="tkind" id="tkind"></span></div>
+  <div class="ttl" id="ttl" hidden><div class="tname2" id="tname2"></div><span class="tkind" id="tkind"></span><button type="button" class="svd" id="svd" role="status" hidden></button></div>
   <div class="topact" id="topact">
     <button class="tib" id="replay" type="button" aria-label="Replay motion" data-tip="Replay motion"><span class="ic" data-i="replay"></span></button>
     <button class="tib go" id="play" type="button" aria-label="Play full screen" data-tip="Play full screen"><span class="ic" data-i="play"></span></button>
@@ -796,13 +796,23 @@ if (!DESIGNS.length) {   // the single design of the first version, from before 
 }
 for (const d of DESIGNS) if (!KINDS[d.type]) { try { d.type = JSON.parse(localStorage.getItem(dkey(d.id))).type; } catch (e) {} if (!KINDS[d.type]) d.type = 'menu'; }   // older lists didn't always note the kind
 if (!DESIGNS.some(d => d.id === CUR)) CUR = DESIGNS[0]?.id || '';   // '' = nothing saved yet
-function loadDesign(id) { try { S = JSON.parse(localStorage.getItem(dkey(id))); } catch (e) { S = null; } normS(); }
+// what a design says, to tell a real change from a different panel, a newer price from the menu, or a default filled in
+const canon = st => JSON.stringify(st, function (k, v) {
+  if (k === 'tab' || k === 'syn' || k === 'shop' && !v || k === 'src' && this.aid) return undefined;
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return v;
+  const o = {}; for (const n of Object.keys(v).sort()) o[n] = v[n];
+  if (v.syn && Array.isArray(v.sz) && v.sz.every(z => v.syn.sz[z[0]] === z[1])) o.sz = 'menu'; if (v.syn && v.en === v.syn.en) o.en = 'menu'; if (v.from) delete o.price;
+  return o;
+});
+let CLOUD = null, asOf = '';   // CLOUD: the designs on the website (cloud.js); asOf: the open design as last loaded or saved
+function loadDesign(id) { try { S = JSON.parse(localStorage.getItem(dkey(id))); } catch (e) { S = null; } normS(); asOf = canon(S); }
 loadDesign(CUR); saveList();
 const catName = id => (S.cats.find(c => c.id === id) || {}).n || '';
 const ordered = () => S.cats.flatMap(g => S.items.filter(x => x.cat === g.id));
 // pictures live in the browser's database (Library); the saved design keeps only the asset id (aid), never the picture itself
 const stripSrc = function (k, v) { return k === 'src' && this && this.aid ? undefined : v; };
-const save = () => { if (!CUR || document.documentElement.classList.contains('tvmode')) return; try { localStorage.setItem(dkey(CUR), JSON.stringify(S, stripSrc)); const d = DESIGNS.find(d => d.id === CUR); if (d) { d.t = Date.now(); d.type = S.type; } saveList(); } catch (e) {} };
+const save = () => { if (!CUR || document.documentElement.classList.contains('tvmode')) return; try { localStorage.setItem(dkey(CUR), JSON.stringify(S, stripSrc)); } catch (e) {} const now = canon(S), d = DESIGNS.find(d => d.id === CUR); if (d && now !== asOf) { asOf = now; d.t = Date.now(); d.type = S.type; touch(d); } saveList(); };
+const touch = d => { d.dirty = true; CLOUD?.touch(d.id); };   // to be sent to the website
 
 /* ---------- the brand's animated logo (Lottie), recoloured per theme by the brand pack ---------- */
 let LOGO = null; const logoCache = {};
@@ -2528,14 +2538,16 @@ const idb = () => libDB || (libDB = new Promise((ok, no) => {
   r.onupgradeneeded = () => r.result.createObjectStore('a', {keyPath: 'id'}); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
 }));
 const idbDo = (mode, fn) => idb().then(db => new Promise((ok, no) => { const t = db.transaction('a', mode), q = fn(t.objectStore('a')); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }));
-async function assetPut(a) { ASSET[a.id] = a; try { await idbDo('readwrite', st => st.put(a)); } catch (e) { /* no database (private window): kept for this visit only */ } return a; }
-async function assetDel(id) { delete ASSET[id]; try { await idbDo('readwrite', st => st.delete(id)); } catch (e) {} }
+const assetPut = a => { a.dirty = true; CLOUD?.back(a.id); CLOUD?.touch(a.id); return assetKeep(a); };
+async function assetKeep(a) { ASSET[a.id] = a; try { await idbDo('readwrite', st => st.put(a)); } catch (e) { /* no database (private window): kept for this visit only */ } return a; }
+const assetDel = id => { delete ASSET[id]?.rev; CLOUD?.forget(id, 0); return assetDrop(id); };
+async function assetDrop(id) { delete ASSET[id]; try { await idbDo('readwrite', st => st.delete(id)); } catch (e) {} }
 const holders = () => [...S.items, ...Object.values(S.promo.imgs || {}).flat()];
-function hydrate() { for (const h of holders()) if (h.aid) { const a = ASSET[h.aid]; if (a) { h.src = a.src; h.ar = a.ar; } else if (!h.src) delete h.aid; } }
+function hydrate() { for (const h of holders()) if (h.aid) { const a = ASSET[h.aid]; if (a) { h.src = a.src; h.ar = a.ar; } } }   // without its picture for now, the design still remembers which one it was
 const libReady = idbDo('readonly', st => st.getAll()).then(all => { for (const a of all || []) ASSET[a.id] = a; }).catch(() => {}).then(async () => {
   let moved = false;
   for (const h of holders()) {
-    if (h.aid) { const a = ASSET[h.aid]; if (a) { h.src = a.src; h.ar = a.ar; } else if (!h.src) delete h.aid; }
+    if (h.aid) { const a = ASSET[h.aid]; if (a) { h.src = a.src; h.ar = a.ar; } }
     else if (typeof h.src === 'string' && h.src.startsWith('data:')) {   // older uploads kept in local storage move to the Library
       const b = h.id ? BY[h.id] : null, a = await assetPut({id: newAid(), src: h.src, ar: h.ar || 1, en: h.en || (b && b.en) || '', vn: h.vn || '', desc: h.desc || (b && b.desc) || '', kind: 'product', sz: h.sz ? h.sz.map(z => z.slice()) : [['', '']], cm: 0, t: Date.now()});
       h.aid = a.id; moved = true;
@@ -2827,25 +2839,91 @@ const uniq = n => { let k = 2, m = n; while (DESIGNS.some(d => d.name === m)) m 
 function newDesign(t, from) {
   const id = newDid(), st = t.state ? Object.assign(fresh(), structuredClone(t.state)) : SCRATCH[t.kind]();
   if (!storeDesign(id, st)) { toast('This browser is out of room for another design.'); return; }
-  DESIGNS.unshift({id, name: uniq(t.name || KINDS[t.kind].blank), t: Date.now(), type: t.kind}); saveList(); goDesign(id, {from});
+  const d = {id, name: uniq(t.name || KINDS[t.kind].blank), t: Date.now(), type: t.kind}; DESIGNS.unshift(d); touch(d); saveList(); goDesign(id, {from});
 }
 const act = {
-  say: toast,
+  say: toast, signIn: () => CLOUD?.signIn(),
   go: k => goStart(k), open: (id, from) => goDesign(id, {from}), openPopup: id => goPopup(id),
   create: (t, from) => t.kind === 'popup' ? goPopup(null, t) : newDesign(t, from),
-  rename: (id, v) => { const d = DESIGNS.find(x => x.id === id); if (!d) return; d.name = v; saveList(); if (VIEW === 'design' && id === CUR) showTitle(); },
+  rename: (id, v) => { const d = DESIGNS.find(x => x.id === id); if (!d) return; d.name = v; touch(d); saveList(); if (VIEW === 'design' && id === CUR) showTitle(); },
   dup: id => {
     const d = DESIGNS.find(x => x.id === id), nid = newDid(); if (id === CUR) save();
     try { localStorage.setItem(dkey(nid), localStorage.getItem(dkey(id))); } catch (err) { toast('This browser is out of room for another design.'); return; }
-    DESIGNS.splice(DESIGNS.indexOf(d) + 1, 0, {id: nid, name: uniq(`${d.name} copy`), t: Date.now(), type: d.type}); saveList(); toast(`Duplicated ${d.name}.`);
+    const n = {id: nid, name: uniq(`${d.name} copy`), t: Date.now(), type: d.type}; DESIGNS.splice(DESIGNS.indexOf(d) + 1, 0, n); touch(n); saveList(); toast(`Duplicated ${d.name}.`);
   },
   del: async id => {
     if (id === CUR) save(); const at = DESIGNS.findIndex(x => x.id === id), d = DESIGNS[at], raw = localStorage.getItem(dkey(id)), open = id === CUR && VIEW === 'design';
-    DESIGNS.splice(at, 1); localStorage.removeItem(dkey(id)); if (id === CUR) CUR = '';
+    DESIGNS.splice(at, 1); localStorage.removeItem(dkey(id)); if (id === CUR) CUR = ''; CLOUD?.forget(id, d.rev || -1);
     saveList(); if (open) await goStart(d.type);
-    toast(`Deleted ${d.name}.`, () => { storeDesign(id, JSON.parse(raw)); DESIGNS.splice(Math.min(at, DESIGNS.length), 0, d); saveList(); startUI.refresh(); });
+    toast(`Deleted ${d.name}.`, () => { storeDesign(id, JSON.parse(raw)); d.rev = CLOUD?.back(id); DESIGNS.splice(Math.min(at, DESIGNS.length), 0, d); touch(d); saveList(); startUI.refresh(); });
   }
 };
+/* ---------- the designs on the website: what cloud.js needs from here ---------- */
+const readDesign = id => { try { return JSON.parse(id === CUR ? JSON.stringify(S, stripSrc) : localStorage.getItem(dkey(id))); } catch (e) { return null; } };
+const inUse = () => !!(EDIT || MV || document.querySelector('.dren') || document.documentElement.classList.contains('lib-drag'));
+function reopen() {   // the open design changed underneath: show it as it is now, in the same place
+  const tab = S.tab; if (editId) closeEditor(true); if (assetId) closeAsset(); if (SEL) deselect();
+  loadDesign(CUR); hydrate(); S.tab = tab; syncUI(); showTitle(); itemsUI(); libUI(); render(false);
+}
+function goneNow(id, d) { if (id !== CUR) return; CUR = ''; saveList(); if (VIEW === 'design') return goStart(d.type).then(() => toast(`${d.name} was deleted on another device.`)); }
+let shownList = '', wanted = '';   // wanted: a design's address that opened before the website's list was in
+const SAVED = {   // the note next to the title: [text, more about it]
+  saving: ['Saving…'], saved: ['Saved', 'Saved on the website, for everyone who can sign in'],
+  out: ['On this device only. Sign in to save', 'Sign in to keep this on the website, where the others can see it'], setup: ['On this device only', 'Designs are shared once the website’s Studio sign-in is set up'],
+  offline: ['Offline. Saved on this device', 'It goes to the website when the connection is back'], error: ['On this device only', 'The website did not take the last change. Studio keeps trying'], full: ['On this device only', 'There is no room for more designs on the website. Delete some old ones']};
+function savedNote() {
+  const b = $('svd'), s = SAVED[CLOUD?.state()]; b.hidden = !s || VIEW !== 'design'; if (b.hidden) return;
+  b.textContent = s[0]; b.dataset.s = CLOUD.state(); b.dataset.tip = s[1] || ''; b.disabled = CLOUD.state() !== 'out';
+}
+$('svd').addEventListener('click', () => { save(); CLOUD?.signIn(); });
+const cloudD = {
+  list: () => DESIGNS, saveList, assets: () => ASSET, busy: inUse, read: readDesign, same: (a, b) => canon(a) === canon(b),
+  write: (id, st) => { try { localStorage.setItem(dkey(id), JSON.stringify(st, stripSrc)); } catch (e) {} },
+  async lift(st) {
+    let n = 0; for (const h of [...(st.items || []), ...Object.values(st.promo?.imgs || {}).flat()]) if (!h.aid && /^data:/.test(h.src || '')) {
+      const b = BY[h.id]; h.aid = (await assetPut({id: newAid(), src: h.src, ar: h.ar || 1, en: h.en || b?.en || '', vn: h.vn || '', desc: h.desc || b?.desc || '', kind: 'product', sz: h.sz ? h.sz.map(z => z.slice()) : [['', '']], cm: 0, t: Date.now()})).id; n++;
+    }
+    return n;
+  },
+  keepAsset: assetKeep, dropAsset: assetDrop,
+  takeAsset(m) {   // -> does it belong to this brand's library?
+    const o = m.id.startsWith('b:') ? assetOf(m.id) : ASSET[m.id] || {}; if (!o || !(o.brand || m.src)) return false;
+    const a = {...o, id: m.id, en: m.en, vn: m.vn, desc: m.desc, kind: m.kind, sz: m.sz, cm: m.cm, rev: m.rev, dirty: false};
+    if (!o.brand) Object.assign(a, {src: o.url === m.src && o.src || m.src, url: m.src, ar: m.ar, t: m.made || o.t || 0});
+    assetKeep(a); return true;
+  },
+  picturesChanged() { hydrate(); if (VIEW === 'design' && !inUse()) { libUI(); render(false); } else if (VIEW !== 'design') shownList = ''; },
+  take(m) {
+    const open = m.id === CUR && VIEW === 'design'; if (open && inUse()) return;   // next time round
+    if (!storeDesign(m.id, JSON.parse(m.body))) { toast('This browser is out of room for the designs on the website.'); return; }
+    let d = DESIGNS.find(x => x.id === m.id); if (!d) DESIGNS.push(d = {id: m.id}); Object.assign(d, {name: m.name, t: m.t, type: m.kind, rev: m.rev, dirty: false});
+    if (open) { reopen(); toast('Someone changed this design. You are seeing the latest version.'); } else if (m.id === CUR) loadDesign(CUR);
+  },
+  drop(id) { const at = DESIGNS.findIndex(x => x.id === id), [d] = DESIGNS.splice(at, 1); localStorage.removeItem(dkey(id)); return goneNow(id, d); },
+  adopt(id, m) {
+    const d = DESIGNS.find(x => x.id === id), st = readDesign(id); storeDesign(m.id, st); localStorage.removeItem(dkey(id)); Object.assign(d, {id: m.id, t: m.t, rev: m.rev, dirty: false});
+    if (id === CUR) { CUR = m.id; if (VIEW === 'design') history.replaceState(null, '', here = `#design=${CUR}`); }
+  },
+  split(d, m) {   // two people changed it: theirs keeps the name, this one goes on as a second version
+    const n = {id: newDid(), name: uniq(`${d.name.slice(0, 40)} (second version)`), t: Date.now(), type: d.type, dirty: true}; storeDesign(n.id, readDesign(d.id));
+    DESIGNS.splice(DESIGNS.indexOf(d), 0, n); storeDesign(m.id, JSON.parse(m.body)); Object.assign(d, {name: m.name, t: m.t, type: m.kind, rev: m.rev, dirty: false});
+    if (CUR === m.id) { CUR = n.id; if (VIEW === 'design') { history.replaceState(null, '', here = `#design=${CUR}`); showTitle(); } }
+    toast(`Someone else changed ${d.name} too. Theirs is kept, and yours is now “${n.name}”.`);
+  },
+  status() { savedNote(); startUI?.notes(); if (VIEW === 'design' && S.tab === 'export') exUI(); },
+  changed() {
+    if (wanted) { const w = wanted; wanted = ''; if (VIEW === 'start') { if (DESIGNS.some(d => `#design=${d.id}` === w)) { history.replaceState(null, '', w); route(); return; } toast('That design is not on the website any more.'); } }
+    if (VIEW === 'start' || tabNow() === 'designs') { const l = JSON.stringify(DESIGNS.map(d => [d.id, d.name, d.t])); if (l !== shownList && !inUse()) { shownList = l; startUI.refresh(); } }
+  }
+};
+addEventListener('storage', e => {   // the same Studio in another tab
+  if (VIEW === 'design' && e.key === dkey(CUR) && e.newValue && !inUse()) { reopen(); return; }
+  if (e.key !== DKEY || !e.newValue) return;
+  let l; try { l = JSON.parse(e.newValue); } catch (err) { return; }
+  const lost = DESIGNS.find(d => d.id === CUR && !l.some(n => n.id === CUR));
+  const next = l.map(n => { const d = DESIGNS.find(x => x.id === n.id) || {}; for (const k in d) if (!(k in n)) delete d[k]; return Object.assign(d, n); });
+  DESIGNS.splice(0, DESIGNS.length, ...next); if (lost) goneNow(CUR, lost); else if (VIEW === 'design') showTitle();
+});
 
 /* ---------- where we are (Billy, Dec 29): start screen -> one design, locked to its kind; the address keeps the place, so Back and reload work ---------- */
 let setName = null, titleFor = null, here = '';   // here: the address of the current view
@@ -2863,7 +2941,7 @@ function setView(v, hash, push) {
   const was = VIEW; VIEW = v; $('start').hidden = v !== 'start'; app.hidden = v === 'start'; $('tback').hidden = $('topact').hidden = v === 'start';
   if (v !== 'start') $('tkind').textContent = KINDS[v === 'popup' ? 'popup' : S.type].n;
   if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash || location.pathname + location.search);
-  here = location.hash;
+  here = location.hash; savedNote();
   if (was !== v) scrollTo(0, 0); if (was === 'popup' && v !== was) PPA?.close(); syncUI();
 }
 // swap two views; `from` (a picture) grows into what `to()` returns
@@ -2976,21 +3054,22 @@ async function zipStore(files) {
   return new Blob([...parts, ...cd, e.buffer], {type: 'application/zip'});
 }
 /* ---------- TV player link (Billy, Dec 14): one link per screen; open it on the TV's browser and it plays full screen ----------
-   The design travels inside the link (deflate + base64url), so no server is needed yet. Uploaded pictures stay in this
-   browser's Library and can't ride along; those items fall back to the brand picture until there is a backend. */
+   The design travels inside the link (deflate + base64url); its uploaded pictures come from the website. One that isn't there
+   yet can't ride along, and that item falls back to the brand picture. */
 const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function pack(obj) { const st = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('deflate-raw')); return b64u(new Uint8Array(await new Response(st).arrayBuffer())); }
 async function unpack(t) { const st = new Blob([unb64u(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(st).text()); }
-const tvState = () => JSON.parse(JSON.stringify(S, function (k, v) { return k === 'src' && this && this.aid ? undefined : k === 'aid' ? undefined : k === 'tab' ? undefined : v; }));
+const tvState = () => JSON.parse(JSON.stringify(S, function (k, v) { return k === 'src' && this && this.aid ? ASSET[this.aid]?.url : k === 'aid' ? undefined : k === 'tab' ? undefined : v; }));
+const ONLINE = /^\/api\/designs\/image\/[a-z0-9]+$/;   // the only pictures a link may bring along
 async function tvLink(screen) { const base = location.href.split('#')[0]; return `${base}#tv=${await pack(tvState())}${screen ? `&s=${screen}` : ''}`; }
 function screensNow() { return lastBig && lastBig.frames ? lastBig.frames.length : 1; }
 function tvUI() {
-  const n = screensNow(), fmt = FMTS.find(f => f.id === S.fmt), up = holders().some(h => h.aid);
+  const n = screensNow(), fmt = FMTS.find(f => f.id === S.fmt), up = holders().some(h => h.aid && !ASSET[h.aid]?.url);
   return `<div class="tvbox"><p class="lab">TV player link</p>
     <p class="hint">Open the link in the TV's browser (or a stick like a Fire TV or Chromecast) and it plays the ${esc(fmt.name)} version full screen, with the motion.${n > 1 ? ` This design runs on ${n} screens: each TV gets its own link.` : ''}</p>
     ${Array.from({length: n}, (_, k) => `<div class="tvrow"><span>${n > 1 ? `${esc(fmt.unit)} ${k + 1}` : 'Player'}</span><button type="button" data-tv="copy" data-s="${n > 1 ? k + 1 : 0}">${ic('copy')}Copy link</button><button type="button" data-tv="open" data-s="${n > 1 ? k + 1 : 0}">Open</button></div>`).join('')}
-    ${up ? '<p class="hint">Your uploaded pictures stay in this browser, so the player shows the brand picture for those items for now.</p>' : ''}
+    ${up ? '<p class="hint">Some of your uploaded pictures are not on the website yet, so the player shows the brand picture for those items. Copy the link again once the design says Saved.</p>' : ''}
     <p class="hint">The link carries the design as it is now: after changes, copy a fresh link.</p></div>`;
 }
 $('exm').addEventListener('click', async e => {
@@ -3003,7 +3082,8 @@ $('exm').addEventListener('click', async e => {
 async function tvBoot() {
   const m = location.hash.match(/^#tv=([^&]+)(?:&s=(\d+))?/); if (!m) return false;
   try { S = await unpack(m[1]); } catch (e) { return false; }
-  normS(); window.__tv = +(m[2] || 0); document.documentElement.classList.add('tvmode');
+  normS(); for (const h of holders()) if (!ONLINE.test(h.src || '')) delete h.src;
+  await Promise.all(holders().filter(h => h.src).map(h => readNat(h.src))); window.__tv = +(m[2] || 0); document.documentElement.classList.add('tvmode');
   return true;
 }
 function tvPlay() {
@@ -3045,14 +3125,17 @@ async function boot() {
   headerLogo(); hydrate(); libUI();
   const [{start}, {nameBar}, pop] = await Promise.all([import('./start.js'), import('./controls.js'), B.popups ? import('./popups.js').catch(e => { console.error(e); return null; }) : null]);
   setName = nameBar($('tname2'), {max: 60, label: 'Name of this design', icon: ic('edit'), onRename: v => titleFor?.onName(v)});
-  startUI = start({B, KEY, KINDS, ICONS, ago, killLogos, act, match: (q, t) => hit(norm(q).split(/\s+/).filter(Boolean), t), host: $('start'), panel: $('dlist'), designs: () => DESIGNS, templates: () => TPLS, cur: () => VIEW === 'design' ? CUR : VIEW === 'popup' ? location.hash.slice(7) : '', draw: drawThumb, popups: () => PPA});
+  startUI = start({B, KEY, KINDS, ICONS, ago, killLogos, act, match: (q, t) => hit(norm(q).split(/\s+/).filter(Boolean), t), host: $('start'), panel: $('dlist'), designs: () => DESIGNS, templates: () => TPLS, cur: () => VIEW === 'design' ? CUR : VIEW === 'popup' ? location.hash.slice(7) : '', draw: drawThumb, popups: () => PPA, store: () => CLOUD?.state()});
+  if (B.designs) CLOUD = (await import('./cloud.js')).cloud({api: B.designs.api, KEY, D: cloudD});
   if (pop) PPA = await pop.start({B, BASE, ITEMS, ICONS, toast, shrinkImage, title: t => { if (VIEW !== 'popup') return; if (t) title(t); else if (PTAB === 'popups') goStart('popup'); }, onTab: f => { tabFns.push(f); f(VIEW === 'popup'); }});
   let first = true;   // a pop-up's own address has to wait for the website's list
   PPA?.onList(() => {
     if (VIEW === 'popup' && PPA.current()) history.replaceState(null, '', here = `#popup=${PPA.current()}`);   // a new pop-up has a lasting address once it is saved
     if (first) { first = false; if (/^#popups?\b/.test(location.hash) && VIEW === 'start') { route(); return; } } if (VIEW === 'start' || tabNow() === 'designs') startUI.refresh(); });
   if (PPA) TPLS.unshift(...PPA.layouts().map(l => ({id: `pop-${l.id}`, kind: 'popup', name: l.name, about: l.about, type: l.id, data: l.start})));
-  await route(); here = location.hash; PPA?.load();
+  try { const back = sessionStorage.getItem(KEY + ':back'); sessionStorage.removeItem(KEY + ':back'); if (back && !location.hash) history.replaceState(null, '', back); } catch (e) {}   // back from signing in
+  if (CLOUD && /^#design=./.test(location.hash) && !DESIGNS.some(d => `#design=${d.id}` === location.hash)) wanted = location.hash;
+  await route(); here = location.hash; PPA?.load(); CLOUD?.first();
 }
 }
 </script>
