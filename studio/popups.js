@@ -56,7 +56,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
       const T = {
         loading: ['', 'Loading…', ''],
         out: ['Sign in to manage pop-ups', 'Pop-ups go straight to the website, so only the shop can change them. You get a code by email, no password needed.', '<button type="button" class="pgo" data-a="signin">Sign in</button>'],
-        setup: ['Sign-in is not set up yet', 'The website needs its Studio sign-in before pop-ups can be saved here.', ''],
+        setup: ['Publishing isn’t available yet', 'Pop-ups go straight to the website, so this page needs an owner sign-in first, and that isn’t set up yet. Until it is, nobody can save or publish pop-ups here.', ''],
         error: ['The website did not answer', 'Pop-ups are saved on the website, and it could not be reached.', '<button type="button" class="pgo" data-a="retry">Try again</button>'],
       }[P.state];
       box.innerHTML = `<h2>Pop-ups</h2><div class="pmsg">${T[0] ? `<h3>${T[0]}</h3>` : ''}<p>${T[1]}</p>${T[2]}</div>`; stage.innerHTML = ''; return;
