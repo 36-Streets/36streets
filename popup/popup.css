@@ -28,6 +28,10 @@
 .pop .p-act:has(.p-note){width:min-content;min-width:max-content}.pop .p-act .p-note{width:0;min-width:100%}
 .pop .p-acts .p-act .p-go.p-alt{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.8px currentColor}.pop .p-acts .p-act .p-go.p-alt:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 .pop .p-photo[data-side=top] .p-acts,.pop .p-plain .p-acts{justify-content:center}
+/* Studio's preview only: where a picture will go */
+.pop .p-drop{position:absolute;z-index:5;inset:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px;text-align:center;border:3px dashed rgba(51,49,50,.62);border-radius:16px;background:rgba(255,251,247,.9);color:var(--ink);font-size:15px;line-height:1.35;cursor:pointer}.pop .p-drop b{font-weight:600;font-size:18px}.pop .p-drop svg{width:36px;height:36px;margin-bottom:4px}.pop .p-drop.over{background:#fff;border-color:#0D99FF}
+.pop .p-promo .p-drop{inset:76px 58px 40px 62px}.pop .p-sign .p-drop{inset:54px 58px 34px 14px}
+@media(max-width:760px){.pop .p-drop{inset:16px 68px 16px 16px}.pop .p-promo .p-drop{inset:14px 74px 34px 74px}.pop .p-sign .p-drop{inset:18px 44px 8px}.pop .p-drop svg{width:26px;height:26px;margin:0}}
 .pop .p-cost{margin:0;display:flex;align-items:baseline;gap:10px;font-size:19px;line-height:1.2;font-weight:500}.pop .p-cost s{opacity:.94;text-decoration-thickness:2px}.pop .p-cost b{font:400 27px/1 "Dela Gothic One",sans-serif}
 .pop .p-x{position:absolute;z-index:6;top:14px;right:14px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pop .p-x:hover{background:rgba(51,49,50,.1)}
