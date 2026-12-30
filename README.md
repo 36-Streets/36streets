@@ -26,7 +26,7 @@ Until that is done, the form tells visitors to call instead.
 
 ## Homepage pop-ups
 
-Made and scheduled in Studio (`/studio/`, **Pop-ups**). `worker/popups.js` keeps them, with their pictures, in a Durable Object that Cloudflare creates on deploy, so there is nothing to set up for storage. The homepage asks `/api/popups` for the one that is up today and loads `popup/popup.js` only when there is one.
+Made and scheduled in Studio (`/studio/`, **Website pop-up**). `worker/popups.js` keeps them, with their pictures, in a Durable Object that Cloudflare creates on deploy, so there is nothing to set up for storage. The homepage asks `/api/popups` for the one that is up today and loads `popup/popup.js` only when there is one.
 
 - `popup/fields.js`: the fields and limits of each kind. Studio's form and the Worker's checks both read it.
 - `popup/popup.js`, `popup/popup.css`: how a pop-up looks. Studio's preview uses the same files.

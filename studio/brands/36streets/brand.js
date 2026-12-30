@@ -84,6 +84,20 @@ const SHORT = {
       for (const a of d.assets || []) if (a.layers) paint(a.layers, rgb(th.cu));
       for (const l of d.layers) { if (l.nm === 'Circle') paint(l.shapes, rgb(th.ci)); if (/^36 STREETS/.test(l.nm)) paint(l.shapes, rgb(th.wd)); }
     }},
+  /* starting points on Studio's start screen: `state` is what differs from a new design. The first of each kind is also that kind's
+     picture on the start screen. Pop-ups: `type` and `data` as in popup/fields.js. */
+  templates: [
+    {id: 'menu-grid', kind: 'menu', name: 'Menu board', about: 'Every item in an even grid', state: {fmt: 'tv', den: 'grid'}},
+    {id: 'menu-feat', kind: 'menu', name: 'Featured drink board', about: 'One favourite up front, the rest beside it', state: {fmt: 'tv', den: 'feat', th: 4}},
+    {id: 'menu-cards', kind: 'menu', name: 'Menu cards', about: 'Each item on its own card, for a tall TV', state: {fmt: 'vtv', den: 'cards', th: 7}},
+    {id: 'menu-print', kind: 'menu', name: 'Printed menu', about: 'A text list for a letter page', state: {fmt: 'print', den: 'list', th: 7, wall: 'giay', shade: 'none'}},
+    {id: 'promo-flight', kind: 'promo', name: 'Coffee Flight', about: 'Three drinks in a row, headline and price', state: {fmt: 'tv', th: 7, illo: 'xichlo', promo: {tpl: 'headline', logo: 'stack', head: 'Coffee Flight', price: 13, from: {id: 'flight', size: 'Flight'}, imgs: {headline: [{id: 'muoi', sc: 1}, {id: 'trung', sc: 1}, {id: 'bac-xiu', sc: 1}]}}}},
+    {id: 'promo-spread', kind: 'promo', name: 'Egg coffee, waffle and panini', about: 'A few products grouped under the logo', state: {fmt: 'story', th: 0, illo: 'denlong', promo: {tpl: 'spread', logo: 'stack'}}},
+    {id: 'promo-single', kind: 'promo', name: 'Coconut Coffee', about: 'One drink on torn paper', state: {fmt: 'ig', th: 0, tone: 'bottom', promo: {tpl: 'single', logo: 'stack', imgs: {single: [{id: 'dua', sc: 1}]}}}},
+    {id: 'logo-drip', kind: 'bumper', name: 'Drip logo, animated', about: 'The logo drips once, for TVs and video', state: {fmt: 'tv', th: 0, bump: {style: 'sting'}}},
+    {id: 'logo-still', kind: 'bumper', name: 'Logo, still', about: 'For a post or a profile picture', state: {fmt: 'ig', th: 7, bump: {style: 'sting', anim: false}}},
+    {id: 'logo-back', kind: 'bumper', name: 'Back in a moment', about: 'A message to hold on a TV', state: {fmt: 'tv', th: 4, bump: {style: 'screen', head: 'Back in a moment'}}}
+  ],
   defaults: {on: i => i.cat !== 'catering', featured: ['bac-xiu']},
   cats: {coffee: ['Coffee', 'Cà phê'], tea: ['Tea', 'Trà'], food: ['Food', 'Đồ ăn'], combo: ['Combos', ''], catering: ['Catering', 'Đặt tiệc']},
   // The items are the website's own list (menu/menu.js, loaded before this file): names, pictures, sizes and shops change there.

@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Studio prototype</title>
+<title>Studio</title>
 <meta name="claude:search" content="A prototype of a white-label, brand-locked digital menu board builder, shown with a Vietnamese coffee counter brand. Pick a layout, density, colour theme and wall background, edit and reorder menu items, and see the same menu reflow for a horizontal TV, a vertical TV, an Instagram post, a Story and a printed page, splitting onto two screens when it runs long. Like a locked-down Canva for menu boards.">
 <link href="fonts/onest.css" rel="stylesheet">
 <link href="controls.css" rel="stylesheet">
 <link href="popups.css" rel="stylesheet">
+<link href="start.css" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f5f5f3,#17171a);--ink:light-dark(#1d1d20,#f0f0ee);--mute:light-dark(rgba(29,29,32,.64),rgba(240,240,238,.64));--line:light-dark(rgba(29,29,32,.13),rgba(240,240,238,.14));--well:light-dark(#e7e7e3,#232327);--card:light-dark(#ffffff,#1f1f23)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -44,7 +45,7 @@ button{cursor:pointer}
 .app.pmin .pmin-b{left:76px}.app.pmin .pmin-b svg{transform:rotate(180deg)}
 @media(prefers-reduced-motion:reduce){.app,.panel,.panel>*,.pmin-b,.pmin-b svg{transition:none!important}}
 @media(max-width:900px){.pmin-b{display:none}.app.pmin{grid-template-columns:minmax(0,1fr)}}
-.rail{display:flex;flex-direction:column;gap:4px;padding:10px 8px;border-right:1px solid var(--line);background:var(--card);position:sticky;top:0;align-self:start;height:calc(100vh - 0px)}
+.rail{display:flex;flex-direction:column;gap:4px;padding:10px 8px;border-right:1px solid var(--line);background:var(--card);position:sticky;top:68px;align-self:start;height:calc(100vh - 68px);height:calc(100dvh - 68px);overflow-y:auto;scrollbar-width:none}
 .rail button{display:grid;justify-items:center;gap:5px;border:0;background:transparent;border-radius:12px;padding:10px 2px 8px;font-size:11.5px;line-height:1.15;color:var(--mute);text-align:center}
 .rail button .ic{width:40px;height:34px;border-radius:9px;display:grid;place-items:center}
 .rail button .ic svg{width:22px;height:22px}
@@ -57,7 +58,6 @@ button{cursor:pointer}
 .pn{display:grid;gap:8px;align-content:start}
 .pn[hidden]{display:none}
 .pn>h2{font:600 17px/1.2 Onest,system-ui,sans-serif;margin:0 0 6px}
-.pn>h2.plab{font:600 13px/1.2 Onest,system-ui,sans-serif;margin:0}   /* Type / Layout section labels (Billy, Dec 14) */
 .pn h3{font:600 13px/1.2 Onest,system-ui,sans-serif;margin:14px 0 0;padding-top:14px;border-top:1px solid var(--line)}
 .stage>h2{font:600 15px/1.2 Onest,system-ui,sans-serif;margin:0 0 8px}
 .ic{display:inline-grid;place-items:center;flex:none}.ic svg{width:18px;height:18px;display:block}
@@ -86,7 +86,7 @@ button{cursor:pointer}
 #tip{position:fixed;z-index:200;max-width:260px;padding:8px 10px;border-radius:8px;background:#111;color:#f3f1ec;font-size:12.5px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .14s,transform .14s}
 #tip.on{opacity:1;transform:none}
 .pick button small{display:none}.pick button{padding:8px 10px;row-gap:0}.pick button .ic{grid-row:auto;width:32px;height:32px;border-radius:8px}.pick button .ic svg{width:18px;height:18px}.pick{gap:6px}
-.tseg{margin-bottom:12px}.seg.stack{flex-direction:column}.seg.stack button{flex:none;text-align:left;padding:4px 12px;min-height:36px}.tseg button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13.5px}.tseg .ic{display:inline-flex}.tseg .ic svg{width:16px;height:16px}
+.seg.stack{flex-direction:column}.seg.stack button{flex:none;text-align:left;padding:4px 12px;min-height:36px}
 .seg{display:flex;background:var(--well);border-radius:12px;padding:3px;gap:3px;margin-bottom:8px}
 .seg button{flex:1;border:0;background:transparent;border-radius:9px;min-height:40px;font-size:13px;padding:4px 6px;line-height:1.15}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
@@ -534,11 +534,9 @@ textarea.fi{resize:vertical;line-height:1.4}
 .chips button[aria-pressed=true]{border-color:#0D99FF;color:#0D99FF}.chips button.add{border-style:dashed;color:var(--mute)}
 
 /* ---------- Designs + Export (Billy, Dec 14) ---------- */
-.dlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .dcard{position:relative;display:grid;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px}
 .dcard.cur{border-color:#0D99FF;box-shadow:0 0 0 1px #0D99FF}
 .dcard .dopen{display:grid;place-items:center;height:104px;border:0;border-radius:8px;background:var(--well);padding:0;overflow:hidden;cursor:pointer}
-.dcard .dth{display:grid;place-items:center;pointer-events:none}
 .dcard .dtx{display:grid;gap:2px;padding:0 26px 2px 4px;cursor:pointer;min-width:0}.dcard .dtx .dn{font-size:13px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .dcard .dtx small{font-size:11px;color:var(--mute);line-height:1.3}.dcard .dren{font-size:13px;padding:4px 6px;min-height:0}
 .dcard .dmore{position:absolute;right:4px;bottom:6px;width:26px;height:26px;min-height:0}.dcard .dmore svg{width:16px;height:16px}
@@ -569,13 +567,16 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
 </head>
 <body>
 <header class="top">
+  <button type="button" class="tback" id="tback" hidden><span class="ic" data-i="left"></span>Start</button>
   <h1 class="appbrand"><span class="hlogo" id="hlogo" role="img"></span><span class="appname">Studio</span></h1>
-  <div class="topact">
+  <div class="ttl" id="ttl" hidden><div class="tname2" id="tname2"></div><span class="tkind" id="tkind"></span></div>
+  <div class="topact" id="topact">
     <button class="tib" id="replay" type="button" aria-label="Replay motion" data-tip="Replay motion"><span class="ic" data-i="replay"></span></button>
     <button class="tib go" id="play" type="button" aria-label="Play full screen" data-tip="Play full screen"><span class="ic" data-i="play"></span></button>
   </div>
 </header>
-<main class="app">
+<main class="start" id="start"></main>
+<main class="app" hidden>
   <nav class="rail" id="rail" aria-label="Editor panels">
     <button type="button" data-p="designs"><span class="ic" data-i="folder"></span>Designs</button>
     <button type="button" data-p="style"><span class="ic" data-i="table"></span>Layout</button>
@@ -583,19 +584,13 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
     <button type="button" data-p="items"><span class="ic" data-i="list"></span>Menu items</button>
     <button type="button" data-p="lib"><span class="ic" data-i="image"></span>Media</button>
     <button type="button" data-p="content"><span class="ic" data-i="edit"></span>Content</button>
-    <button type="button" data-p="popups" id="ppTab" hidden><span class="ic" data-i="calendar"></span>Pop-ups</button>
+    <button type="button" data-p="popups" id="ppTab" hidden><span class="ic" data-i="window"></span>Pop-up</button>
     <button type="button" data-p="export" class="rbot"><span class="ic" data-i="download"></span>Export</button>
   </nav>
   <button type="button" class="pmin-b" id="pminb" aria-label="Hide panel" aria-expanded="true" data-tip="Hide panel (Ctrl + \)"><span class="ic" data-i="left"></span></button>
   <aside class="panel" id="panel">
     <section class="pn" data-p="style">
-      <h2 class="plab">Type</h2>
-      <div class="seg tseg" data-k="type">
-        <button type="button" data-v="menu" data-tip="Menu boards for TVs, posts and print"><span class="ic" data-i="receipt"></span>Menu</button>
-        <button type="button" data-v="promo" data-tip="Promotional ad: products, headline and price, for screens, posts and print"><span class="ic" data-i="megaphone"></span>Promo</button>
-        <button type="button" data-v="bumper" data-tip="Logo screen: the animated logo on its own, with a line or a message, to play between menus and ads"><span class="ic" data-i="image"></span>Logo</button>
-      </div>
-      <h3 class="plab2">Layout</h3>
+      <h2>Layout</h2>
       <div id="menuStyle">
         <div class="seg vis" data-k="den"><button type="button" data-v="grid"><span class="vi ic" data-i="lgrid"></span><span class="vl">Grid</span></button><button type="button" data-v="feat"><span class="vi ic" data-i="lfeat"></span><span class="vl">Featured + list</span></button><button type="button" data-v="cards"><span class="vi ic" data-i="lcards"></span><span class="vl">Cards</span></button><button type="button" data-v="list"><span class="vi ic" data-i="llist"></span><span class="vl">Text list</span></button></div>
         <label class="tog"><span>Vietnamese names in descriptions</span><input type="checkbox" id="vnd" role="switch"><i></i></label>
@@ -636,8 +631,8 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
       <p class="hint">Street figures cross the wall now and then: vendors, cyclos, bicycles, schoolkids. They show on the big preview and the TV player.</p>
     </section>
     <section class="pn" data-p="designs">
-      <div class="phd"><h2>Designs</h2><button type="button" class="plus" id="dnew" aria-haspopup="menu" aria-label="New design" title="New design"><span class="ic" data-i="plus"></span></button></div>
-      <label class="psrch"><span class="ic" data-i="search"></span><input type="search" class="psi" data-s="designs" placeholder="Search designs" aria-label="Search designs" autocomplete="off" spellcheck="false"></label><p class="snone" data-sn="designs" hidden>No designs match.</p><div id="dlist" class="dlist"></div>
+      <h2>Designs</h2>
+      <div id="dlist"></div>
     </section>
     <section class="pn" data-p="popups"><div id="ppBox"></div></section>
     <section class="pn" data-p="export"><div id="exm" class="exm"></div></section>
@@ -682,8 +677,6 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
   </section>
 </main>
 <div class="addm" id="addm" popover="auto" role="menu"><button type="button" role="menuitem" data-a="newitem"><span class="ic" data-i="receipt"></span>New item</button><button type="button" role="menuitem" data-a="newgroup"><span class="ic" data-i="list"></span>New group</button></div>
-<div class="addm" id="dnewm" popover="auto" role="menu"><button type="button" role="menuitem" data-n="menu"><span class="ic" data-i="receipt"></span>New menu</button><button type="button" role="menuitem" data-n="promo"><span class="ic" data-i="megaphone"></span>New promo</button><button type="button" role="menuitem" data-n="bumper"><span class="ic" data-i="image"></span>New logo screen</button></div>
-<div class="addm" id="dmore" popover="auto" role="menu"><button type="button" role="menuitem" data-m="rename"><span class="ic" data-i="edit"></span>Rename</button><button type="button" role="menuitem" data-m="dup"><span class="ic" data-i="copy"></span>Duplicate</button><button type="button" role="menuitem" data-m="del"><span class="ic" data-i="bin"></span>Delete</button></div>
 <div class="edh" id="edh" hidden><b></b></div><div class="eds" id="eds" hidden><b></b></div><div class="edbar" id="edbar" hidden></div><input class="edf" id="edf" hidden aria-label="Edit text">
 <div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" id="toastAct" class="act" hidden></button><button type="button" id="undo">Undo</button></div>
 <div class="fs" id="fs" hidden><button class="ghost fsx" id="fsx" type="button">Close</button><div id="fsin" style="display:flex;gap:0"></div></div>
@@ -713,6 +706,8 @@ const ic = n => `<span class="ic">${ICONS[n]}</span>`;
 const HANDLE = '<svg viewBox="0 0 12 18" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="3" r="1.6"/><circle cx="8.5" cy="3" r="1.6"/><circle cx="3.5" cy="9" r="1.6"/><circle cx="8.5" cy="9" r="1.6"/><circle cx="3.5" cy="15" r="1.6"/><circle cx="8.5" cy="15" r="1.6"/></g></svg>';
 Object.assign(ICONS, {lgrid: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>',lfeat: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="3" y="4" width="8" height="16" rx="2"/><path d="M14 5h7M14 9.67h7M14 14.33h7M14 19h4"/></svg>',lcards: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>',llist: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 6h9M18 6h3M3 12h9M18 12h3M3 18h9M18 18h3"/></svg>',alleft: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="6" y="7" width="6" height="3" rx="1" fill="currentColor" stroke="none"/></svg>',alcenter: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="9" y="7" width="6" height="3" rx="1" fill="currentColor" stroke="none"/></svg>',alright: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="12" y="7" width="6" height="3" rx="1" fill="currentColor" stroke="none"/></svg>',enone: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>',efade: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="7" y="3" width="10" height="10" rx="2"/><path d="M8 17h8" opacity=".6"/><path d="M10 21h4" opacity=".3"/></svg>',edraw: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 20c2.5-3 4.5 1 7-1.5S13 15 15 17"/><path d="m14 4 3-1 4 4-1 3-7 7h-3v-3z"/></svg>'});   // picker icons, drawn in the Majesticons line style (Billy, Dec 14)
 ICONS.calendar = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>';
+ICONS.window = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="8" y="9" width="8" height="7" rx="1"/></svg>';
+ICONS.rows = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
 ICONS.search = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 document.querySelectorAll('.ic[data-i]').forEach(e => { e.innerHTML = ICONS[e.dataset.i]; });
 // panel hints -> an (i) tip on the nearest heading above them
@@ -774,6 +769,7 @@ const fresh = () => ({gone: [], shop: LM.shop(S || {}), type: 'menu', tab: 'styl
   items: ITEMS.map(i => ({...menuItem(i), on: B.defaults.on(i), ft: B.defaults.featured.includes(i.id)}))});
 function normS() {
 if (!S || !Array.isArray(S.items)) S = fresh();
+if (!THEMES[S.th]) S.th = 0; if (!FMTS.some(f => f.id === S.fmt)) S.fmt = 'tv';
 if (!Array.isArray(S.gone)) S.gone = [];   // items the owner deleted: don't bring them back on load
 for (const i of ITEMS) if (!S.items.some(x => x.id === i.id) && !S.gone.includes(i.id)) S.items.push(menuItem(i));
 S.items = S.items.filter(x => BY[x.id] || x.custom);   // custom = an item the owner made
@@ -784,7 +780,7 @@ if (!S.wall) { S.wall = S.bg === 'plaster' || S.bg === 'both' ? 'plaster' : 'pla
 S.bump = Object.assign({style: 'sting', head: '', sub: '', tag: true}, S.bump || {}); S.promo = Object.assign({tpl: 'single', logo: 'stack', head: '', sub: '', price: '', tag: true, imgs: {}}, S.promo || {}); S.type = S.type || 'menu'; S.tone = S.tone || 'off'; S.illo = S.illo || 'none'; S.ienter = S.ienter || 'draw'; if (S.iamb == null) S.iamb = true; S.tab = S.tab && S.tab !== 'type' ? S.tab : 'style'; S.people = !!S.people; S.birds = !!S.birds;
 if (!Array.isArray(S.cats)) S.cats = defCats();
 for (const x of S.items) { if (!x.cat) x.cat = (BY[x.id] || {}).cat || 'custom'; if (!S.cats.some(c => c.id === x.cat)) S.cats.push({id: x.cat, n: (CATS[x.cat] || ['Group'])[0]}); }
-for (const [t, l] of Object.entries(S.promo.imgs)) { const k = l.filter(p => !p.id || S.items.some(x => x.id === p.id) || BY[p.id]); if (!k.length) delete S.promo.imgs[t]; else if (k.length < l.length) S.promo.imgs[t] = k; }   // products the menu no longer has
+for (const [t, l] of Object.entries(S.promo.imgs)) { const k = l.filter(p => !p.id || S.items.some(x => x.id === p.id) || BY[p.id]); if (k.length < l.length) { if (k.length) S.promo.imgs[t] = k; else delete S.promo.imgs[t]; } }   // products the menu no longer has
 LM.sync(S);
 }
 const shown = x => x.on && LM.sells(S, x);   // on the board: switched on, and sold at the design's shop
@@ -794,33 +790,33 @@ const setOn = (x, v) => { x.on = v; if (v && !LM.sells(S, x)) x.at = S.shop; els
 const DKEY = KEY + ':designs', CKEY = KEY + ':cur', dkey = id => `${KEY}:d:${id}`;
 let DESIGNS = []; try { DESIGNS = JSON.parse(localStorage.getItem(DKEY)) || []; } catch (e) { DESIGNS = []; }
 let CUR = localStorage.getItem(CKEY);
-const saveList = () => { try { localStorage.setItem(DKEY, JSON.stringify(DESIGNS)); localStorage.setItem(CKEY, CUR); } catch (e) {} };
-const DTYPE = {menu: 'Menu', promo: 'Promo', bumper: 'Logo screen'};
-const STARTERS = [   // [name, what differs from a fresh design]
-  ['Lynnwood menu board', {type: 'menu', fmt: 'tv', den: 'grid'}],
-  ['Drip logo, animated', {type: 'bumper', fmt: 'tv', th: 0, bump: {style: 'sting'}}],
-  ['Logo, still', {type: 'bumper', fmt: 'ig', th: 7, bump: {style: 'sting', anim: false}}],
-  ['Coffee Flight', {type: 'promo', fmt: 'story', th: 7, illo: 'xichlo', promo: {tpl: 'headline', logo: 'stack', head: 'Coffee Flight', price: 13, imgs: {headline: [{id: 'muoi', sc: 1}, {id: 'trung', sc: 1}, {id: 'bac-xiu', sc: 1}]}}}],
-  ['Egg coffee, waffle and panini', {type: 'promo', fmt: 'story', th: 0, illo: 'denlong', promo: {tpl: 'spread', logo: 'stack'}}],
-  ['Coconut Coffee', {type: 'promo', fmt: 'ig', th: 0, tone: 'bottom', promo: {tpl: 'single', logo: 'stack', imgs: {single: [{id: 'dua', sc: 1}]}}}]
-];
+const saveList = () => { try { localStorage.setItem(DKEY, JSON.stringify(DESIGNS)); localStorage.setItem(CKEY, CUR || ''); } catch (e) {} };
+const KINDS = {   // what Studio makes (Billy, Dec 29): picked on the start screen, then fixed for that design
+  popup: {n: 'Website pop-up', many: 'Website pop-ups', make: 'New website pop-up', blank: 'Untitled pop-up', about: 'A card over the homepage, on the days you choose', scratch: 'An empty card to fill in'},
+  menu: {n: 'Menu', many: 'Menus', make: 'New menu', blank: 'Untitled menu', about: 'Menu boards for TVs, posts and print', scratch: 'An empty board. Switch on the items you want'},
+  promo: {n: 'TV promo', many: 'TV promos', make: 'New TV promo', blank: 'Untitled promo', about: 'An ad for a drink or special. Also fits Instagram and print', scratch: 'Just the logo, ready for your picture and words'},
+  bumper: {n: 'Logo', many: 'Logos', make: 'New logo screen', blank: 'Untitled logo', about: 'The logo on its own or with a message, between menus and ads', scratch: 'The logo on a plain wall'}
+};
+const SCRATCH = {
+  menu: () => { const st = fresh(); st.items.forEach(x => { x.on = false; x.ft = false; }); return {...st, tab: 'items'}; },
+  promo: () => ({...fresh(), type: 'promo', wall: 'plain', shade: 'none', tab: 'content', promo: {imgs: {single: [], spread: [], headline: []}}}),
+  bumper: () => ({...fresh(), type: 'bumper', wall: 'plain', shade: 'none', tab: 'style'})
+};
 const newDid = () => 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
 function storeDesign(id, st) { try { localStorage.setItem(dkey(id), JSON.stringify(st)); return true; } catch (e) { return false; } }
-if (!DESIGNS.length) {
+if (!DESIGNS.length) {   // the single design of the first version, from before there was a list
   let legacy = null; try { legacy = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  for (const [name, o] of STARTERS) {
-    const id = newDid(), st = o.type === 'menu' && legacy && Array.isArray(legacy.items) ? legacy : Object.assign(fresh(), JSON.parse(JSON.stringify(o)));
-    st.tab = st.tab || 'style'; storeDesign(id, st); DESIGNS.push({id, name, t: Date.now() - DESIGNS.length * 60000});
-  }
+  if (legacy && Array.isArray(legacy.items)) { const id = newDid(); storeDesign(id, legacy); DESIGNS.push({id, name: 'Menu board', t: Date.now(), type: legacy.type || 'menu'}); }
 }
-if (!DESIGNS.some(d => d.id === CUR)) CUR = DESIGNS[0].id;
+for (const d of DESIGNS) if (!KINDS[d.type]) { try { d.type = JSON.parse(localStorage.getItem(dkey(d.id))).type; } catch (e) {} if (!KINDS[d.type]) d.type = 'menu'; }   // older lists didn't always note the kind
+if (!DESIGNS.some(d => d.id === CUR)) CUR = DESIGNS[0]?.id || '';   // '' = nothing saved yet
 function loadDesign(id) { try { S = JSON.parse(localStorage.getItem(dkey(id))); } catch (e) { S = null; } normS(); }
 loadDesign(CUR); saveList();
 const catName = id => (S.cats.find(c => c.id === id) || {}).n || '';
 const ordered = () => S.cats.flatMap(g => S.items.filter(x => x.cat === g.id));
 // pictures live in the browser's database (Library); the saved design keeps only the asset id (aid), never the picture itself
 const stripSrc = function (k, v) { return k === 'src' && this && this.aid ? undefined : v; };
-const save = () => { if (document.documentElement.classList.contains('tvmode')) return; try { localStorage.setItem(dkey(CUR), JSON.stringify(S, stripSrc)); const d = DESIGNS.find(d => d.id === CUR); if (d) { d.t = Date.now(); d.type = S.type; } saveList(); } catch (e) {} };
+const save = () => { if (!CUR || document.documentElement.classList.contains('tvmode')) return; try { localStorage.setItem(dkey(CUR), JSON.stringify(S, stripSrc)); const d = DESIGNS.find(d => d.id === CUR); if (d) { d.t = Date.now(); d.type = S.type; } saveList(); } catch (e) {} };
 
 /* ---------- the brand's animated logo (Lottie), recoloured per theme by the brand pack ---------- */
 let LOGO = null; const logoCache = {};
@@ -984,7 +980,7 @@ function readNat(src) {
     NAT[src] = {w, h, bb}; ok(); }; im.onerror = ok; im.src = src; });
 }
 const natWait = {};
-const natOf = src => { if (NAT[src] || !src) return NAT[src]; if (!natWait[src]) natWait[src] = readNat(src).then(() => { renderBig(); renderAll(); }); return null; };
+const natOf = src => { if (NAT[src] || !src) return NAT[src]; if (!natWait[src]) natWait[src] = readNat(src).then(() => { if (VIEW === 'design') { renderBig(); renderAll(); } else startUI?.refresh(); }); return null; };
 const arReady = Promise.all(ITEMS.filter(i => i.img).map(i => { const src = picUrl(i.img); return readNat(src).then(() => { if (NAT[src]) AR[i.img] = NAT[src].w / NAT[src].h; }); }));
 function promoPic(p) {   // -> {src, ar, en, vn}
   const it = p.id && S.items.find(x => x.id === p.id), b0 = p.id ? base(it || {id: p.id}) : null, b = it && BY[it.bimg] ? {...b0, img: BY[it.bimg].img, kind: BY[it.bimg].cat} : b0;
@@ -1666,6 +1662,7 @@ function street(fr, fmt) {
 
 /* ---------- views ---------- */
 const big = $('big'), all = $('all');
+let VIEW = 'start', PTAB = 'popups', startUI = null, PPA = null;   // where we are: the start screen, a design, or a pop-up (popups.js)
 let lastBig = null;
 function fitBig() {
   if (!lastBig) return;
@@ -1706,16 +1703,18 @@ function renderAll() {
   mountLogos(all, false); mountIllos(all, false);
 }
 let tm = 0;
-function render(live = false, delay = 0) { clearTimeout(tm); tm = setTimeout(() => { renderBig(live); renderAll(); }, delay); }
+function render(live = false, delay = 0) { clearTimeout(tm); tm = setTimeout(() => { if (VIEW !== 'design') return; renderBig(live); renderAll(); }, delay); }
 
 /* ---------- controls ---------- */
-const tabFns = [];   // told on every sync whether the Pop-ups page (popups.js) is open
+const tabFns = [];   // told on every sync whether a pop-up (popups.js) is open
+const tabNow = () => VIEW === 'popup' ? PTAB : S.tab;
 function syncUI() {
   const menu = S.type === 'menu';
   if (!menu && S.tab === 'items') S.tab = 'content'; if (menu && S.tab === 'content') S.tab = 'items';
-  for (const b of $('rail').children) { b.setAttribute('aria-pressed', b.dataset.p === S.tab); b.hidden = b.dataset.p === 'items' ? !menu : b.dataset.p === 'content' ? menu : b.dataset.p === 'popups' ? !B.popups : false; }
-  document.querySelector('.app').classList.toggle('pp', S.tab === 'popups'); $('play').hidden = S.tab === 'popups'; tabFns.forEach(f => f(S.tab === 'popups'));
-  for (const p of document.querySelectorAll('.pn')) p.hidden = p.dataset.p !== S.tab;
+  const pp = VIEW === 'popup', tab = tabNow();   // the rail only offers what this kind of design has
+  for (const b of $('rail').children) { const p = b.dataset.p; b.setAttribute('aria-pressed', p === tab); b.hidden = pp ? !['designs', 'popups'].includes(p) : p === 'items' ? !menu : p === 'content' ? menu : p === 'popups'; }
+  document.querySelector('.app').classList.toggle('pp', pp); $('play').hidden = pp; tabFns.forEach(f => f(pp));
+  for (const p of document.querySelectorAll('.pn')) p.hidden = p.dataset.p !== tab;
   $('menuStyle').hidden = !menu; $('promoStyle').hidden = S.type !== 'promo'; $('bumpStyle').hidden = S.type !== 'bumper';
   $('promoBox').hidden = S.type !== 'promo'; $('bumpBox').hidden = S.type !== 'bumper';
   $('bstyle').innerHTML = Object.entries(BT).map(([k, t]) => `<button type="button" data-v="${k}" data-tip="${esc(t.d)}">${esc(t.n)}</button>`).join('');
@@ -2216,7 +2215,7 @@ $('items').addEventListener('pointerup', dragEnd);
 $('items').addEventListener('pointercancel', dragEnd);
 $('toastAct').onclick = () => { const f = actFn; actFn = null; $('toastAct').hidden = true; if (f) f(); };
 $('undo').onclick = () => { if (undoFn) undoFn(); undoFn = null; $('toast').hidden = true; clearTimeout(undoT); };
-$('rail').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const was = S.tab; if (b.dataset.p === 'popups' && SEL) deselect(); S.tab = b.dataset.p; save(); syncUI(); if (S.tab === 'items' && was !== 'items') itemsUI(true); if (S.tab === 'lib') libUI(); if (S.tab === 'designs') designsUI(); if (S.tab === 'export') { exSel = null; exUI(); } });
+$('rail').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const was = S.tab; if (VIEW === 'popup') { PTAB = b.dataset.p; syncUI(); if (PTAB === 'designs') startUI?.inPanel('popup'); return; } S.tab = b.dataset.p; save(); syncUI(); if (S.tab === 'items' && was !== 'items') itemsUI(true); if (S.tab === 'lib') libUI(); if (S.tab === 'designs') startUI?.inPanel(S.type); if (S.tab === 'export') { exSel = null; exUI(); } });
 $('iamb').addEventListener('change', e => { S.iamb = e.target.checked; save(); render(false); });
 $('iredraw').addEventListener('change', e => { S.iredraw = e.target.checked; save(); render(false); });
 $('vnd').addEventListener('change', e => { S.vnd = e.target.checked; save(); render(true); });
@@ -2811,21 +2810,26 @@ big.addEventListener('dragstart', e => { if (e.target.closest('.frame')) e.preve
 addEventListener('pointerup', () => mvEnd(false));
 addEventListener('pointercancel', () => mvEnd(true));
 addEventListener('keydown', e => { if (e.key === 'Escape' && MV && MV.on) { e.preventDefault(); e.stopImmediatePropagation(); mvEnd(true); } }, true);
-/* ---------- Designs panel (Billy, Dec 14): open, new, rename, duplicate, delete; thumbnails drawn by the same renderer ---------- */
+/* ---------- Designs: shown by start.js, on the start screen and in the side panel; their pictures come from the board's own renderer ---------- */
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
-let dRename = null, dMoreFor = null;
-function withDesign(id, fn) {   // run fn with another design loaded as S, then put the open one back
-  if (id === CUR) return fn();
-  const keep = S; try { S = JSON.parse(localStorage.getItem(dkey(id))); } catch (e) { S = null; }
+function withDesign(d, fn) {   // run fn with another design (its id, or a template's state) loaded as S, then put the open one back
+  if (d === CUR) return fn();
+  const keep = S; try { S = typeof d === 'string' ? JSON.parse(localStorage.getItem(dkey(d))) : Object.assign(fresh(), structuredClone(d)); } catch (e) { S = null; }
   normS(); hydrate(); try { return fn(); } finally { S = keep; }
 }
-/* live search on Designs, Menu items and Media (Billy, Dec 14): hides what doesn't match as you type; every word must match */
+function drawThumb(th, d, w, h, {fmt: f, live} = {}) {   // -> the format's name
+  return withDesign(d, () => {
+    const fmt = FMTS.find(x => x.id === (f || S.fmt)) || FMTS[0], tmp = document.createElement('div'); tmp.style.cssText = 'position:absolute;left:-99999px;top:0'; document.body.appendChild(tmp);
+    const r = layout(fmt, tmp, false, Math.min(w / fmt.w, h / fmt.h)); th.appendChild(r.frames[0]); tmp.remove();
+    mountLogos(th, !!live); mountIllos(th, false); return fmt.name;
+  });
+}
+/* live search on Menu items and Media (Billy, Dec 14; Designs has its own in start.js): hides what doesn't match as you type; every word must match */
 function norm(t) { return (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase(); }
 function sq(k) { return norm(document.querySelector(`.psi[data-s="${k}"]`)?.value).split(/\s+/).filter(Boolean); }
 function hit(q, t) { const n = norm(t); return q.every(w => n.includes(w)); }
 function applySearch(k) {
   const q = sq(k); let any = false;
-  if (k === 'designs') for (const c of document.querySelectorAll('#dlist .dcard')) { const ok = !q.length || hit(q, c.querySelector('.dn')?.textContent + ' ' + c.querySelector('small')?.textContent); c.classList.toggle('fhide', !ok); any ||= ok; }
   if (k === 'lib') for (const g of document.querySelectorAll('#libList .lgrid')) {
     let n = 0; for (const t of g.querySelectorAll('.ltile')) { const a = assetOf(t.dataset.aid) || {}, ok = !q.length || hit(q, [a.en, a.vn, a.desc, t.textContent].join(' ')); t.classList.toggle('fhide', !ok); n += ok; }
     const h = g.previousElementSibling; g.classList.toggle('fhide', !n); if (h && h.tagName === 'H3') h.classList.toggle('fhide', !n && q.length > 0); any ||= n > 0;
@@ -2849,76 +2853,95 @@ document.querySelectorAll('.psi').forEach(i => {
   i.addEventListener('input', () => applySearch(i.dataset.s));
   i.addEventListener('keydown', e => { if (e.key === 'Escape' && i.value) { e.stopPropagation(); i.value = ''; applySearch(i.dataset.s); } });
 });
-function designsUI() {
-  const L = $('dlist'); if (!L) return;
-  L.querySelectorAll('.dth').forEach(killLogos);
-  L.innerHTML = DESIGNS.map(d => `<div class="dcard${d.id === CUR ? ' cur' : ''}" data-d="${d.id}">
-    <button type="button" class="dopen" aria-label="Open ${esc(d.name)}"${d.id === CUR ? ' aria-current="true"' : ''}><span class="dth"></span></button>
-    <div class="dtx">${dRename === d.id ? `<input class="fi dren" value="${esc(d.name)}" aria-label="Design name">` : `<b class="dn">${esc(d.name)}</b>`}
-      <small></small></div>
-    <button type="button" class="ib dmore" aria-label="More for ${esc(d.name)}" aria-haspopup="menu">${ic('dots')}</button></div>`).join('');
-  for (const d of DESIGNS) {
-    const card = L.querySelector(`[data-d="${d.id}"]`), th = card.querySelector('.dth');
-    try {
-      withDesign(d.id, () => {
-        const fmt = FMTS.find(f => f.id === S.fmt) || FMTS[0], sc = Math.min(132 / fmt.w, 96 / fmt.h), tmp = document.createElement('div');
-        tmp.style.cssText = 'position:absolute;left:-99999px;top:0'; document.body.appendChild(tmp);
-        const r = layout(fmt, tmp, false, sc); th.appendChild(r.frames[0]); tmp.remove();
-        mountLogos(th, false); mountIllos(th, false);
-        card.querySelector('small').textContent = `${DTYPE[S.type] || 'Menu'} · ${fmt.name} · ${ago(d.t)}`;
-      });
-    } catch (e) { card.querySelector('small').textContent = ago(d.t); }
-  }
-  const inp = L.querySelector('.dren'); if (inp) { inp.focus(); inp.select(); } applySearch('designs');
-}
-function openDesign(id, keepTab = true) {
-  if (id === CUR) return;
-  if (EDIT) endEdit(); if (SEL) deselect(); if (editId) closeEditor(true); if (assetId) closeAsset();
-  CUR = id; saveList(); loadDesign(id); hydrate(); if (keepTab) S.tab = 'designs';
-  syncUI(); itemsUI(); render(true); designsUI();
-}
-function newDesign(type) {
-  const id = newDid(), st = fresh(); st.type = type; st.fmt = type === 'menu' ? 'tv' : 'ig'; st.tab = 'designs';
+const uniq = n => { let k = 2, m = n; while (DESIGNS.some(d => d.name === m)) m = `${n} ${k++}`; return m; };
+// a new design: from a template of the brand pack, or from scratch when there is only a kind
+function newDesign(t, from) {
+  const id = newDid(), st = t.state ? Object.assign(fresh(), structuredClone(t.state)) : SCRATCH[t.kind]();
   if (!storeDesign(id, st)) { toast('This browser is out of room for another design.'); return; }
-  DESIGNS.unshift({id, name: `Untitled ${(DTYPE[type] || 'design').toLowerCase()}`, t: Date.now(), type});
-  dRename = id; openDesign(id);
+  DESIGNS.unshift({id, name: uniq(t.name || KINDS[t.kind].blank), t: Date.now(), type: t.kind}); saveList(); goDesign(id, {from});
 }
-function commitRename(v) { const d = DESIGNS.find(d => d.id === dRename); dRename = null; if (d && v.trim()) d.name = v.trim(); saveList(); designsUI(); }
-$('dlist').addEventListener('click', e => {
-  const card = e.target.closest('.dcard'); if (!card) return; const id = card.dataset.d;
-  if (e.target.closest('.dmore')) {
-    dMoreFor = id; const r = e.target.closest('.dmore').getBoundingClientRect(), m = $('dmore');
-    m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, r.right - 190) + 'px'; m.togglePopover(); return;
+const act = {
+  say: toast,
+  go: k => goStart(k), open: (id, from) => goDesign(id, {from}), openPopup: id => goPopup(id),
+  create: (t, from) => t.kind === 'popup' ? goPopup(null, t) : newDesign(t, from),
+  rename: (id, v) => { const d = DESIGNS.find(x => x.id === id); if (!d) return; d.name = v; saveList(); if (VIEW === 'design' && id === CUR) showTitle(); },
+  dup: id => {
+    const d = DESIGNS.find(x => x.id === id), nid = newDid(); if (id === CUR) save();
+    try { localStorage.setItem(dkey(nid), localStorage.getItem(dkey(id))); } catch (err) { toast('This browser is out of room for another design.'); return; }
+    DESIGNS.splice(DESIGNS.indexOf(d) + 1, 0, {id: nid, name: uniq(`${d.name} copy`), t: Date.now(), type: d.type}); saveList(); toast(`Duplicated ${d.name}.`);
+  },
+  del: async id => {
+    if (id === CUR) save(); const at = DESIGNS.findIndex(x => x.id === id), d = DESIGNS[at], raw = localStorage.getItem(dkey(id)), open = id === CUR && VIEW === 'design';
+    DESIGNS.splice(at, 1); localStorage.removeItem(dkey(id)); if (id === CUR) CUR = '';
+    saveList(); if (open) await goStart(d.type);
+    toast(`Deleted ${d.name}.`, () => { storeDesign(id, JSON.parse(raw)); DESIGNS.splice(Math.min(at, DESIGNS.length), 0, d); saveList(); startUI.refresh(); });
   }
-  if (e.target.closest('.dren')) return;
-  if (e.target.closest('.dopen, .dtx')) openDesign(id);
-});
-$('dlist').addEventListener('dblclick', e => { const card = e.target.closest('.dcard'); if (card && e.target.closest('.dtx .dn')) { dRename = card.dataset.d; designsUI(); } });
-$('dlist').addEventListener('keydown', e => { if (!e.target.matches('.dren')) return; if (e.key === 'Enter') commitRename(e.target.value); if (e.key === 'Escape') { e.stopPropagation(); dRename = null; designsUI(); } });
-$('dlist').addEventListener('focusout', e => { if (e.target.matches('.dren') && dRename) commitRename(e.target.value); });
-$('dnew').addEventListener('click', () => { const r = $('dnew').getBoundingClientRect(), m = $('dnewm'); m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.max(8, r.right - 190) + 'px'; m.togglePopover(); });
-$('dnewm').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('dnewm').hidePopover(); newDesign(b.dataset.n); });
-$('dmore').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; $('dmore').hidePopover();
-  const id = dMoreFor, d = DESIGNS.find(x => x.id === id); if (!d) return;
-  if (b.dataset.m === 'rename') { dRename = id; designsUI(); }
-  if (b.dataset.m === 'dup') {
-    if (id === CUR) save();
-    const nid = newDid(), raw = localStorage.getItem(dkey(id));
-    try { localStorage.setItem(dkey(nid), raw); } catch (err) { toast('This browser is out of room for another design.'); return; }
-    DESIGNS.splice(DESIGNS.indexOf(d) + 1, 0, {id: nid, name: `${d.name} copy`, t: Date.now(), type: d.type}); saveList(); designsUI();
-    toast(`Duplicated ${d.name}.`);
-  }
-  if (b.dataset.m === 'del') {
-    if (DESIGNS.length < 2) { toast('Keep at least one design.'); return; }
-    if (id === CUR) save();
-    const raw = localStorage.getItem(dkey(id)), at = DESIGNS.indexOf(d);
-    DESIGNS.splice(at, 1); localStorage.removeItem(dkey(id));
-    if (id === CUR) { CUR = (DESIGNS[at] || DESIGNS[at - 1]).id; loadDesign(CUR); hydrate(); S.tab = 'designs'; if (SEL) deselect(); syncUI(); itemsUI(); render(true); }
-    saveList(); designsUI();
-    toast(`Deleted ${d.name}.`, () => { storeDesign(id, JSON.parse(raw)); DESIGNS.splice(Math.min(at, DESIGNS.length), 0, d); saveList(); designsUI(); });
-  }
-});
+};
+
+/* ---------- where we are (Billy, Dec 29): start screen -> one design, locked to its kind; the address keeps the place, so Back and reload work ---------- */
+let setName = null, titleFor = null, here = '';   // here: the address of the current view
+function title(t) {   // the name in the top bar; popups.js calls this for its own
+  titleFor = t; $('ttl').hidden = !t || VIEW === 'start'; document.title = t && VIEW !== 'start' ? `${t.name || t.placeholder} · Studio` : 'Studio'; if (!t) return;
+  if (!setName) { $('tname2').textContent = t.name || t.placeholder; return; }
+  setName(t.name || t.placeholder);
+}
+function showTitle() { const d = DESIGNS.find(x => x.id === CUR); title(d && {name: d.name, placeholder: KINDS[S.type].blank, max: 60, onName: v => act.rename(CUR, v)}); }
+function tidy() {   // leave nothing of the last design behind
+  if (!fs.hidden) closeFs(); if (VIEW === 'design') { if (EDIT) endEdit(); if (SEL) deselect(); if (editId) closeEditor(true); if (assetId) closeAsset(); save(); }
+  if (undoFn) { $('toast').hidden = true; undoFn = null; clearTimeout(undoT); } exSel = null;   // an Undo belongs to the design it came from
+}
+function setView(v, hash, push) {
+  const was = VIEW; VIEW = v; $('start').hidden = v !== 'start'; app.hidden = v === 'start'; $('tback').hidden = $('topact').hidden = v === 'start';
+  if (v !== 'start') $('tkind').textContent = KINDS[v === 'popup' ? 'popup' : S.type].n;
+  if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash || location.pathname + location.search);
+  here = location.hash;
+  if (was !== v) scrollTo(0, 0); if (was === 'popup' && v !== was) PPA?.close(); syncUI();
+}
+// swap two views; `from` (a picture) grows into what `to()` returns
+function swapView(from, fn, to) {
+  if (!vtOK()) { fn(); return; }
+  const root = document.documentElement; clearNames(); if (from) from.style.viewTransitionName = 'doc'; root.classList.add('vt-go');
+  const t = document.startViewTransition(() => { clearNames(); fn(); const b = from && to?.(); if (b) b.style.viewTransitionName = 'doc'; });
+  t.ready.catch(() => {}); t.finished.finally(() => { clearNames(); root.classList.remove('vt-go'); });
+}
+const okToLeave = async () => VIEW !== 'popup' || !PPA || await PPA.leave();
+async function goStart(kind = null, {push = true, hash = kind ? `#new=${kind}` : ''} = {}) {
+  if (!await okToLeave()) return false;
+  const id = VIEW === 'design' ? CUR : ''; tidy();
+  swapView(id && big.querySelector('.fig > *'), () => { setView('start', hash, push); title(null); startUI.home(kind); killLogos(big); big.innerHTML = ''; lastBig = null; if (id) startUI.paintNow(id); $('start').querySelector('h2')?.focus({preventScroll: true}); },
+    () => { const th = startUI.thumb(id)?.firstElementChild, r = th?.getBoundingClientRect(); return r && r.top < innerHeight ? th : null; });
+  return true;
+}
+async function goDesign(id, {push = true, from} = {}) {
+  if (!DESIGNS.some(d => d.id === id)) return goStart(null, {push: false});
+  if (VIEW === 'design' && id === CUR) return true;
+  if (!await okToLeave()) return false;
+  const stay = VIEW !== 'start' && tabNow() === 'designs'; tidy();
+  swapView(VIEW === 'start' && from, () => {
+    CUR = id; saveList(); loadDesign(id); hydrate(); S.tab = stay ? 'designs' : ['designs', 'popups', 'export'].includes(S.tab) ? 'style' : S.tab;
+    setView('design', `#design=${id}`, push); showTitle(); itemsUI(); libUI(); renderBig(true); clearTimeout(tm); tm = setTimeout(() => { if (VIEW === 'design') renderAll(); }, 380); if (stay) startUI.inPanel(S.type);
+  }, () => big.querySelector('.fig > *'));
+  return true;
+}
+async function goPopup(id, t, {push = true} = {}) {
+  if (!PPA) return goStart('popup', {push: false});
+  if (!await okToLeave()) return false;
+  if (PPA.state() !== 'ready') { await goStart('popup', {push: false}); const s = PPA.state(); if (s === 'out') PPA.signIn(); else toast(s === 'loading' ? 'Still loading the pop-ups. Try again in a moment.' : s === 'setup' ? 'Pop-ups can be made once the website’s Studio sign-in is set up.' : 'The website did not answer. Reload to try again.'); return false; }
+  if (id && !PPA.list().some(p => p.id === id)) return goStart('popup', {push: false});
+  const stay = VIEW === 'popup' && PTAB === 'designs'; tidy(); PTAB = stay ? 'designs' : 'popups';
+  swapView(null, () => { setView('popup', `#popup=${id || 'new'}`, push); if (id) PPA.open(id); else PPA.create(t.type, t.data || {heading: 'Your headline', color: 'red', art: 'none'}); if (stay) startUI.inPanel('popup'); });
+  return true;
+}
+async function route() {   // the address -> a view: on load, and on the browser's Back and Forward
+  const [k, v] = location.hash.slice(1).split('='); let ok;
+  if (k === 'design') ok = await goDesign(v, {push: false});
+  else if (k === 'popup' && v !== 'new' && PPA?.state() === 'loading') ok = await goStart('popup', {push: false, hash: location.hash});   // boot() comes back here once the list is in
+  else if (k === 'popup' && v !== 'new') ok = await goPopup(v, null, {push: false});
+  else ok = await goStart(k === 'popups' || k === 'popup' ? 'popup' : k === 'new' && KINDS[v] && (v !== 'popup' || B.popups) ? v : null, {push: false});
+  return ok;
+}
+addEventListener('popstate', async () => { const was = here; if (await route() === false && VIEW === 'popup') history.pushState(null, '', was); here = location.hash; });
+$('tback').addEventListener('click', () => goStart());
 
 /* ---------- Export (Billy, Dec 14): top-right button; PNG of every screen, at full size, per format ----------
    Drawn with HTML-in-Canvas (drawElementImage): the very same frames as the preview, no screenshot step.
@@ -3045,8 +3068,6 @@ $('rail').addEventListener('click', e => { const b = e.target.closest('button');
 addEventListener('keydown', e => { if (e.key === '\\' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); setPanel(!app.classList.contains('pmin')); } });
 if (localStorage.getItem(KEY + ':pmin')) { app.style.transition = 'none'; setPanel(true); requestAnimationFrame(() => requestAnimationFrame(() => { app.style.transition = ''; })); }
 /* ---------- start: wait for the brand fonts so measuring is exact ---------- */
-if (!B.popups && S.tab === 'popups') S.tab = 'style'; else if (B.popups && location.hash === '#popups') { S.tab = 'popups'; history.replaceState(null, '', location.pathname + location.search); }
-syncUI(); itemsUI(S.tab === 'items');
 const fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = /^https?:/.test(B.fontsCss) ? B.fontsCss : BASE + B.fontsCss;
 const fonts = new Promise(ok => { fl.onload = ok; fl.onerror = ok; document.head.appendChild(fl); }).then(() => Promise.all(B.fontLoads.map(f => document.fonts.load(f, B.fontSample))));
 const logo = fetch(BASE + B.logo.file).then(r => r.text()).then(t => { LOGO = t; }).catch(() => {});
@@ -3055,14 +3076,30 @@ const tvP = tvBoot();
    answer, so it never opens on an old price; the editor opens at once and updates. */
 const redo = () => {
   if (document.activeElement?.matches('input:not([type="checkbox"]), textarea, select, [contenteditable]') || (DRAG && DRAG.on) || (MV && MV.on)) { setTimeout(redo, 3000); return; }   // never redraw a field under someone's hands
-  LM.sync(S); itemsUI(); syncUI(); libUI(); if (editId) renderEditor(); if (S.tab === 'designs') designsUI(); render();
+  LM.sync(S); libUI();
+  if (VIEW !== 'design') { startUI?.refresh(); return; }
+  itemsUI(); syncUI(); if (editId) renderEditor(); if (S.tab === 'designs') startUI?.refresh(); render();
 };
 let askedAt = 0;
 const ask = () => {
   if (!LM.on || document.hidden || Date.now() - askedAt < 60e3) return; askedAt = Date.now();
   LM.load().then(ch => { if (ch) redo(); else if (!$('shopBox').contains(document.activeElement)) $('shopBox').innerHTML = shopHtml(); }).catch(() => {});
 };
-Promise.all([fonts, logo, arReady, libReady, tvP]).catch(() => {}).then(([, , , , tv]) => { if (tv) { LM.load().catch(() => {}).then(() => { LM.sync(S); tvPlay(); }); return; } if (B.popups) import('./popups.js').then(m => m.start({B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab: f => { tabFns.push(f); f(S.tab === 'popups'); }})).catch(e => { console.error(e); $('ppBox').textContent = 'The Pop-ups page could not load. Reload to try again.'; }); headerLogo(); hydrate(); itemsUI(); libUI(); if (S.type !== 'menu') syncUI(); render(true); if (S.tab === 'designs') designsUI(); if (S.tab === 'export') exUI(); ask(); setInterval(ask, 5 * 60e3); document.addEventListener('visibilitychange', ask); });
+Promise.all([fonts, logo, arReady, libReady, tvP]).catch(() => {}).then(([, , , , tv]) => { if (tv) { LM.load().catch(() => {}).then(() => { LM.sync(S); tvPlay(); }); return; } boot().then(() => { ask(); setInterval(ask, 5 * 60e3); document.addEventListener('visibilitychange', ask); }); });
+async function boot() {
+  const TPLS = (B.templates || []).map(t => t.state ? {...t, state: {...t.state, type: t.kind}} : t);
+  headerLogo(); hydrate(); libUI();
+  const [{start}, {nameBar}, pop] = await Promise.all([import('./start.js'), import('./controls.js'), B.popups ? import('./popups.js').catch(e => { console.error(e); return null; }) : null]);
+  setName = nameBar($('tname2'), {max: 60, label: 'Name of this design', icon: ic('edit'), onRename: v => titleFor?.onName(v)});
+  startUI = start({B, KEY, KINDS, ICONS, ago, killLogos, act, match: (q, t) => hit(norm(q).split(/\s+/).filter(Boolean), t), host: $('start'), panel: $('dlist'), designs: () => DESIGNS, templates: () => TPLS, cur: () => VIEW === 'design' ? CUR : VIEW === 'popup' ? location.hash.slice(7) : '', draw: drawThumb, popups: () => PPA});
+  if (pop) PPA = await pop.start({B, BASE, ITEMS, ICONS, toast, shrinkImage, title: t => { if (VIEW !== 'popup') return; if (t) title(t); else if (PTAB === 'popups') goStart('popup'); }, onTab: f => { tabFns.push(f); f(VIEW === 'popup'); }});
+  let first = true;   // a pop-up's own address has to wait for the website's list
+  PPA?.onList(() => {
+    if (VIEW === 'popup' && PPA.current()) history.replaceState(null, '', here = `#popup=${PPA.current()}`);   // a new pop-up has a lasting address once it is saved
+    if (first) { first = false; if (/^#popups?\b/.test(location.hash) && VIEW === 'start') { route(); return; } } if (VIEW === 'start' || tabNow() === 'designs') startUI.refresh(); });
+  if (PPA) TPLS.unshift(...PPA.layouts().map(l => ({id: `pop-${l.id}`, kind: 'popup', name: l.name, about: l.about, type: l.id, data: l.start})));
+  await route(); here = location.hash; PPA?.load();
+}
 }
 </script>
 </body>
