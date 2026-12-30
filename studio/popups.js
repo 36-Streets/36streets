@@ -170,7 +170,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
     $('ppN').textContent = show ? '' : 'Nothing is up or scheduled. Pick a design on the left to start.'; stage.querySelector('.pprev').hidden = !show;
     P.show = show; show2(); drawCal(); fit();
   }
-  function show2(force) {
+  function show2(force) { P.typed = performance.now();
     if (!P.show) return; const d = { id: 'preview', type: P.show.type, ...P.show.data }, k = JSON.stringify(d);
     if (!force && k === last) return; last = k; const anim = !!force || shown !== P.show.id; shown = P.show.id;
     for (const f of frames) if (f.ready) f.contentWindow.postMessage({ popup: d, animate: anim }, location.origin);
@@ -269,9 +269,9 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab }
     refresh(); clearTimeout(tm); tm = setTimeout(() => show2(), 180);
   });
   addEventListener('beforeunload', e => { if (dirty()) e.preventDefault(); });
-  // the preview must not pull the cursor out of the field someone is typing in
-  addEventListener('blur', () => { const a = P.typing; if (a && frames.includes(document.activeElement) && performance.now() - P.typed < 900) a.focus({ preventScroll: true }); });
-  box.addEventListener('keydown', e => { if (e.target.matches('.fi')) { P.typing = e.target; P.typed = performance.now(); } });
+  // opening the preview's pop-up takes the focus: give it back to the control in use
+  addEventListener('blur', () => setTimeout(() => { const a = P.typing; if (a && frames.includes(document.activeElement) && performance.now() - P.typed < 900) a.focus({ preventScroll: true }); }));   // after the switch, or the keys still go to the preview
+  document.addEventListener('focusin', e => { if (!frames.includes(e.target)) P.typing = e.target; });
   $('replay').addEventListener('click', () => { if (document.querySelector('.app.pp')) show2(true); });
 
   let asked = false;
