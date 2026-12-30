@@ -4,7 +4,7 @@ Redesign of the 36 Streets coffee website, served from `main` (root) by the Clou
 
 Single page: Hanoi wall hero (drip logo, swaying leaf shadows, passers-by), menu with cart, the "Our story" storybook, "Come sip with us" (locations, interiors carousel, Instagram wall) and Contact. Plain HTML/CSS/JS, no build step. lottie-web and Google Fonts load from CDNs.
 
-Placeholders still to replace: interior photos, Kirkland-only menu items. Checkout is not connected.
+Placeholders still to replace: Kirkland-only menu items. The shop photos in `carousel/` are crops (1210x756 WebP) of the owners' own photos. Checkout is not connected.
 
 Catering packages match the shop's ezCater pages and link there to order. Their prices are written in the menu, not read from Clover, so update them when ezCater changes.
 
