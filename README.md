@@ -52,6 +52,15 @@ Secrets on the `36streets` Worker, never in this repo:
 
 `worker/menu-map.js` says which Clover item is which. Items it can't match are listed in the Worker's logs; pin them there by Clover item id.
 
+### The same menu in Studio
+
+Studio (`studio/`) has no item list of its own. It loads `menu/menu.js` for names, pictures, sizes and shops, and `/api/menu` for prices and sold-out marks, so its menu boards, promos, Media and pop-up picker match the website. `studio/brands/36streets/brand.js` only adds the short ingredient lines used on boards.
+
+- Each design shows one shop's prices ("Prices for"). Items that shop doesn't sell are left off its boards.
+- A name or price typed in Studio stays until the owner taps **Use it** next to that price. Everything else follows the menu.
+- TV screens check for new prices every 5 minutes. "Sold out" shows on TV formats only.
+- A price filled in on a pop-up is a copy and doesn't follow later changes.
+
 ## Instagram wall
 
 `/api/instagram` (`worker/instagram.js`) reads the latest 24 posts of @36streetsofficial through Meta's official API, read only, and serves small copies of the pictures. New posts show up within about 15 minutes. Until the key is set, the wall shows the placeholder pictures in `ig/`.

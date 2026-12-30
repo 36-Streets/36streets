@@ -14,7 +14,7 @@ import { TYPES, okLink, missing } from '../popup/fields.js';
 const TZ = 'America/Los_Angeles';
 const MAX_POPUPS = 200, MAX_BODY = 16384, MAX_IMAGE = 1.5e6, MAX_IMAGES = 400;
 const ID = /^[a-z0-9]{6,24}$/;
-const PICTURE = /^\/(api\/popups\/image\/[a-z0-9]{6,40}|studio\/brands\/[\w./-]+\.webp|popup\/photos\/[\w-]+\.webp)$/;
+const PICTURE = /^\/(api\/popups\/image\/[a-z0-9]{6,40}|studio\/brands\/[\w./-]+\.webp|menu\/[\w-]+\.webp|popup\/photos\/[\w-]+\.webp)$/;
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 export const today = (now = Date.now()) => dayFormat.format(now);
 const isDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);

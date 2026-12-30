@@ -91,6 +91,8 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     }
   }
 
+  // a price can be filled in from the live menu; it is a copy, so it stays as it is until someone changes it
+  const fromMenu = at => { const l = B.menuPrices?.() || []; return l.length ? `<select class="fi" data-menu ${at} aria-label="Fill in a price from the menu"><option value="">Fill in from the menu…</option>${l.map(([n, v]) => `<option value="${esc(v)}">${esc(n)}, $${esc(v)}</option>`).join('')}</select>` : ''; };
   function bodyHtml(f) {
     const v = P.cur.data[f.k], at = `data-f="${f.k}"`;
     if (f.kind === 'button') {
@@ -101,7 +103,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
         + (note ? extraRow(`${f.k}.note`, 'Description', field(`${at} data-s="note"`, b.note, f.note, `${f.label} description`, f.nolink ? 'No spam, ever' : 'Ready in 10 minutes'), ic('close')) : adds([[`${f.k}.note`, 'Description']], ic('plus')));
     }
     if (f.kind === 'offer') {
-      const o = v || {}, [main, ...more] = f.parts, has = p => P.on.has(`${f.k}.${p[0]}`), cell = ([k, n, max, eg]) => field(`${at} data-s="${k}"`, o[k], max, n, eg);
+      const o = v || {}, [main, ...more] = f.parts, has = p => P.on.has(`${f.k}.${p[0]}`), cell = ([k, n, max, eg]) => field(`${at} data-s="${k}"`, o[k], max, n, eg) + (k === 'was' ? fromMenu(`${at} data-s="${k}"`) : '');
       return row(main[1], cell(main)) + more.filter(has).map(p => extraRow(`${f.k}.${p[0]}`, p[1], cell(p), ic('close'))).join('')
         + adds(more.filter(p => !has(p)).map(p => [`${f.k}.${p[0]}`, p[1]]), ic('plus')) + row('Shown as', pick('Shown as', o.style || 'words', f.options, `data-a="style" ${at}`));
     }
@@ -114,12 +116,12 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
           ${C.photos?.length ? `<details${P.more ? ' open' : ''}><summary>Use a shop photo</summary><div class="pgrid wide">${C.photos.map(([s, n]) => `<button type="button" data-a="photo" ${at} data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${v?.src === s}"><img src="${esc(s)}" alt="" loading="lazy"></button>`).join('')}</div></details>` : ''}`;
     }
     if (f.kind === 'pictures') {
-      const pics = ITEMS.filter(i => i.img).map(i => [new URL(`${BASE}${i.img}.webp`, document.baseURI).pathname, i.en]), l = v || [], most = l.length >= f.max;
+      const pics = ITEMS.filter(i => i.img).map(i => [new URL(i.url, document.baseURI).pathname, i.en]), l = v || [], most = l.length >= f.max;
       return `${l.map((p, i) => `<div class="ppic"><img src="${esc(p.src)}" alt=""><div>${field(`${at} data-i="${i}"`, p.alt, 120, `What picture ${i + 1} shows`, 'What it shows')}${f.max > 1 && i ? `<span class="prow"><button type="button" data-a="first" ${at} data-i="${i}">Make it the main one</button></span>` : ''}</div><button type="button" class="cut" data-a="nopic" ${at} data-i="${i}" aria-label="Remove picture ${i + 1}">${ic('close')}</button></div>`).join('')}
           ${most && f.max > 1 ? '' : `<button type="button" class="add" data-a="upload" ${at}>${ic('plus')}${most ? 'Upload another' : 'Upload a picture'}</button>`}
           <details${P.more ? ' open' : ''}><summary>Use a menu picture</summary><div class="pgrid">${pics.map(([s, n]) => { const on = l.some(p => p.src === s); return `<button type="button" data-a="pic" ${at} data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${on}"${most && !on && f.max > 1 ? ' disabled' : ''}><img src="${esc(s)}" alt="" loading="lazy"></button>`; }).join('')}</div></details>`;
     }
-    return f.long ? `<textarea class="fi" ${at} maxlength="${f.max}" rows="3" aria-label="${esc(f.label)}" placeholder="${esc(f.eg)}">${esc(v)}</textarea>` : field(at, v, f.max, f.label, f.eg);
+    return f.long ? `<textarea class="fi" ${at} maxlength="${f.max}" rows="3" aria-label="${esc(f.label)}" placeholder="${esc(f.eg)}">${esc(v)}</textarea>` : field(at, v, f.max, f.label, f.eg) + (f.k === 'price' ? fromMenu(at) : '');
   }
   function partHtml(f) {
     const v = P.cur.data[f.k], at = `data-f="${f.k}"`;
@@ -335,6 +337,10 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
   for (const el of [box, stage]) el.addEventListener('click', e => { const b = e.target.closest('[data-a],[data-add],[data-cut]'); if (!b) return; if (b.dataset.add || b.dataset.cut) extra(b.dataset.add || b.dataset.cut, !!b.dataset.add); else clickAct[b.dataset.a]?.(b, e); });
   let tm = 0;
   box.addEventListener('input', e => {
+    if (e.target.matches('[data-menu]')) {   // hand the picked price to the box above it, as if it had been typed
+      e.stopImmediatePropagation(); const t = e.target, i = t.parentElement.querySelector('input.fi'); if (!t.value || !i) return;
+      i.value = t.value; t.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return;
+    }
     const t = e.target, c = P.cur; if (!c || t.closest('#ppT')) return; if (t.dataset.sw) return flip(t.dataset.sw, t.checked); leaving = false; P.err = '';
     if (t.dataset.r) { c[t.dataset.r] = t.value; drawCal(); }
     else if (t.dataset.i) c.data[t.dataset.f][t.dataset.i].alt = t.value;
