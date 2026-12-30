@@ -67,6 +67,7 @@
 .pop .p-promo .p-wall::before{content:"";position:absolute;inset:0;border-radius:20px;background:url(../menu/wall-plaster-768.webp) 0 0/620px repeat;mix-blend-mode:hard-light;opacity:.4}
 .pop .p-promo .p-leaf{position:absolute;left:-6%;top:-4%;width:62%;opacity:.42;mix-blend-mode:multiply;transform-origin:0 0;animation:popsway 7s ease-in-out infinite alternate}
 @keyframes popsway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.6deg)}}
+.pop .p-fill{position:absolute;left:0;top:0;bottom:0;width:calc(49% + 68px)}.pop .p-fill img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.pop .p-promo .p-whole{translate:none;scale:none;margin:0;padding:0}   /* a photo runs on under the torn edge */
 .pop .p-promo .p-sheet{position:absolute;top:0;bottom:0;right:0;width:51%;border-radius:0 20px 20px 0;overflow:hidden}
 .pop .p-promo .p-sheet::before{content:"";position:absolute;inset:0;z-index:1;background:url(paper-tear-left.webp) 0 0/155px 592px repeat-y}
 .pop .p-promo .p-sheet::after{content:"";position:absolute;inset:0 0 0 64px;background:url(paper-grain.webp) 0 0/760px auto #eee9e1}
@@ -185,6 +186,7 @@
   .pop .p-promo .p-pics[data-n="1"] img{width:78%;max-height:100%}
   .pop .p-promo .p-pics[data-n="2"] img,.pop .p-promo .p-pics[data-n="3"] img{max-height:100%;object-fit:contain;object-position:50% 100%}
   .pop .p-promo .p-sheet{width:auto;left:0;top:calc(min(36dvh,var(--ch)*1px) - 30px);border-radius:0 0 20px 20px}
+  .pop .p-fill{width:auto;right:0;bottom:auto;height:calc(min(36dvh,var(--ch)*1px) + 38px)}.pop .p-promo .p-whole{top:0}
   .pop .p-promo .p-sheet::before{background:url(paper-tear-top.webp) 0 0/592px 155px repeat-x}
   .pop .p-promo .p-sheet::after{inset:64px 0 0}
   .pop .p-promo .p-words{padding:22px 24px 28px;gap:10px}

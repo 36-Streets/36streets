@@ -22,13 +22,14 @@ const OFFER = { k: 'offer', in: 'Offer', label: 'Discount', kind: 'offer',
   parts: [['big', 'Amount', 16, '20% off'], ['lead', 'Text above', 40, 'Save'], ['after', 'Text below', 40, 'any bag of beans'], ['was', 'Price before', 8, '18'], ['now', 'Price after', 8, '14']],
   options: [['words', 'Big words'], ['stamp', 'Stamp']] };
 
+// `photo: true` on pictures = an uploaded one fills that part of the card by itself; the rest are cut-outs that stand on its colour
 export const TYPES = {
   promo: {
     name: 'Promotion', about: 'A poster for a drink, a special or a seasonal item',
     fields: [
       ART,
       HEADING, VIET, TEXT, FINE,
-      { k: 'pictures', in: 'Pictures', label: 'Pictures', kind: 'pictures', max: 3, need: true },
+      { k: 'pictures', in: 'Pictures', label: 'Pictures', kind: 'pictures', max: 3, need: true, photo: true },
       { k: 'price', in: 'Offer', label: 'Price', max: 6, eg: '13' },
       OFFER,
       CTA, CTA2,

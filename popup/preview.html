@@ -11,7 +11,7 @@
 .typing *,.typing *::before,.typing *::after{animation-play-state:paused!important} /* motion waits while the words change, so typing stays quick */
 .edit [data-k]{cursor:pointer}.edit [data-sel]:not(.p-shot,.p-drop){outline:3px solid #0D99FF;outline-offset:4px;border-radius:3px}
 @media(hover:hover){.edit [data-k]:not([data-sel],.p-shot,.p-drop):hover{outline:3px dashed #0D99FF;outline-offset:4px;border-radius:3px}}
-.edit .p-shot[data-sel]{box-shadow:inset 0 0 0 5px #0D99FF}.edit .p-shot[data-sel] img{z-index:-1}
+.edit .p-whole[data-sel]{outline-offset:-10px;border-radius:14px}.edit .p-shot[data-sel]{box-shadow:inset 0 0 0 5px #0D99FF}.edit .p-shot[data-sel] img{z-index:-1}
 .edit [contenteditable]{cursor:text;white-space:pre-wrap;user-select:text;-webkit-user-select:text}.edit [contenteditable]:empty::before{content:"\200b"}</style>
 </head>
 <body>
