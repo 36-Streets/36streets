@@ -4,11 +4,12 @@
 export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel, designs, templates, cur, draw, popups, act }) {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = n => `<span class="ic">${ICONS[n]}</span>`;
+  const low = t => t.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());   // "TV promos" keeps its capitals
   const kinds = Object.keys(KINDS).filter(k => k !== 'popup' || B.popups);
   let look = localStorage.getItem(KEY + ':dview') === 'list' ? 'list' : 'grid';
 
   /* ---------- what there is to show ---------- */
-  const pops = () => (popups()?.list() || []).map(p => ({ src: 'popup', id: p.id, kind: 'popup', name: p.name || p.data?.heading || KINDS.popup.blank, t: p.t || 0, note: p.label, status: p.status, pop: p }));
+  const pops = () => (popups()?.list() || []).map(p => ({ src: 'popup', id: p.id, kind: 'popup', name: p.title, t: p.t || 0, note: p.label, status: p.status, pop: p }));
   const saved = k => [...designs().map(d => ({ src: 'design', id: d.id, kind: d.type || 'menu', name: d.name, t: d.t })), ...pops()]
     .filter(x => !k || x.kind === k).sort((a, b) => b.t - a.t);
   const ready = k => templates().filter(x => !k || x.kind === k).map(x => ({ src: 'tpl', id: x.id, kind: x.kind, name: x.name, note: x.about, tpl: x }));
@@ -19,14 +20,14 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   const queue = (el, x, w, h, o) => { jobs.push([el, x, w, h, o]); busy ||= setTimeout(run); };
   function paint(el, x, w, h, o = {}) {
     if (el.firstChild) return;
-    if (x.kind === 'popup') { el._pop = x.pop || x.tpl; el.classList.add('pop'); el.style.cssText = `width:${w}px;height:${Math.round(w * .625)}px`; seen.observe(el); return; }
+    if (x.kind === 'popup') { el._pop = x.pop || x.tpl; el.classList.add('pth'); el.style.cssText = `width:${w}px;height:${Math.round(o.fmt ? h : w * .625)}px`; seen.observe(el); return; }
     try { const f = draw(el, x.src === 'design' ? x.id : x.tpl.state, w, h, o); const n = el.closest('[data-id]')?.querySelector('.dfm'); if (n) n.textContent = f; } catch (e) { console.error(e); }
   }
   const seen = new IntersectionObserver(l => l.forEach(({ target: el, isIntersecting: on }) => {
     if (!el.isConnected) { seen.unobserve(el); return; }
     if (!on) { el.innerHTML = ''; return; }
     if (el.firstChild) return;
-    const f = document.createElement('iframe'), w = el.clientWidth; f.width = 1280; f.height = 800; f.tabIndex = -1; f.inert = true; f.title = ''; f.style.transform = `scale(${w / 1280})`;
+    const f = document.createElement('iframe'), w = el.clientWidth; f.width = 1280; f.height = 800; f.tabIndex = -1; f.inert = true; f.title = ''; const s = w / 1280 * 1.12; f.style.transform = `translate(${(w - 1280 * s) / 2}px,${(el.clientHeight - 800 * s) / 2}px) scale(${s})`;   // a little closer than the page itself
     f.src = new URL(B.popups.preview, document.baseURI).href;
     f.addEventListener('load', () => { f.contentWindow.postMessage({ popup: { id: 'preview', type: el._pop.type, ...el._pop.data }, animate: false }, location.origin);
       setTimeout(() => { try { f.contentDocument.getAnimations().forEach(a => a.pause()); } catch {} f.classList.add('on'); }, 250); });   // a still: a page of moving pop-ups is heavy on a tablet
@@ -81,7 +82,7 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   function sift(V) {
     const q = V.q.trim(); let n = 0;
     for (const c of V.list.children) { const ok = match(q, c.querySelector('.dtx').textContent + (c.querySelector('.dren')?.value || '')); c.classList.toggle('fhide', !ok); n += ok; }
-    const note = V.el.querySelector('.dv-note'), st = V.tab === 'saved' && (!V.kind || V.kind === 'popup') && B.popups ? popups()?.state() || 'loading' : 'ready', many = V.kind ? KINDS[V.kind].many.toLowerCase() : 'designs';
+    const note = V.el.querySelector('.dv-note'), st = V.tab === 'saved' && (!V.kind || V.kind === 'popup') && B.popups ? popups()?.state() || 'loading' : 'ready', many = V.kind ? low(KINDS[V.kind].many) : 'designs';
     const door = { out: 'Pop-ups are kept on the website. <button type="button" data-a="signin">Sign in to see them</button>', setup: 'Pop-ups will show here once the website’s Studio sign-in is set up.', error: 'The website did not answer, so its pop-ups are missing here. Reload to try again.' }[st] || '';
     const none = n ? '' : st === 'loading' && V.kind === 'popup' ? 'Loading…' : q ? 'Nothing matches.' : door && V.kind === 'popup' ? '' : V.tab === 'tpl' ? `No templates for ${many} yet.` : `No saved ${many} yet.`;
     note.innerHTML = [none, door].filter(Boolean).map(t => `<p>${t}</p>`).join(''); note.hidden = !none && !door;
@@ -108,7 +109,7 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
     }
     m.hidePopover();
     if (k === 'rename') { V.ren = id; fill(V); }
-    else if (src === 'popup') await popups()[k === 'del' ? 'remove' : 'duplicate'](id);
+    else if (src === 'popup') { try { await popups()[k === 'del' ? 'remove' : 'duplicate'](id); } catch (err) { act.say(err.code === 'signed_out' ? 'Your sign-in ran out. Reload to sign in again.' : err.code === 'full' ? 'There is no room for more pop-ups. Delete some old ones first.' : 'The website could not do that. Try again in a moment.'); } }
     else { act[k](id); refresh(); }
   });
 
@@ -127,7 +128,7 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
     const w = host.querySelector('.st-art')?.clientWidth || 260;
     if (kind) host.querySelectorAll('[data-tpl]').forEach((b, i) => queue(b.querySelector('.dth'), tpl[i], w - 28, w * .625 - 24));
     else host.querySelectorAll('[data-go]').forEach(b => { const x = ready(b.dataset.go)[0]; if (x) queue(b.querySelector('.dth'), x, w, w * .5625, { fmt: 'tv', live: b.dataset.go === 'bumper' }); });
-    browser(host.querySelector('.st-lib'), { kind, wide: true, tabs: !kind, head: kind ? `Saved ${K.many.toLowerCase()}` : 'Designs' });
+    browser(host.querySelector('.st-lib'), { kind, wide: true, tabs: !kind, head: kind ? `Saved ${low(K.many)}` : 'Designs' });
   }
   host.addEventListener('click', e => {
     const b = e.target.closest('.st-card, .st-back'); if (!b) return;

@@ -759,6 +759,7 @@ const fresh = () => ({gone: [], type: 'menu', tab: 'style', tpl: 'left', den: 'g
 let S;
 function normS() {
 if (!S || !Array.isArray(S.items)) S = fresh();
+if (!THEMES[S.th]) S.th = 0; if (!FMTS.some(f => f.id === S.fmt)) S.fmt = 'tv';
 if (!Array.isArray(S.gone)) S.gone = [];   // items the owner deleted: don't bring them back on load
 for (const i of ITEMS) if (!S.items.some(x => x.id === i.id) && !S.gone.includes(i.id)) S.items.push({id: i.id, on: false, en: i.en, sz: i.sizes.map(s => [s[0], s[1]]), ft: false});
 S.items = S.items.filter(x => BY[x.id] || x.custom);   // custom = an item the owner made
@@ -2829,6 +2830,7 @@ function newDesign(t, from) {
   DESIGNS.unshift({id, name: uniq(t.name || KINDS[t.kind].blank), t: Date.now(), type: t.kind}); saveList(); goDesign(id, {from});
 }
 const act = {
+  say: toast,
   go: k => goStart(k), open: (id, from) => goDesign(id, {from}), openPopup: id => goPopup(id),
   create: (t, from) => t.kind === 'popup' ? goPopup(null, t) : newDesign(t, from),
   rename: (id, v) => { const d = DESIGNS.find(x => x.id === id); if (!d) return; d.name = v; saveList(); if (VIEW === 'design' && id === CUR) showTitle(); },
@@ -2846,7 +2848,7 @@ const act = {
 };
 
 /* ---------- where we are (Billy, Dec 29): start screen -> one design, locked to its kind; the address keeps the place, so Back and reload work ---------- */
-let setName = null, titleFor = null;
+let setName = null, titleFor = null, here = '';   // here: the address of the current view
 function title(t) {   // the name in the top bar; popups.js calls this for its own
   titleFor = t; $('ttl').hidden = !t || VIEW === 'start'; document.title = t && VIEW !== 'start' ? `${t.name || t.placeholder} · Studio` : 'Studio'; if (!t) return;
   if (!setName) { $('tname2').textContent = t.name || t.placeholder; return; }
@@ -2855,13 +2857,14 @@ function title(t) {   // the name in the top bar; popups.js calls this for its o
 function showTitle() { const d = DESIGNS.find(x => x.id === CUR); title(d && {name: d.name, placeholder: KINDS[S.type].blank, max: 60, onName: v => act.rename(CUR, v)}); }
 function tidy() {   // leave nothing of the last design behind
   if (!fs.hidden) closeFs(); if (VIEW === 'design') { if (EDIT) endEdit(); if (SEL) deselect(); if (editId) closeEditor(true); if (assetId) closeAsset(); save(); }
-  $('toast').hidden = true; undoFn = null; clearTimeout(undoT); exSel = null;
+  if (undoFn) { $('toast').hidden = true; undoFn = null; clearTimeout(undoT); } exSel = null;   // an Undo belongs to the design it came from
 }
 function setView(v, hash, push) {
   const was = VIEW; VIEW = v; $('start').hidden = v !== 'start'; app.hidden = v === 'start'; $('tback').hidden = $('topact').hidden = v === 'start';
   if (v !== 'start') $('tkind').textContent = KINDS[v === 'popup' ? 'popup' : S.type].n;
   if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash || location.pathname + location.search);
-  if (was !== v) scrollTo(0, 0); syncUI();
+  here = location.hash;
+  if (was !== v) scrollTo(0, 0); if (was === 'popup' && v !== was) PPA?.close(); syncUI();
 }
 // swap two views; `from` (a picture) grows into what `to()` returns
 function swapView(from, fn, to) {
@@ -2871,10 +2874,10 @@ function swapView(from, fn, to) {
   t.ready.catch(() => {}); t.finished.finally(() => { clearNames(); root.classList.remove('vt-go'); });
 }
 const okToLeave = async () => VIEW !== 'popup' || !PPA || await PPA.leave();
-async function goStart(kind = null, {push = true} = {}) {
+async function goStart(kind = null, {push = true, hash = kind ? `#new=${kind}` : ''} = {}) {
   if (!await okToLeave()) return false;
   const id = VIEW === 'design' ? CUR : ''; tidy();
-  swapView(id && big.querySelector('.fig > *'), () => { setView('start', kind ? `#new=${kind}` : '', push); title(null); startUI.home(kind); killLogos(big); big.innerHTML = ''; lastBig = null; if (id) startUI.paintNow(id); $('start').querySelector('h2')?.focus({preventScroll: true}); },
+  swapView(id && big.querySelector('.fig > *'), () => { setView('start', hash, push); title(null); startUI.home(kind); killLogos(big); big.innerHTML = ''; lastBig = null; if (id) startUI.paintNow(id); $('start').querySelector('h2')?.focus({preventScroll: true}); },
     () => { const th = startUI.thumb(id)?.firstElementChild, r = th?.getBoundingClientRect(); return r && r.top < innerHeight ? th : null; });
   return true;
 }
@@ -2895,13 +2898,13 @@ async function goPopup(id, t, {push = true} = {}) {
   if (PPA.state() !== 'ready') { await goStart('popup', {push: false}); const s = PPA.state(); if (s === 'out') PPA.signIn(); else toast(s === 'loading' ? 'Still loading the pop-ups. Try again in a moment.' : s === 'setup' ? 'Pop-ups can be made once the website’s Studio sign-in is set up.' : 'The website did not answer. Reload to try again.'); return false; }
   if (id && !PPA.list().some(p => p.id === id)) return goStart('popup', {push: false});
   const stay = VIEW === 'popup' && PTAB === 'designs'; tidy(); PTAB = stay ? 'designs' : 'popups';
-  swapView(null, () => { setView('popup', `#popup=${id || 'new'}`, push); if (id) PPA.open(id); else PPA.create(t.type, t.data); if (stay) startUI.inPanel('popup'); });
+  swapView(null, () => { setView('popup', `#popup=${id || 'new'}`, push); if (id) PPA.open(id); else PPA.create(t.type, t.data || {heading: 'Your headline', color: 'red', art: 'none'}); if (stay) startUI.inPanel('popup'); });
   return true;
 }
-let here = '';
 async function route() {   // the address -> a view: on load, and on the browser's Back and Forward
   const [k, v] = location.hash.slice(1).split('='); let ok;
   if (k === 'design') ok = await goDesign(v, {push: false});
+  else if (k === 'popup' && v !== 'new' && PPA?.state() === 'loading') ok = await goStart('popup', {push: false, hash: location.hash});   // boot() comes back here once the list is in
   else if (k === 'popup' && v !== 'new') ok = await goPopup(v, null, {push: false});
   else ok = await goStart(k === 'popups' || k === 'popup' ? 'popup' : k === 'new' && KINDS[v] && (v !== 'popup' || B.popups) ? v : null, {push: false});
   return ok;
@@ -3041,12 +3044,15 @@ async function boot() {
   const TPLS = (B.templates || []).map(t => t.state ? {...t, state: {...t.state, type: t.kind}} : t);
   headerLogo(); hydrate(); libUI();
   const [{start}, {nameBar}, pop] = await Promise.all([import('./start.js'), import('./controls.js'), B.popups ? import('./popups.js').catch(e => { console.error(e); return null; }) : null]);
-  setName = nameBar($('tname2'), {value: '', max: 60, onRename: v => titleFor?.onName(v)});
+  setName = nameBar($('tname2'), {max: 60, label: 'Name of this design', icon: ic('edit'), onRename: v => titleFor?.onName(v)});
   startUI = start({B, KEY, KINDS, ICONS, ago, killLogos, act, match: (q, t) => hit(norm(q).split(/\s+/).filter(Boolean), t), host: $('start'), panel: $('dlist'), designs: () => DESIGNS, templates: () => TPLS, cur: () => VIEW === 'design' ? CUR : VIEW === 'popup' ? location.hash.slice(7) : '', draw: drawThumb, popups: () => PPA});
-  if (pop) PPA = await pop.start({B, BASE, ITEMS, ICONS, toast, shrinkImage, title: t => { if (VIEW === 'popup') title(t); }, onTab: f => { tabFns.push(f); f(VIEW === 'popup'); }});
+  if (pop) PPA = await pop.start({B, BASE, ITEMS, ICONS, toast, shrinkImage, title: t => { if (VIEW !== 'popup') return; if (t) title(t); else if (PTAB === 'popups') goStart('popup'); }, onTab: f => { tabFns.push(f); f(VIEW === 'popup'); }});
   let first = true;   // a pop-up's own address has to wait for the website's list
-  PPA?.onList(() => { if (first) { first = false; if (/^#popups?\b/.test(location.hash) && VIEW === 'start') { route(); return; } } if (VIEW === 'start' || tabNow() === 'designs') startUI.refresh(); });
-  await route(); here = location.hash;
+  PPA?.onList(() => {
+    if (VIEW === 'popup' && PPA.current()) history.replaceState(null, '', here = `#popup=${PPA.current()}`);   // a new pop-up has a lasting address once it is saved
+    if (first) { first = false; if (/^#popups?\b/.test(location.hash) && VIEW === 'start') { route(); return; } } if (VIEW === 'start' || tabNow() === 'designs') startUI.refresh(); });
+  if (PPA) TPLS.unshift(...PPA.layouts().map(l => ({id: `pop-${l.id}`, kind: 'popup', name: l.name, about: l.about, type: l.id, data: l.start})));
+  await route(); here = location.hash; PPA?.load();
 }
 }
 </script>

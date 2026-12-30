@@ -362,7 +362,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     list: () => P.list.map(p => ({ ...p, title: title(p), status: status(p), label: LABEL[status(p)], days: p.start ? span(p) : '' })),
     layouts: () => Object.entries(TYPES).map(([id, t]) => ({ id, name: t.name, about: t.about, start: t.start })),
     open: id => { const p = P.list.find(q => q.id === id); if (p) open(p); return !!p; },
-    create,
+    create, current: () => P.cur?.id || '', close: () => { P.cur = P.saved = null; },   // close: the start screen has taken over, so changes that leave() let go are gone
     remove: async id => { await call(`popups/${id}`, { method: 'DELETE' }); P.list = P.list.filter(p => p.id !== id); if (P.cur?.id === id) P.cur = P.saved = null; draw(); told(); },
     // a copy starts as a draft with today as its first day
     duplicate: async id => {
