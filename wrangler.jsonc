@@ -22,7 +22,7 @@
   "triggers": { "crons": ["0 17 * * 1"] }, // Mondays 17:00 UTC: is the Instagram key still good?
   // Pull request previews (`wrangler preview`) need their own copy of the bindings.
   "previews": {
-    "vars": { "STUDIO_OPEN": "preview" }, // no sign-in on previews, which can't reach the real pop-ups; never set this at the top level
+    "vars": { "STUDIO_OPEN": "preview", "MENU_FROM": "https://36streetsofficial.com/api/menu" }, // no Clover keys on previews: menu prices come from the live site. No sign-in on previews, which can't reach the real pop-ups; never set this at the top level
     "durable_objects": { "bindings": [{ "name": "POPUPS", "class_name": "PopupStore" }] },
     "images": { "binding": "IMAGES" },
     "send_email": [

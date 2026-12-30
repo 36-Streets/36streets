@@ -108,5 +108,10 @@ export async function menu(request, env, ctx) {
   const origin = new URL(request.url).origin;
   const locations = {};
   await Promise.all(['kir', 'lyn'].map(async loc => { const m = await location(env, ctx, loc, origin); if (m) locations[loc] = m; }));
+  // A preview has no Clover keys, so it shows what the live website answers (MENU_FROM is set for previews only).
+  if (env.MENU_FROM && !Object.keys(locations).length) {
+    const live = await fetch(env.MENU_FROM, { signal: AbortSignal.timeout(8000) }).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (live?.locations) Object.assign(locations, live.locations);
+  }
   return Response.json({ locations }, { headers: { 'cache-control': 'no-store' } });
 }
