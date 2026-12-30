@@ -64,3 +64,7 @@
 .vt-go::view-transition-old(root),.vt-go::view-transition-new(root){animation-duration:.28s}
 @media(prefers-reduced-motion:reduce){.st-card,.dv-list .dcard{animation:none}.st-art{transition:none}}
 #ppBox .eh .back{display:none}   /* the top bar has the way back */
+/* next to the title: whether the design is on the website */
+.svd{flex:none;border:0;background:none;padding:6px 0;margin:0;font:inherit;font-size:12.5px;line-height:1.2;color:rgba(240,240,238,.72);text-align:left}
+.svd:not(:disabled){color:#f0f0ee;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.svd:not(:disabled):focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px}

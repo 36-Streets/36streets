@@ -56,7 +56,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
       const T = {
         loading: ['', 'Loading…', ''],
         out: ['Sign in to manage pop-ups', 'Pop-ups go straight to the website, so only the shop can change them. You get a code by email, no password needed.', '<button type="button" class="pgo" data-a="signin">Sign in</button>'],
-        setup: ['Sign-in is not set up yet', 'The website needs its Studio sign-in before pop-ups can be saved here.', ''],
+        setup: ['Publishing isn’t available yet', 'Pop-ups go straight to the website, so this page needs an owner sign-in first, and that isn’t set up yet. Until it is, nobody can save or publish pop-ups here.', ''],
         error: ['The website did not answer', 'Pop-ups are saved on the website, and it could not be reached.', '<button type="button" class="pgo" data-a="retry">Try again</button>'],
       }[P.state];
       box.innerHTML = `<h2>Pop-ups</h2><div class="pmsg">${T[0] ? `<h3>${T[0]}</h3>` : ''}<p>${T[1]}</p>${T[2]}</div>`; stage.innerHTML = ''; return;
@@ -102,6 +102,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
 
   // a price can be filled in from the live menu; it is a copy, so it stays as it is until someone changes it
   const fromMenu = at => { const l = B.menuPrices?.() || []; return l.length ? `<select class="fi" data-menu ${at} aria-label="Fill in a price from the menu"><option value="">Fill in from the menu…</option>${l.map(([n, v]) => `<option value="${esc(v)}">${esc(n)}, $${esc(v)}</option>`).join('')}</select>` : ''; };
+  const whole = (f, v) => f.photo && (v || []).find(p => p.full), tally = (f, v) => whole(f, v) ? '' : `${v?.length || 0}/${f.max}`;   // an uploaded photo that fills its part of the card
   function bodyHtml(f) {
     const v = P.cur.data[f.k], at = `data-f="${f.k}"`;
     if (f.kind === 'button') {
@@ -116,19 +117,23 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
       return row(main[1], cell(main)) + more.filter(has).map(p => extraRow(`${f.k}.${p[0]}`, p[1], cell(p), ic('close'))).join('')
         + adds(more.filter(p => !has(p)).map(p => [`${f.k}.${p[0]}`, p[1]]), ic('plus')) + row('Shown as', pick('Shown as', o.style || 'words', f.options, `data-a="style" ${at}`));
     }
+    const aim = p => { const [x, y] = p.focus || [50, 50]; return `<button type="button" class="pfocus" data-a="focus" ${at} aria-label="Part of the photo to keep in view. Tap it, or use the arrow keys."><img src="${esc(p.src)}" alt="" draggable="false"><i style="left:${x}%;top:${y}%"></i></button>
+          <p class="hint">Tap the part that should always stay in view.</p>`; };
     if (f.kind === 'photo') {
-      const [x, y] = v?.focus || [50, 50];
-      return `${v ? `<button type="button" class="pfocus" data-a="focus" ${at} aria-label="Part of the photo to keep in view. Tap it, or use the arrow keys."><img src="${esc(v.src)}" alt="" draggable="false"><i style="left:${x}%;top:${y}%"></i></button>
-          <p class="hint">Tap the part that should always stay in view.</p>
+      return `${v ? `${aim(v)}
           ${row('Shows', field(`${at} data-s="alt"`, v.alt, 120, 'What the photo shows', 'For people who can’t see it'))}` : f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ''}
           <div class="prow"><button type="button" class="add${v ? '' : ' zone'}" data-a="upload" ${at}>${v ? `${ic('plus')}Upload another` : `${ic('image')}<b>Add a photo</b><small>Drop it here, or tap to choose</small>`}</button>${v && f.need ? `<button type="button" class="add" data-a="nophoto" ${at}>Remove</button>` : ''}</div>
           ${C.photos?.length ? `<details${P.more ? ' open' : ''}><summary>Use a shop photo</summary><div class="pgrid wide">${C.photos.map(([s, n]) => `<button type="button" data-a="photo" ${at} data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${v?.src === s}"><img src="${esc(s)}" alt="" loading="lazy"></button>`).join('')}</div></details>` : ''}`;
     }
     if (f.kind === 'pictures') {
       const pics = ITEMS.filter(i => i.img).map(i => [new URL(i.url, document.baseURI).pathname, i.en]), l = v || [], most = l.length >= f.max;
+      const whole = f.photo && l.find(p => p.full), menu = shut => `<details${P.more ? ' open' : ''}><summary>${whole ? 'Use menu pictures instead' : 'Use a menu picture'}</summary><div class="pgrid">${pics.map(([s, n]) => { const on = l.some(p => p.src === s); return `<button type="button" data-a="pic" ${at} data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${on}"${shut && !on ? ' disabled' : ''}><img src="${esc(s)}" alt="" loading="lazy"></button>`; }).join('')}</div></details>`;
+      if (whole) return `${aim(whole)}
+          ${row('Shows', field(`${at} data-i="0"`, whole.alt, 120, 'What the photo shows', 'For people who can’t see it'))}
+          <div class="prow"><button type="button" class="add" data-a="upload" ${at}>${ic('plus')}Upload another</button><button type="button" class="add" data-a="nopic" ${at} data-i="0">Remove</button></div>${menu()}`;
       return `${l.map((p, i) => `<div class="ppic"><img src="${esc(p.src)}" alt=""><div>${field(`${at} data-i="${i}"`, p.alt, 120, `What picture ${i + 1} shows`, 'What it shows')}${f.max > 1 && i ? `<span class="prow"><button type="button" data-a="first" ${at} data-i="${i}">Make it the main one</button></span>` : ''}</div><button type="button" class="cut" data-a="nopic" ${at} data-i="${i}" aria-label="Remove picture ${i + 1}">${ic('close')}</button></div>`).join('')}
-          ${most && f.max > 1 ? '' : `<button type="button" class="add${l.length ? '' : ' zone'}" data-a="upload" ${at}>${l.length ? `${ic('plus')}${most ? 'Upload another' : 'Upload a picture'}` : `${ic('image')}<b>Add a picture</b><small>Drop it here, or tap to choose</small>`}</button>`}
-          <details${P.more ? ' open' : ''}><summary>Use a menu picture</summary><div class="pgrid">${pics.map(([s, n]) => { const on = l.some(p => p.src === s); return `<button type="button" data-a="pic" ${at} data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${on}"${most && !on && f.max > 1 ? ' disabled' : ''}><img src="${esc(s)}" alt="" loading="lazy"></button>`; }).join('')}</div></details>`;
+          ${most && f.max > 1 && !f.photo ? '' : `<button type="button" class="add${l.length ? '' : ' zone'}" data-a="upload" ${at}>${l.length ? `${ic('plus')}${f.photo ? 'Use your own photo' : most ? 'Upload another' : 'Upload a picture'}` : `${ic('image')}<b>Add a picture</b><small>Drop it here, or tap to choose</small>`}</button>`}
+          ${menu(most && f.max > 1)}`;
     }
     return f.long ? `<textarea class="fi" ${at} maxlength="${f.max}" rows="3" aria-label="${esc(f.label)}" placeholder="${esc(f.eg)}">${esc(v)}</textarea>` : field(at, v, f.max, f.label, f.eg) + (f.k === 'price' ? fromMenu(at) : '');
   }
@@ -137,7 +142,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     if (f.kind === 'color') return row(f.label, `<div class="pcol" role="group" aria-label="${esc(f.label)}">${f.options.map(([k, n, h]) => `<button type="button" data-a="color" ${at} data-v="${k}" aria-pressed="${v === k}" aria-label="${esc(n)}" title="${esc(n)}"><i style="background:${h}"></i></button>`).join('')}</div>`);
     if (f.kind === 'choice' && f.options[0][2]) return `<div class="cn"><span>${esc(f.label)}</span></div><div class="part5" role="group" aria-label="${esc(f.label)}">${f.options.map(([k, n, src]) => `<button type="button" data-a="choose" ${at} data-v="${k}" aria-pressed="${v === k}">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : '<i></i>'}${esc(n)}</button>`).join('')}</div>`;
     if (f.kind === 'choice') return row(f.label, f.options.length < 4 ? pick(f.label, v, f.options, `data-a="choose" ${at}`) : `<select class="fi" ${at} aria-label="${esc(f.label)}">${f.options.map(([k, n]) => `<option value="${k}"${v === k ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`);
-    const ct = f.kind === 'pictures' && f.max > 1 ? `<i class="pct">${v?.length || 0}/${f.max}</i>` : f.max && !f.kind ? count(v, f.max, f.k) : '';
+    const ct = f.kind === 'pictures' && f.max > 1 ? `<i class="pct">${tally(f, v)}</i>` : f.max && !f.kind ? count(v, f.max, f.k) : '';
     if (f.need) return fixed(f.k, f.label, bodyHtml(f), ct);
     const on = P.on.has(f.k); return part(f.k, f.label, on, on ? bodyHtml(f) : '', ct);
   }
@@ -167,7 +172,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
   }
   const endHtml = () => `<input class="fi" type="date" data-r="end" value="${P.cur.end}" min="${P.cur.start}" aria-label="Last day">`;
   // redraw one part's fields, leaving the rest of the form alone
-  const redo = k => { const f = fieldOf(k), el = box.querySelector(`[data-part="${k}"] .cb>div`); if (el) el.innerHTML = bodyHtml(f); const n = f.kind === 'pictures' && box.querySelector(`[data-part="${k}"] .pct`); if (n) n.textContent = `${P.cur.data[k]?.length || 0}/${f.max}`; refresh(); show2(); };
+  const redo = k => { const f = fieldOf(k), el = box.querySelector(`[data-part="${k}"] .cb>div`); if (el) el.innerHTML = bodyHtml(f); const n = f.kind === 'pictures' && box.querySelector(`[data-part="${k}"] .pct`); if (n) n.textContent = tally(f, P.cur.data[k]); refresh(); show2(); };
 
   // a part switched off keeps its words until the pop-up is closed, so switching it back on brings them back
   function flip(key, on) {
@@ -201,7 +206,8 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     for (const f of TYPES[type].fields) {
       if (!(slot(f) in P.pool)) continue; const v = structuredClone(P.pool[slot(f)]);
       if (f.options && !f.parts && !f.options.some(o => o[0] === v)) continue;
-      d[f.k] = f.kind === 'pictures' ? (v || []).slice(0, f.max) : typeof v === 'string' ? [...v].slice(0, f.max || 99).join('') : v;
+      const up = f.photo && v?.find(p => p.src.startsWith('/api/'));
+      d[f.k] = up ? [{ focus: [50, 50], ...up, full: true }] : f.kind === 'pictures' ? (v || []).slice(0, f.max) : typeof v === 'string' ? [...v].slice(0, f.max || 99).join('') : v;
     }
     c.type = type; c.data = d; P.base = structuredClone(d); P.err = ''; leaving = false; readOn(); const y = $('panel').scrollTop; drawEdit(); $('panel').scrollTop = y;
     drawStage(); show2(true); box.querySelector(`[data-a=layout][data-v=${type}]`).focus({ preventScroll: true });
@@ -213,6 +219,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     const c = P.cur, s = P.saved, st = s ? status(s) : 'draft', on = ['live', 'waiting', 'scheduled'].includes(st), dis = P.busy ? ' disabled' : '';
     if (title(c) !== P.named) { P.named = title(c); setName?.(title(c)); titleBar?.({ name: title(c), placeholder: BLANK, max: 60, onName: rename }); }
     $('ppS').innerHTML = `<span class="pst ${st}">${LABEL[st]}</span>`;
+    const tint = box.querySelector('[data-a=color]')?.closest('section'); if (tint) tint.style.display = TYPES[c.type].fields.some(f => whole(f, c.data[f.k])) ? 'none' : '';   // a photo covers the colour
     const later = c.start > P.today, hits = clash(c), bad = c.end && c.start && c.end < c.start;
     $('ppD').textContent = bad ? SAY.dates : `${!later && !on ? 'Goes up as soon as you publish' : `Goes up at midnight on ${c.start ? nice(c.start) : 'the first day'}`} and ${c.end ? `comes down at the end of ${nice(c.end)}` : 'stays until you take it down'}, ${C.zone}.`
       + (hits.length ? ` Shares days with ${hits.map(q => `“${title(q)}”`).join(' and ')}. Only one shows at a time: the one that starts later.` : '');
@@ -295,32 +302,36 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
   /* ---------- what people do ---------- */
   function addPic(c, k, p) { const l = c.data[k] ||= [], max = TYPES[c.type].fields.find(f => f.k === k).max; if (max === 1) l.length = 0; if (l.length < max) l.push(p); }
   // a photo runs to the card's edges, so it keeps more pixels than a cut-out product picture
-  async function shrinkPhoto(file) {
+  async function shrinkPhoto(file, under) {
     const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close();
     const as = (t, q) => new Promise(ok => c.toBlob(ok, t, q));
-    let b = await as('image/webp', .8); if (b?.type !== 'image/webp') b = await as('image/jpeg', .82);   // Safari can't write WebP
+    let b = await as('image/webp', .8); if (b?.type !== 'image/webp') {   // Safari can't write WebP, and JPEG turns see-through parts black
+      const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-over'; x.fillStyle = under; x.fillRect(0, 0, c.width, c.height); b = await as('image/jpeg', .82);
+    }
     return b.size > 1.4e6 ? as('image/jpeg', .6) : b;
   }
+  const aimed = b => { const v = P.cur.data[b.dataset.f]; return Array.isArray(v) ? v[0] : v; };
   function setFocus(b, x, y) {
-    const n = [x, y].map(v => Math.round(Math.min(100, Math.max(0, v)))); P.cur.data[b.dataset.f].focus = n;
+    const n = [x, y].map(v => Math.round(Math.min(100, Math.max(0, v)))); aimed(b).focus = n;
     Object.assign(b.querySelector('i').style, { left: `${n[0]}%`, top: `${n[1]}%` }); refresh(); show2();
   }
   box.addEventListener('keydown', e => {
     const b = e.target.closest('.pfocus'), d = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key]; if (!b || !d) return;
-    e.preventDefault(); const f = P.cur.data[b.dataset.f].focus || [50, 50]; setFocus(b, f[0] + d[0], f[1] + d[1]);
+    e.preventDefault(); const f = aimed(b).focus || [50, 50]; setFocus(b, f[0] + d[0], f[1] + d[1]);
   });
   const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; let upField = '';
   input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; if (f) take(f, upField); });
   async function take(f, upField) {
-    const c = P.cur, fd = c && fieldOf(upField), photo = fd?.kind === 'photo'; if (!fd) return; P.err = '';
-    if (fd.max > 1 && c.data[upField]?.length >= fd.max) { P.err = `There is room for ${fd.max} pictures. Remove one first.`; return refresh(); }
+    const c = P.cur, fd = c && fieldOf(upField), photo = fd?.kind === 'photo' || fd?.photo; if (!fd) return; P.err = '';
+    if (!photo && fd.max > 1 && c.data[upField]?.length >= fd.max) { P.err = `There is room for ${fd.max} pictures. Remove one first.`; return refresh(); }
     if (!fd.need && !P.on.has(upField)) flip(upField, true);
     try {
-      let pic; try { pic = photo ? await shrinkPhoto(f) : await (await fetch((await shrinkImage(f)).data)).blob(); } catch { throw new Problem('not_a_picture'); }
+      let pic; try { pic = photo ? await shrinkPhoto(f, TYPES[c.type].fields.find(f => f.kind === 'color')?.options.find(o => o[0] === c.data.color)?.[2] || '#fff') : await (await fetch((await shrinkImage(f)).data)).blob(); } catch { throw new Problem('not_a_picture'); }
       const { src } = await call('images', { method: 'POST', body: pic });
       if (P.cur !== c) return;
-      if (photo) c.data[upField] = { src, alt: '', focus: [50, 50] }; else addPic(c, upField, { src, alt: '' }); P.err = ''; redo(upField);
+      if (fd.photo) { const l = c.data[upField] || []; if (!whole(fd, l)) P.stash[`${upField}.cut`] = l; c.data[upField] = [{ src, alt: '', full: true, focus: [50, 50] }]; }   // it takes the space; the cut-outs wait until it is removed
+      else if (photo) c.data[upField] = { src, alt: '', focus: [50, 50] }; else addPic(c, upField, { src, alt: '' }); P.err = ''; redo(upField);
     } catch (e) { if (P.cur === c) { P.err = say(e); refresh(); } }
   }
   let leaving = false;
@@ -377,10 +388,10 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     focus: (b, e) => { if (!e.detail) return; const q = b.getBoundingClientRect(); setFocus(b, (e.clientX - q.left) / q.width * 100, (e.clientY - q.top) / q.height * 100); },   // detail 0 = Enter or Space, which has no place
     nophoto: b => { delete P.cur.data[b.dataset.f]; redo(b.dataset.f); },
     photo: b => { const { f, v, n } = b.dataset; P.cur.data[f] = { src: v, alt: n, focus: [50, 50] }; P.more = true; redo(f); P.more = false; box.querySelector(`.pgrid [data-v="${v}"]`)?.focus({ preventScroll: true }); },
-    nopic: b => { P.cur.data[b.dataset.f].splice(b.dataset.i, 1); redo(b.dataset.f); },
+    nopic: b => { const k = b.dataset.f, d = P.cur.data; if (whole(fieldOf(k), d[k])) d[k] = P.stash[`${k}.cut`] || []; else d[k].splice(b.dataset.i, 1); redo(k); },
     first: b => { const l = P.cur.data[b.dataset.f]; l.unshift(...l.splice(b.dataset.i, 1)); redo(b.dataset.f); },
     pic: b => {
-      const { f, v, n } = b.dataset, l = P.cur.data[f] ||= [], at = l.findIndex(p => p.src === v);
+      const { f, v, n } = b.dataset; if (whole(fieldOf(f), P.cur.data[f])) P.cur.data[f] = []; const l = P.cur.data[f] ||= [], at = l.findIndex(p => p.src === v);
       if (at < 0) addPic(P.cur, f, { src: v, alt: n }); else l.splice(at, 1);
       P.more = true; redo(f); P.more = false; box.querySelector(`.pgrid [data-v="${v}"]`)?.focus({ preventScroll: true });
     },

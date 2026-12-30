@@ -32,13 +32,17 @@ export function clean(type, d) {
     let s = String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\p{Cc}\u2028\u2029]/gu, c => (long && c === '\n' ? c : ' ')).trim();
     return [...s].slice(0, max).join('');
   };
+  const focus = p => [0, 1].map(i => Math.round(Math.min(100, Math.max(0, Number(p.focus?.[i] ?? 50) || 0))));
   const okPicture = p => p && PICTURE.test(p.src) && !p.src.includes('..');
   for (const f of TYPES[type].fields) {
     const v = d?.[f.k];
-    if (f.kind === 'pictures') out[f.k] = (Array.isArray(v) ? v : []).filter(okPicture).slice(0, f.max).map(p => ({ src: p.src, alt: text(p.alt, 120) }));
+    if (f.kind === 'pictures') {
+      const l = (Array.isArray(v) ? v : []).filter(okPicture), whole = l.find(p => p.full === true);   // a full photo has the space to itself
+      out[f.k] = (whole ? [whole] : l.slice(0, f.max)).map(p => ({ src: p.src, alt: text(p.alt, 120), ...(p.full === true && { full: true, focus: focus(p) }) }));
+    }
     else if (f.kind === 'color') out[f.k] = f.options.some(o => o[0] === v) ? v : f.options[0][0];
     else if (f.kind === 'choice') out[f.k] = f.options.some(o => o[0] === v) ? v : TYPES[type].start[f.k];
-    else if (f.kind === 'photo') { if (okPicture(v)) out[f.k] = { src: v.src, alt: text(v.alt, 120), focus: [0, 1].map(i => Math.round(Math.min(100, Math.max(0, Number(v.focus?.[i] ?? 50) || 0)))) }; }
+    else if (f.kind === 'photo') { if (okPicture(v)) out[f.k] = { src: v.src, alt: text(v.alt, 120), focus: focus(v) }; }
     else if (f.kind === 'offer') { out[f.k] = { style: f.options.some(o => o[0] === v?.style) ? v.style : f.options[0][0] }; for (const [k, , max] of f.parts) out[f.k][k] = text(k === 'was' || k === 'now' ? String(v?.[k] ?? '').replace(/\$/g, '') : v?.[k], max); }
     else if (f.kind === 'button') {
       const b = { label: text(v?.label, f.max) };
@@ -50,7 +54,7 @@ export function clean(type, d) {
   return out;
 }
 
-class Refused extends Error { constructor(status, code) { super(code); this.status = status; } }
+export class Refused extends Error { constructor(status, code) { super(code); this.status = status; } }
 
 export class PopupStore extends DurableObject {
   constructor(ctx, env) {
@@ -93,7 +97,7 @@ export class PopupStore extends DurableObject {
 }
 
 const store = env => env.POPUPS.get(env.POPUPS.idFromName('main'));
-const reply = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+export const reply = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
 /* ---------- who is asking ---------- */
 const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -110,7 +114,7 @@ async function accessKey(team, kid) {
   }
   return find() || null;
 }
-async function signedIn(request, env) {
+export async function signedIn(request, env) {
   const team = (env.ACCESS_TEAM || '').trim().replace(/^https:\/\//, '').replace(/\/+$/, ''), aud = (env.ACCESS_AUD || '').trim();
   if (!team || !aud) {
     // pull request previews have their own empty storage and no Access; wrangler.jsonc opens them for trying things out
@@ -133,10 +137,10 @@ async function signedIn(request, env) {
 }
 
 /* ---------- the routes ---------- */
-const sniff = b => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF ? 'image/jpeg'
+export const sniff = b => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF ? 'image/jpeg'
   : String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP' ? 'image/webp' : '';
 
-async function body(request, max) {
+export async function body(request, max) {
   if (Number(request.headers.get('content-length')) > max) throw new Refused(413, 'too_big');
   const b = new Uint8Array(await request.arrayBuffer());
   if (b.length > max) throw new Refused(413, 'too_big');
