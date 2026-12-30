@@ -236,6 +236,10 @@ textarea.fi{resize:vertical;line-height:1.4}
 .pimf{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pimf .fi{font-size:13px;min-height:34px;padding:6px 8px}
 .rng{display:grid;grid-template-columns:auto 1fr 40px;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.rng input{width:100%}.rng output{text-align:right}
 .szp{font-variant-numeric:tabular-nums}
+.pnote{margin:4px 0 0;font-size:12px;line-height:1.45;color:var(--mute)}.szr>.pnote{grid-column:1/-1;margin:-1px 0 5px}.szr>.pnote:empty{display:none}
+.pnote button{border:0;background:none;padding:4px 2px;margin:-4px 0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}
+#shopBox{display:grid;gap:6px;margin:0 0 12px}#shopBox:empty{display:none}
+.so{font:700 .8em/1.05 var(--fb);display:inline-block;width:min-content;text-align:right;vertical-align:middle}
 .ev .add{margin-top:2px;min-height:38px}
 .ev .tog{margin:0}
 .danger{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid color-mix(in srgb,#e5484d 45%,transparent);color:#d93d42;background:transparent;border-radius:10px;min-height:42px;font-size:14px;margin-top:6px}
@@ -437,7 +441,7 @@ textarea.fi{resize:vertical;line-height:1.4}
 .f .nm{font-size:1.25em}
 .f .fp{font-family:var(--fb);font-weight:600;font-size:1.15em;white-space:nowrap}
 @container (aspect-ratio < 1.3){.feat{width:auto;height:46%;display:grid}.den-feat .body{flex-direction:column}}
-.feat{width:30%;gap:0}.feat .fcell .ph img{scale:.68}.feat .fcell{font-size:1.25em;box-shadow:none;background:var(--cdt);border:.09em solid var(--ln);border-radius:.9em;padding:1em 1.05em .9em}
+.feat{width:30%;gap:0}.feat .fcell .ph img{scale:.68}.feat .fcell{font-size:1.25em;box-shadow:none;background:var(--cdt);border:.09em solid var(--ln);border-radius:.9em;padding:1em 1.05em .9em}.feat .fcell.long{font-size:1em}
 @container (aspect-ratio < 1.3){.feat.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.feat{width:auto;height:38%}.feat .fcell .ph img{scale:.92}}   /* featured = up to two Grid cells: stacked beside the list on wide frames, side by side above it on tall ones */
 .grid{display:grid;flex:1;min-width:0;height:100%;padding:calc(.5px + .02em)}
 .cell{box-shadow:0 0 0 calc(.5px + .025em) var(--ln);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;padding:.75em .8em .7em}
@@ -653,6 +657,7 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
      <div id="listView" class="lv">
       <div class="phd"><h2>Menu items</h2><button type="button" class="plus" id="addbtn" aria-haspopup="menu" aria-expanded="false" aria-label="Add an item or a group" title="Add"><span class="ic" data-i="plus"></span></button></div>
       <p class="hint">Drag the handle to reorder or move an item to another group. ☆ makes it a favourite (featured), the eye hides it, the pencil opens the editor. Swipe left to delete.</p>
+      <div id="shopBox"></div>
       <label class="psrch"><span class="ic" data-i="search"></span><input type="search" class="psi" data-s="items" placeholder="Search menu items" aria-label="Search menu items" autocomplete="off" spellcheck="false"></label><p class="snone" data-sn="items" hidden>No items match.</p><div class="al" id="al"><div class="al-vp" id="alvp" tabindex="0" aria-label="Menu items. Up and down arrows move, Enter opens an item"><ol class="items" id="items"></ol></div><span class="al-frim" aria-hidden="true"></span></div>
       <input type="file" id="imgfile" accept="image/*" hidden>
       <button class="reset" id="reset" type="button">Reset to the website menu</button>
@@ -668,7 +673,6 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
     <p class="note" id="note"></p>
     <h2 id="allh">Every format from the same menu</h2>
     <div class="all" id="all"></div>
-    <p class="sample" id="sample"></p>
     <div id="ppStage"></div>
   </section>
 </main>
@@ -678,7 +682,9 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
 <div class="fs" id="fs" hidden><button class="ghost fsx" id="fsx" type="button">Close</button><div id="fsin" style="display:flex;gap:0"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_svg.min.js"></script>
+<script src="../menu/menu.js"></script>
 <script src="brands/36streets/brand.js"></script>
+<script src="menu-live.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -736,8 +742,11 @@ for (const h of document.querySelectorAll('.panel .pn .hint')) {
 
 const B = BRANDS[Object.keys(BRANDS)[0]], BID = Object.keys(BRANDS)[0], BASE = `brands/${BID}/`;
 const CATS = B.cats, THEMES = B.themes, VN = B.scriptTest;
-const ITEMS = B.items.map(([id, cat, en, vn, sizes, img, desc]) => ({id, cat, en, vn, sizes, img, desc}));
+const PICS = B.pictures || BASE, picUrl = img => `${PICS}${img}.webp`;   // product pictures
+const ITEMS = B.items.map(i => ({...i, url: i.img ? picUrl(i.img) : ''}));
 const BY = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+const LM = menuLive(B, BY, `studio-v1-${BID}`);   // live names, prices and sold-out marks (menu-live.js)
+B.menuPrices = () => LM.list();   // for the Pop-ups page
 
 // formats: pixel size and safe area (top/bottom in % of height, sides in % of width)
 const FMTS = [
@@ -754,14 +763,15 @@ const STEPS = [[1.45, 1, 1], [1.33, 1, 1], [1.22, 1, 1], [1.12, 1, 1], [1.04, 1,
 
 const KEY = `studio-v1-${BID}`;
 const defCats = () => Object.keys(CATS).map(id => ({id, n: CATS[id][0]}));
-const fresh = () => ({gone: [], type: 'menu', tab: 'style', tpl: 'left', den: 'grid', lc: 0, scr: 'auto', th: 0, wall: 'plaster', shade: 'tree', people: false, fmt: 'tv', cats: defCats(),
-  items: ITEMS.map(i => ({id: i.id, cat: i.cat, on: B.defaults.on(i), en: i.en, sz: i.sizes.map(s => [s[0], s[1]]), ft: B.defaults.featured.includes(i.id)}))});
 let S;
+const menuItem = i => ({id: i.id, cat: i.cat, on: false, en: i.en, sz: LM.now(S || {}, i), ft: false, syn: LM.syn(S || {}, i)});   // S = the open design, for its shop
+const fresh = () => ({gone: [], shop: LM.shop(S || {}), type: 'menu', tab: 'style', tpl: 'left', den: 'grid', lc: 0, scr: 'auto', th: 0, wall: 'plaster', shade: 'tree', people: false, fmt: 'tv', cats: defCats(),
+  items: ITEMS.map(i => ({...menuItem(i), on: B.defaults.on(i), ft: B.defaults.featured.includes(i.id)}))});
 function normS() {
 if (!S || !Array.isArray(S.items)) S = fresh();
 if (!THEMES[S.th]) S.th = 0; if (!FMTS.some(f => f.id === S.fmt)) S.fmt = 'tv';
 if (!Array.isArray(S.gone)) S.gone = [];   // items the owner deleted: don't bring them back on load
-for (const i of ITEMS) if (!S.items.some(x => x.id === i.id) && !S.gone.includes(i.id)) S.items.push({id: i.id, on: false, en: i.en, sz: i.sizes.map(s => [s[0], s[1]]), ft: false});
+for (const i of ITEMS) if (!S.items.some(x => x.id === i.id) && !S.gone.includes(i.id)) S.items.push(menuItem(i));
 S.items = S.items.filter(x => BY[x.id] || x.custom);   // custom = an item the owner made
 for (const x of S.items) if (!x.sz) { x.sz = BY[x.id].sizes.map((z, k) => [z[0], x.pr && x.pr[k] != null ? x.pr[k] : z[1]]); delete x.pr; }
 S.den = {pic: 'cards', text: 'list', mosaic: 'grid'}[S.den] || S.den;   // Mosaic retired (Billy, Dec 14)
@@ -770,7 +780,11 @@ if (!S.wall) { S.wall = S.bg === 'plaster' || S.bg === 'both' ? 'plaster' : 'pla
 S.bump = Object.assign({style: 'sting', head: '', sub: '', tag: true}, S.bump || {}); S.promo = Object.assign({tpl: 'single', logo: 'stack', head: '', sub: '', price: '', tag: true, imgs: {}}, S.promo || {}); S.type = S.type || 'menu'; S.tone = S.tone || 'off'; S.illo = S.illo || 'none'; S.ienter = S.ienter || 'draw'; if (S.iamb == null) S.iamb = true; S.tab = S.tab && S.tab !== 'type' ? S.tab : 'style'; S.people = !!S.people; S.birds = !!S.birds;
 if (!Array.isArray(S.cats)) S.cats = defCats();
 for (const x of S.items) { if (!x.cat) x.cat = (BY[x.id] || {}).cat || 'custom'; if (!S.cats.some(c => c.id === x.cat)) S.cats.push({id: x.cat, n: (CATS[x.cat] || ['Group'])[0]}); }
+for (const [t, l] of Object.entries(S.promo.imgs)) { const k = l.filter(p => !p.id || S.items.some(x => x.id === p.id) || BY[p.id]); if (k.length < l.length) { if (k.length) S.promo.imgs[t] = k; else delete S.promo.imgs[t]; } }   // products the menu no longer has
+LM.sync(S);
 }
+const shown = x => x.on && LM.sells(S, x);   // on the board: switched on, and sold at the design's shop
+const setOn = (x, v) => { x.on = v; if (v && !LM.sells(S, x)) x.at = S.shop; else if (!v) delete x.at; };
 /* designs (Billy, Dec 14): several designs side by side (a menu board, a promo, a logo screen...). Each design's state is its
    own local-storage entry; the list keeps id, name and last edit. The first visit seeds starters from the brand's real work. */
 const DKEY = KEY + ':designs', CKEY = KEY + ':cur', dkey = id => `${KEY}:d:${id}`;
@@ -846,20 +860,22 @@ const money = p => { if (p === '' || p == null) return ''; const n = Number(p); 
 const dsx = i => S.vnd !== false && i.vn && VN.test(i.vn) ? `<b class="dvn">${esc(i.vn)}</b>${i.desc ? `<span class="dsep"> · </span><span class="dtx">${esc(i.desc)}</span>` : ''}` : esc(i.desc);
 const vnLine = v => B.secondLanguage && v ? `<p class="vn${VN.test(v) ? '' : ' en'}">${esc(v)}</p>` : '';
 const base = x => BY[x.id] || {id: x.id, cat: 'custom', en: x.en, vn: '', img: null, desc: ''};   // brand-pack item, or the owner's own
-const view = x => { const b = base(x), pb = x.bimg && BY[x.bimg]; return {...b, img: pb ? pb.img : b.img, src: x.src, ar: x.ar, kind: pb ? pb.cat : b.cat, cat: x.cat, en: x.en || b.en, desc: x.desc != null ? x.desc : b.desc, sizes: x.sz, pr: x.sz.map(z => z[1]), ft: x.ft}; };   // kind = what it is (drink, food); cat = the group the owner put it in
+const view = x => { const b = base(x), pb = x.bimg && BY[x.bimg]; return {...b, img: pb ? pb.img : b.img, src: x.src, ar: x.ar, kind: pb ? pb.cat : b.cat, cat: x.cat, en: x.en || b.en, desc: x.desc != null ? x.desc : b.desc, sizes: x.sz, pr: x.sz.map(z => z[1]), so: x.sz.map(z => SOLD && LM.sold(S, x.id, z[0])), ft: x.ft}; };   // kind = what it is (drink, food); cat = the group the owner put it in
 // single drinks share one cup size: every drink canvas is scaled from the same 560px reference height,
 // so a taller canvas (a spoon, a whisk) grows upward instead of shrinking the cup
 const pic = i => {
   if (!i.src && !i.img) return '<span class="noimg"></span>';   // a new item with no picture yet
   if (i.src) return `<img src="${i.src}" alt=""${i.ar > 1.3 ? ' class="w"' : ''}>`;   // the owner's own picture
-  if ((B.wideImages || []).includes(i.img)) return `<img src="${BASE}${i.img}.webp" alt="" class="w">`;
-  if ((B.drinkCats || []).includes(i.kind)) return `<img src="${BASE}${i.img}.webp" alt="" class="dr" style="--hr:${(B.drinkHeights || {})[i.img] || B.drinkRef} / ${B.drinkRef}">`;
-  return `<img src="${BASE}${i.img}.webp" alt="">`;
+  if ((B.wideImages || []).includes(i.img)) return `<img src="${picUrl(i.img)}" alt="" class="w">`;
+  if ((B.drinkCats || []).includes(i.kind)) return `<img src="${picUrl(i.img)}" alt="" class="dr" style="--hr:${(B.drinkHeights || {})[i.img] || B.drinkRef} / ${B.drinkRef}">`;
+  return `<img src="${picUrl(i.img)}" alt="">`;
 };
 // a real size (16oz, 500ml, Large) is always shown, even when it's the only one (Billy, Dec 13); Each / Box / Combo are not sizes
+let SOLD = false;   // sold-out marks only go on screens, which update by themselves; a post or a print keeps its price
+const cost = (i, k) => i.so && i.so[k] ? '<i class="so">Sold out</i>' : money(i.pr[k]);
 const isSize = l => !!l && (/\d/.test(l) || /^(x?s|m|x*l|sm|md|lg|small|medium|large|regular|reg|tall|grande|venti|single|double)$/i.test(l.trim()));
 const sized = i => i.sizes.some(s => isSize(s[0]));
-const stack = i => i.sizes.map((s, k) => `<span class="p">${i.sizes.length > 1 || isSize(s[0]) ? `<small>${esc(s[0])}</small>` : ''}${money(i.pr[k])}</span>`).join('');
+const stack = i => i.sizes.map((s, k) => `<span class="p">${i.sizes.length > 1 || isSize(s[0]) ? `<small>${esc(s[0])}</small>` : ''}${cost(i, k)}</span>`).join('');
 const usable = fmt => [fmt.w * (1 - (fmt.safe[1] + fmt.safe[3]) / 100), fmt.h * (1 - (fmt.safe[0] + fmt.safe[2]) / 100)];
 
 // list, cards and thumbnail rows, grouped by category
@@ -871,7 +887,7 @@ function catHtml(cat, list, mode, ctr) {
   const rows = list.map(i => {
     const desc = `<p class="ds">${dsx(i)}</p>`;
     if (mode === 'cards') return `<div class="it pic" data-b="item:${esc(i.id)}" style="--i:${ctr.i++}"><div class="cin"><div class="ph">${pic(i)}</div><div class="tx"><span class="nm disp">${esc(i.en)}</span>${vnLine(i.vn)}${desc}</div><div class="prs v">${stack(i)}</div></div></div>`;
-    const cells = slots && slots.length && sized(i) ? slots.map(sl => { const k = i.sizes.findIndex(s => s[0] === sl); return `<span class="p">${k < 0 ? '' : money(i.pr[k])}</span>`; }).join('') : slots && slots.length ? slots.map((sl, n) => `<span class="p">${n === slots.length - 1 ? money(i.pr[0]) : ''}</span>`).join('') : `<span class="p">${money(i.pr[0])}</span>`;
+    const cells = slots && slots.length && sized(i) ? slots.map(sl => { const k = i.sizes.findIndex(s => s[0] === sl); return `<span class="p">${k < 0 ? '' : cost(i, k)}</span>`; }).join('') : slots && slots.length ? slots.map((sl, n) => `<span class="p">${n === slots.length - 1 ? cost(i, 0) : ''}</span>`).join('') : `<span class="p">${cost(i, 0)}</span>`;
     const line = `<div class="ln"><span class="nm disp">${esc(i.en)}</span><span class="dots"></span><span class="prs">${cells}</span></div>${vnLine(i.vn)}${desc}`;
     return mode === 'thumb' ? `<div class="it th" data-b="item:${esc(i.id)}" style="--i:${ctr.i++}"><div class="ph">${pic(i)}</div><div class="tx">${line}</div></div>` : `<div class="it" data-b="item:${esc(i.id)}" style="--i:${ctr.i++}">${line}</div>`;
   }).join('');
@@ -885,7 +901,7 @@ function groups(list) {
 // featured + list: big photo tiles, everything else listed with a small photo
 function featHtml(feats, ctr, fmt) {   // featured = Grid cells (Billy, Dec 14), at most two
   if (!feats.length) return '';
-  return `<div class="feat n${feats.length}">${feats.map(i => `<div class="cell it2 fcell" data-b="item:${esc(i.id)}" style="--i:${ctr.i++}"><div class="chd"><span class="nm disp">${esc(i.en)}</span><span class="prs v">${stack(i)}</span></div><div class="ph">${pic(i)}</div><p class="ds">${dsx(i)}</p></div>`).join('')}</div>`;
+  return `<div class="feat n${feats.length}">${feats.map(i => `<div class="cell it2 fcell${i.en.length > 18 ? ' long' : ''}" data-b="item:${esc(i.id)}" style="--i:${ctr.i++}"><div class="chd"><span class="nm disp">${esc(i.en)}</span><span class="prs v">${stack(i)}</span></div><div class="ph">${pic(i)}</div><p class="ds">${dsx(i)}</p></div>`).join('')}</div>`;
 }
 // grid: equal cells with photo, the logo takes the cell the owner picks
 function gridDims(n, fmt) {
@@ -975,10 +991,10 @@ function readNat(src) {
 }
 const natWait = {};
 const natOf = src => { if (NAT[src] || !src) return NAT[src]; if (!natWait[src]) natWait[src] = readNat(src).then(() => { if (VIEW === 'design') { renderBig(); renderAll(); } else startUI?.refresh(); }); return null; };
-const arReady = Promise.all(ITEMS.filter(i => i.img).map(i => { const src = `${BASE}${i.img}.webp`; return readNat(src).then(() => { if (NAT[src]) AR[i.img] = NAT[src].w / NAT[src].h; }); }));
+const arReady = Promise.all(ITEMS.filter(i => i.img).map(i => { const src = picUrl(i.img); return readNat(src).then(() => { if (NAT[src]) AR[i.img] = NAT[src].w / NAT[src].h; }); }));
 function promoPic(p) {   // -> {src, ar, en, vn}
   const it = p.id && S.items.find(x => x.id === p.id), b0 = p.id ? base(it || {id: p.id}) : null, b = it && BY[it.bimg] ? {...b0, img: BY[it.bimg].img, kind: BY[it.bimg].cat} : b0;
-  const src = p.src || (it && it.src) || (b && b.img ? `${BASE}${b.img}.webp` : '');
+  const src = p.src || (it && it.src) || (b && b.img ? picUrl(b.img) : '');
   const ar = p.src ? p.ar : it && it.src ? it.ar : b && AR[b.img] || 1;
   // real size: cm per picture pixel (brand realScale; drinks share one normalised glass; uploads are glass-wide)
   const own = p.src || (it && it.src), rs = B.realScale || {}, nat = natOf(src);
@@ -1226,7 +1242,7 @@ function stampSvg(price, th) {
   return `<svg viewBox="0 0 200 200" aria-label="Price ${esc(price)}"><defs><path id="${id}" d="M100,100 m-66,0 a66,66 0 1,1 132,0 a66,66 0 1,1 -132,0"/></defs>` +
     `<circle cx="100" cy="100" r="93" fill="${bg || 'none'}" stroke="${ring}" stroke-width="5"/><circle cx="100" cy="100" r="50" fill="none" stroke="${ring}" stroke-width="2.5"/>` +
     `<text fill="${ring}" style="font:700 19px ${esc(B.fonts.label)};letter-spacing:3.2px"><textPath href="#${id}" textLength="408" lengthAdjust="spacing">${esc(rep)}</textPath></text>` +
-    `<text x="100" y="100" fill="${fig}" text-anchor="middle" dominant-baseline="central" style="font:400 ${price.length > 3 ? 40 : 54}px ${esc(B.fonts.display)}">$${esc(price)}</text></svg>`;
+    `<text x="100" y="100" fill="${fig}" text-anchor="middle" dominant-baseline="central" style="font:400 ${[54, 54, 54, 40, 34, 29][price.length] || 25}px ${esc(B.fonts.display)}">$${esc(price)}</text></svg>`;
 }
 // 2-tone: which half is paper, and the ink rules for things sitting on it (text, logo, illustration)
 const paperSide = () => S.type !== 'menu' && S.tone !== 'off' && B.textures.paper ? S.tone : '';
@@ -1376,7 +1392,7 @@ function layout(fmt, host, live, scale) {
     if (live) f._fr.classList.add('live'); if (!scale) f._fr.classList.add('amb'); if (scale) size(f, scale);
     return {frames: [f], idx: 0, promo: true};
   }
-  const vis = ordered().filter(x => x.on).map(view);
+  SOLD = isTV(fmt); const vis = ordered().filter(shown).map(view);
   const feats = S.den === 'feat' ? vis.filter(i => i.ft).slice(0, 1) : [];
   const list = vis.filter(i => !feats.includes(i));   // mosaic keeps featured items in place, as big cells
   host.innerHTML = '';
@@ -1712,10 +1728,10 @@ function syncUI() {
   $('menuStyle').hidden = !menu; $('promoStyle').hidden = S.type !== 'promo'; $('bumpStyle').hidden = S.type !== 'bumper';
   $('promoBox').hidden = S.type !== 'promo'; $('bumpBox').hidden = S.type !== 'bumper';
   $('bstyle').innerHTML = Object.entries(BT).map(([k, t]) => `<button type="button" data-v="${k}" data-tip="${esc(t.d)}">${esc(t.n)}</button>`).join('');
-  $('promoMsg').hidden = true; $('sample').hidden = !menu; $('toneBox').hidden = menu;
+  $('promoMsg').hidden = true; $('toneBox').hidden = menu;
   $('allh').textContent = menu ? 'Every format from the same menu' : S.type === 'bumper' ? 'Every format from the same logo screen' : 'Every format from the same promo';
   $('tplbox').hidden = S.den === 'grid'; $('lcbox').hidden = S.den !== 'grid';
-  const n = S.items.filter(x => x.on).length + 1; S.lc = Math.min(S.lc, n - 1);
+  const n = S.items.filter(shown).length + 1; S.lc = Math.min(S.lc, n - 1);
   $('lcell').innerHTML = Array.from({length: n}, (_, k) => `<option value="${k}"${k === S.lc ? ' selected' : ''}>Cell ${k + 1}${k === 0 ? ' (first)' : k === n - 1 ? ' (last)' : ''}</option>`).join('');
   $('ptpl').innerHTML = Object.entries(PT).map(([k, t]) => `<button type="button" data-v="${k}" data-tip="${esc(t.d)}">${esc(t.n)}</button>`).join('');
   for (const g of document.querySelectorAll('.seg,.pick')) for (const b of g.children) b.setAttribute('aria-pressed', (g.dataset.k === 'ptpl' ? S.promo.tpl : g.dataset.k === 'plogo' ? S.promo.logo : g.dataset.k === 'bstyle' ? S.bump.style : S[g.dataset.k]) === b.dataset.v);
@@ -1852,9 +1868,18 @@ function removeItem(id) {
   const back = undoFn; undoFn = null; changed(); toast(`Deleted ${x.en}`, back);
 }
 
-const thumb = x => { const b = BY[x.bimg] || BY[x.id]; return x.src || (b && b.img ? `${BASE}${b.img}.webp` : ''); };
+const thumb = x => { const b = BY[x.bimg] || BY[x.id]; return x.src || (b && b.img ? picUrl(b.img) : ''); };
 const lead = (x, cls = '') => `<span class="al-lead ${cls}">${thumb(x) ? `<img src="${thumb(x)}" alt="" draggable="false">` : ic('image')}</span>`;
 const priceLine = x => x.sz.map(z => ((x.sz.length > 1 || z[0]) && z[0] ? z[0] + ' ' : '') + (money(z[1]) || '–')).join('  ·  ');
+const itemNote = x => !LM.sells(S, x) ? `Not sold in ${LM.shopName(S)}  ·  ` : x.sz.length && x.sz.every(z => LM.sold(S, x.id, z[0])) ? 'Sold out  ·  ' : x.sz.some(z => LM.sold(S, x.id, z[0])) ? 'Partly sold out  ·  ' : '';
+/* whose prices the open design shows, on the Menu items panel and the promo panel */
+const shopHtml = () => { if (!LM.on || LM.SHOPS.length < 2) return ''; const t = LM.at();
+  return `<label class="fl shopf">Prices for<select class="fi" data-a="shop">${LM.SHOPS.map(([k, n]) => `<option value="${k}"${k === S.shop ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+    <p class="pnote">${LM.linked(S) ? `Following ${esc(LM.register)}, last checked ${new Date(t).toLocaleString([], Date.now() - t > 72e6 ? {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'} : {hour: 'numeric', minute: '2-digit'})}.` : `${esc(LM.register)} can’t be reached, so these are the website’s written prices.`}</p>`; };
+document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.a === 'shop') { S.shop = e.target.value; LM.sync(S); changed(); libUI(); if (S.type === 'promo') promoUI(); document.querySelector('.pn:not([hidden]) [data-a="shop"]')?.focus(); } });
+// under each size in the item editor: where its price comes from, and the way back to the menu's price
+const priceSrc = (x, z, k) => { const s = LM.source(S, x.id, z), so = LM.sold(S, x.id, z[0]) ? ' Sold out right now.' : '';
+  return !s ? '' : s === 'register' ? `From ${esc(LM.register)}, ${esc(LM.shopName(S))}.${so}` : s === 'website' ? `Website price. ${esc(LM.register)} has no match for this size.` : `Your price. The menu says $${money(LM.price(S, x.id, z[0]))}.${so} <button type="button" data-a="szuse" data-k="${k}">Use it</button>`; };
 let editId = null, selId = null;
 /* the list's motion, from React Bits AnimatedList: rows outside the viewport sit shrunk and faded ("pop"), and pop in with a
    springy CSS curve as they scroll into view (staggered .04s on entrance); a ring follows the hovered row on its own spring;
@@ -1962,10 +1987,10 @@ function edHtml(x) {
     <label class="fl">Description<textarea class="fi" rows="2" data-a="desc" placeholder="What's in it, e.g. espresso, tonic water, ice">${esc(x.desc != null ? x.desc : b.desc)}</textarea></label>
     <label class="fl">Group<select class="fi" data-a="cat">${S.cats.map(c => `<option value="${c.id}"${c.id === x.cat ? ' selected' : ''}>${esc(c.n)}</option>`).join('')}<option value="+">New group…</option></select></label>
     <div class="fl"><span>Sizes and prices</span>
-      <div class="szl">${x.sz.map((z, k) => `<div class="szr"><input class="fi szn" value="${esc(z[0])}" data-a="szn" data-k="${k}" placeholder="${one ? 'Size (optional)' : 'Size'}" aria-label="Size ${k + 1} label"><span class="cur">$</span><input class="fi szp" value="${esc(money(z[1]))}" data-a="szp" data-k="${k}" inputmode="decimal" placeholder="0.00" aria-label="Size ${k + 1} price"><button type="button" class="ib" data-a="szdel" data-k="${k}" aria-label="Remove size ${k + 1}"${one ? ' disabled' : ''}>${ic('close')}</button></div>`).join('')}</div>
+      <div class="szl">${x.sz.map((z, k) => `<div class="szr"><input class="fi szn" value="${esc(z[0])}" data-a="szn" data-k="${k}" placeholder="${one ? 'Size (optional)' : 'Size'}" aria-label="Size ${k + 1} label"><span class="cur">$</span><input class="fi szp" value="${esc(money(z[1]))}" data-a="szp" data-k="${k}" inputmode="decimal" placeholder="0.00" aria-label="Size ${k + 1} price"><button type="button" class="ib" data-a="szdel" data-k="${k}" aria-label="Remove size ${k + 1}"${one ? ' disabled' : ''}>${ic('close')}</button><p class="pnote" data-src="${k}">${priceSrc(x, z, k)}</p></div>`).join('')}</div>
       <button type="button" class="add" data-a="szadd">${ic('plus')}Add size</button>
       <p class="hint">A size can be any unit: 12oz, 16oz, 10 coffees, 6 sandwiches. With one price you can leave it blank.</p></div>
-    <label class="tog"><span>Show on the menu</span><input type="checkbox" data-a="on" role="switch"${x.on ? ' checked' : ''}><i></i></label>
+    <label class="tog"><span>Show on the menu</span><input type="checkbox" data-a="on" role="switch"${shown(x) ? ' checked' : ''}><i></i></label>
     <label class="tog"><span>Favourite (featured, one at a time)</span><input type="checkbox" data-a="ft" role="switch"${x.ft ? ' checked' : ''}><i></i></label>
     <button type="button" class="danger" data-a="del">${ic('bin')}Delete item</button>`;
 }
@@ -2015,11 +2040,12 @@ ev.addEventListener('input', e => {
   if (a === 'desc') x.desc = t.value;
   if (a === 'szn') x.sz[+t.dataset.k][0] = t.value;
   if (a === 'szp') { const v = t.value.trim(), n = parseFloat(v.replace(/^\$/, '')); x.sz[+t.dataset.k][1] = v === '' ? '' : isFinite(n) ? n : x.sz[+t.dataset.k][1]; }
+  if (a === 'szn' || a === 'szp') { const k = +t.dataset.k; ev.querySelector(`[data-src="${k}"]`).innerHTML = priceSrc(x, x.sz[k], k); }
   if (a === 'en' || a === 'desc' || a === 'szn' || a === 'szp') { save(); render(false, 350); }
 });
 ev.addEventListener('change', e => {
   const t = e.target, a = t.dataset.a, x = S.items.find(i => i.id === editId); if (!x) return;
-  if (a === 'on') { x.on = t.checked; changed(false); }
+  if (a === 'on') { setOn(x, t.checked); changed(false); }
   if (a === 'ft') { x.ft = t.checked; if (x.ft) S.items.forEach(i => { if (i !== x) i.ft = false; }); changed(false); }   // one featured item (Billy, Dec 14)
   if (a === 'cat') {
     let cat = t.value;
@@ -2036,6 +2062,7 @@ ev.addEventListener('click', e => {
   if (a === 'img') { imgFor = x.id; $('imgfile').click(); }
   if (a === 'imgrs') { delete x.src; delete x.ar; delete x.aid; delete x.bimg; changed(false); renderEditor('[data-a="img"]'); }
   if (a === 'szadd') { x.sz.push(['', '']); save(); render(); renderEditor(`[data-a="szn"][data-k="${x.sz.length - 1}"]`); }
+  if (a === 'szuse') { const z = x.sz[+b.dataset.k]; z[1] = LM.price(S, x.id, z[0]); save(); render(); renderEditor(`[data-a="szp"][data-k="${b.dataset.k}"]`); }
   if (a === 'szdel' && x.sz.length > 1) { x.sz.splice(+b.dataset.k, 1); save(); render(); renderEditor('[data-a="szadd"]'); }
   if (a === 'del') { const id = x.id; editId = null; ev.hidden = true; $('listView').hidden = false; removeItem(id); }
 });
@@ -2060,22 +2087,23 @@ addm.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === '
 
 /* ---------- menu items: groups the owner can rename, reorder, add and delete; items drag between them ---------- */
 function itemsUI(entrance = false) {
+  $('shopBox').innerHTML = shopHtml();
   let html = '';
   S.cats.forEach((g, gi) => {
     const its = S.items.filter(x => x.cat === g.id);
-    html += `<li class="gh" data-g="${g.id}"><input class="gni" value="${esc(g.n)}" aria-label="Group name" data-a="gn"><span class="cnt" title="shown / total">${its.filter(x => x.on).length}/${its.length}</span>` +
+    html += `<li class="gh" data-g="${g.id}"><input class="gni" value="${esc(g.n)}" aria-label="Group name" data-a="gn"><span class="cnt" title="shown / total">${its.filter(shown).length}/${its.length}</span>` +
       `<button type="button" class="ib" data-a="gup" aria-label="Move group up"${gi ? '' : ' disabled'}>${ic('up')}</button>` +
       `<button type="button" class="ib" data-a="gdn" aria-label="Move group down"${gi < S.cats.length - 1 ? '' : ' disabled'}>${ic('down')}</button>` +
       `<button type="button" class="ib" data-a="gdel" aria-label="Delete group"${its.length ? ' disabled title="Move its items to another group first"' : ' title="Delete group"'}>${ic('bin')}</button></li>`;
     if (!its.length) html += `<li class="empty" data-g="${g.id}">Drag items here</li>`;
     for (const x of its) {
       const i = base(x), open = x.id === editId;
-      html += `<li class="row${x.on ? '' : ' off'}${open ? ' open' : ''}${x.id === selId ? ' hov' : ''}" data-id="${i.id}"><div class="sw-clip">
+      html += `<li class="row${shown(x) ? '' : ' off'}${open ? ' open' : ''}${x.id === selId ? ' hov' : ''}" data-id="${i.id}"><div class="sw-clip">
       <div class="sw-rail" aria-hidden="true"><div class="sw-block"><button type="button" class="sw-act" tabindex="-1" aria-label="Delete ${esc(x.en)}"><span class="sw-g">${ic('bin')}<span>Delete</span></span></button></div></div>
       <div class="rs"><button type="button" class="hd" data-a="hd" aria-label="Move ${esc(x.en)}: drag, or use the up and down arrow keys">${HANDLE}</button>
       ${lead(x)}
-      <span class="al-text"><span class="al-title">${esc(x.en)}</span><span class="al-desc">${esc(priceLine(x))}</span></span>
-      <span class="al-meta"><button type="button" class="ib fav" data-a="ft" aria-pressed="${!!x.ft}" aria-label="Favourite ${esc(x.en)} (featured, one at a time)" title="${x.ft ? 'Favourite' : 'Make favourite'}">${ic('star')}</button><button type="button" class="ib" data-a="on" aria-pressed="${!x.on}" aria-label="Hide ${esc(x.en)}" title="${x.on ? 'Shown: click to hide' : 'Hidden: click to show'}">${ic(x.on ? 'eye' : 'eyeoff')}</button><button type="button" class="ib edit" data-a="edit" aria-haspopup="dialog" aria-label="Edit ${esc(x.en)}" title="Edit">${ic('edit')}</button></span>
+      <span class="al-text"><span class="al-title">${esc(x.en)}</span><span class="al-desc">${esc(itemNote(x) + priceLine(x))}</span></span>
+      <span class="al-meta"><button type="button" class="ib fav" data-a="ft" aria-pressed="${!!x.ft}" aria-label="Favourite ${esc(x.en)} (featured, one at a time)" title="${x.ft ? 'Favourite' : 'Make favourite'}">${ic('star')}</button><button type="button" class="ib" data-a="on" aria-pressed="${!shown(x)}" aria-label="Hide ${esc(x.en)}" title="${shown(x) ? 'Shown: click to hide' : 'Hidden: click to show'}">${ic(shown(x) ? 'eye' : 'eyeoff')}</button><button type="button" class="ib edit" data-a="edit" aria-haspopup="dialog" aria-label="Edit ${esc(x.en)}" title="Edit">${ic('edit')}</button></span>
       <button type="button" class="sw-tog" aria-expanded="false" aria-keyshortcuts="ArrowLeft">Delete option</button><span class="rim" aria-hidden="true"></span></div></div><span class="sw-say" aria-live="polite"></span></li>`;
     }
   });
@@ -2109,7 +2137,7 @@ $('items').addEventListener('input', e => {
   const x = find(t); if (!x) return;
   if (a === 'en') { x.en = t.value; const tt = t.closest('.row').querySelector('.al-title'); if (tt) tt.textContent = t.value; }
   if (a === 'pr') { const v = parseFloat(t.value); if (isFinite(v)) x.pr[+t.dataset.k] = v; }
-  if (a === 'on') { x.on = t.checked; t.closest('.row').classList.toggle('off', !x.on); syncUI(); }
+  if (a === 'on') { setOn(x, t.checked); t.closest('.row').classList.toggle('off', !shown(x)); syncUI(); }
   save(); render(false, a === 'on' ? 0 : 350);
 });
 $('items').addEventListener('change', e => {
@@ -2136,7 +2164,7 @@ $('items').addEventListener('click', e => {
     return;
   }
   const x = find(b); if (!x) return;
-  if (a === 'on') { x.on = !x.on; changed(); document.querySelector(`.row[data-id="${x.id}"] [data-a="on"]`)?.focus(); return; }
+  if (a === 'on') { setOn(x, !shown(x)); changed(); document.querySelector(`.row[data-id="${x.id}"] [data-a="on"]`)?.focus(); return; }
   if (a === 'edit') { openEditor(x.id); return; }
   if (a === 'ft') { x.ft = !x.ft; if (x.ft) S.items.forEach(i => { if (i !== x) i.ft = false; }); changed(); document.querySelector(`.row[data-id="${x.id}"] [data-a="ft"]`)?.focus(); }
 });
@@ -2253,6 +2281,8 @@ function promoUI() {
     <label class="fl" data-sec="head">Headline<input class="fi" data-pa="head" value="${esc(P.head)}" placeholder="${P.tpl === 'headline' ? 'e.g. Coffee Flight' : 'Optional, e.g. New this week'}"></label>
     <label class="fl" data-sec="sub">Subhead<input class="fi" data-pa="sub" value="${esc(P.sub)}" placeholder="Optional, e.g. Three coffees, one tray"></label>
     <label class="fl" data-sec="price">Price stamp<div class="szr pr1"><span class="cur">$</span><input class="fi" data-pa="price" value="${esc(money(P.price))}" inputmode="decimal" placeholder="Optional"></div></label>
+    <label class="fl" data-sec="price">Price comes from<select class="fi" data-pa="from"><option value="">What I type</option>${S.items.filter(x => BY[x.id] && (LM.sells(S, x) || (P.from && P.from.id === x.id))).map(x => BY[x.id].sizes.map(([z]) => `<option value="${x.id}|${esc(z)}"${P.from && P.from.id === x.id && P.from.size === z ? ' selected' : ''}>${esc(x.en)}${isSize(z) ? ' ' + esc(z) : ''}, $${money(LM.price(S, x.id, z))}</option>`).join('')).join('')}</select></label>
+    <div data-sec="price">${shopHtml()}</div>
     <label class="tog" data-sec="tag"><span>Brand line (${esc((B.tagline || []).map(p => p.join(' ')).join(' · '))})</span><input type="checkbox" data-pa="tag" role="switch"${P.tag ? ' checked' : ''}><i></i></label>
     <div class="fonly" data-sec="logo"><p class="lab">Logo</p><div class="seg">${[['stack', 'Stacked, centred'], ['corner', 'Side by side, top-left']].map(([v, n]) => `<button type="button" data-pa="logo" data-v="${v}" aria-pressed="${P.logo === v}">${n}</button>`).join('')}</div></div>
     <h3 data-sec="prods">Products <small class="cnt">${list.length} of ${t.max}</small></h3>
@@ -2269,7 +2299,7 @@ function promoUI() {
 $('promoBox').addEventListener('input', e => {
   const t = e.target, a = t.dataset.pa, P = S.promo, L = S.promo.imgs[P.tpl]; if (!a) return;
   if (a === 'head' || a === 'sub') P[a] = t.value;
-  if (a === 'price') { const v = t.value.trim().replace(/^\$/, ''), n = parseFloat(v); P.price = v === '' ? '' : isFinite(n) ? n : P.price; }
+  if (a === 'price') { const v = t.value.trim().replace(/^\$/, ''), n = parseFloat(v); P.price = v === '' ? '' : isFinite(n) ? n : P.price; delete P.from; $('promoBox').querySelector('[data-pa="from"]').value = ''; }
   if (a === 'vn' || a === 'en') L[+t.dataset.k][a] = t.value;
   if (a === 'sc') { L[+t.dataset.k].sc = +t.value / 100; t.nextElementSibling.textContent = t.value + '%'; }
   save(); render(false, a === 'sc' ? 60 : 300);
@@ -2277,6 +2307,7 @@ $('promoBox').addEventListener('input', e => {
 $('promoBox').addEventListener('change', e => {
   const t = e.target, a = t.dataset.pa, P = S.promo, L = S.promo.imgs[P.tpl]; if (!a) return;
   if (a === 'tag') P.tag = t.checked;
+  if (a === 'from') { const [id, size] = t.value.split('|'); if (id) { P.from = {id, size}; LM.sync(S); } else delete P.from; promoUI(); $('promoBox').querySelector('[data-pa="from"]').focus(); }
   if (a === 'pid' && t.value) { const p = L[+t.dataset.k]; L[+t.dataset.k] = {id: t.value, sc: p.sc || 1}; promoUI(); }
   save(); render(true);
 });
@@ -2284,7 +2315,7 @@ $('promoBox').addEventListener('click', e => {
   const b = e.target.closest('button[data-pa]'); if (!b) return;
   const a = b.dataset.pa, P = S.promo, L = S.promo.imgs[P.tpl], k = +b.dataset.k;
   if (a === 'pdel' && L.length > 1) L.splice(k, 1);
-  if (a === 'padd' && L.length < PT[P.tpl].max) { const used = L.map(p => p.id); const nx = S.items.find(x => x.on && base(x).img && !used.includes(x.id)); L.push({id: nx ? nx.id : L[0].id, sc: 1}); }
+  if (a === 'padd' && L.length < PT[P.tpl].max) { const used = L.map(p => p.id); const nx = S.items.find(x => shown(x) && base(x).img && !used.includes(x.id)); L.push({id: nx ? nx.id : L[0].id, sc: 1}); }
   if (a === 'pup') { pupFor = k; $('pfile').click(); return; }
   if (a === 'logo') { P.logo = b.dataset.v; syncUI(); }
   save(); promoUI(); render(true);
@@ -2322,7 +2353,7 @@ function syncField(b) {   // keep the panel's own field in step while typing on 
 function setV(b, v) {
   if (b.startsWith('item:')) { const x = itemOf(b); if (x) x.en = v; return; }
   if (b.startsWith('cat:')) { const c = S.cats.find(c => c.id === b.slice(4)); if (c) c.n = v; return; }
-  if (b === 'price') { const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); S.promo.price = String(v).trim() === '' ? '' : isFinite(n) ? n : S.promo.price; }
+  if (b === 'price') { const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); S.promo.price = String(v).trim() === '' ? '' : isFinite(n) ? n : S.promo.price; delete S.promo.from; }
   else if (b.startsWith('bump.')) S.bump[b.slice(5)] = v; else S.promo[b] = v;
 }
 const pieces = b => {   // the pieces of one part, on the first screen that shows it
@@ -2361,9 +2392,9 @@ function missing() {
 function addPart(b) {
   const P = S.promo, L = P.imgs[P.tpl];
   if (b === 'head') P.head = 'New this week'; else if (b === 'sub') P.sub = 'Fresh from the phin';
-  else if (b === 'price') { const id = (promoImgs()[0] || {}).id; P.price = id && BY[id] ? BY[id].sizes[0][1] : 6; }
+  else if (b === 'price') { const id = (promoImgs()[0] || {}).id; if (id && BY[id]) { P.from = {id, size: BY[id].sizes[0][0]}; LM.sync(S); } else P.price = 6; }
   else if (b === 'tag') P.tag = true;
-  else if (b === 'prod') { const used = L.map(p => p.id), nx = S.items.find(x => x.on && base(x).img && !used.includes(x.id)); L.push({id: nx ? nx.id : L[0].id, sc: 1}); b = 'prod:' + (L.length - 1); }
+  else if (b === 'prod') { const used = L.map(p => p.id), nx = S.items.find(x => shown(x) && base(x).img && !used.includes(x.id)); L.push({id: nx ? nx.id : L[0].id, sc: 1}); b = 'prod:' + (L.length - 1); }
   else if (b === 'bump.head') S.bump.head = S.bump.style === 'line' ? 'Open until 9 tonight' : 'Back in a moment';
   else if (b === 'bump.sub') S.bump.sub = 'Open until 9 tonight';
   save(); if (S.type === 'promo') promoUI(); else bumpUI();
@@ -2402,9 +2433,9 @@ edbar.addEventListener('click', e => {
   const a = q.dataset.q, P = S.promo, L = P.imgs[P.tpl], k = SEL.startsWith('prod:') ? +SEL.slice(5) : -1;
   if (a === 'edit') return startEdit(SEL, false);
   if (isMenu()) {
-    const x = itemOf(SEL), n = S.items.filter(i => i.on).length + 1;
+    const x = itemOf(SEL), n = S.items.filter(shown).length + 1;
     if (a === 'fav' && x) { x.ft = !x.ft; if (x.ft) S.items.forEach(i => { if (i !== x) i.ft = false; }); }
-    if (a === 'hide' && x) { x.on = false; SEL = null; }
+    if (a === 'hide' && x) { setOn(x, false); SEL = null; }
     if (a === 'lprev' || a === 'lnext') S.lc = (S.lc + (a === 'lnext' ? 1 : n - 1)) % n;
     if (a === 'left' || a === 'center' || a === 'right') S.tpl = a;
     save(); syncUI(); if (editId) renderEditor(); else itemsUI(); render(false); if (!SEL) deselect(); return;
@@ -2558,8 +2589,8 @@ const libReady = idbDo('readonly', st => st.getAll()).then(all => { for (const a
 // one shape for both kinds: brand assets are read-only ('b:' + item id), uploads are editable
 function assetOf(id) {
   if (!id) return null;
-  if (id.startsWith('b:')) { const i = BY[id.slice(2)]; if (!i || !i.img) return null; if (ASSET[id]) return ASSET[id];   // the owner's edits to a brand product's details (Billy, Dec 14)
-    return {id, brand: true, item: i.id, src: `${BASE}${i.img}.webp`, ar: AR[i.img] || 1, en: i.en, vn: i.vn || '', desc: i.desc || '', kind: 'product', cat: i.cat, sz: i.sizes.map(z => [z[0], z[1]]), cm: 0}; }
+  if (id.startsWith('b:')) { const i = BY[id.slice(2)]; if (!i || !i.img) return null; if (ASSET[id]) { const a = ASSET[id]; LM.follow(S, a, i); return Object.assign(a, {src: i.url, ar: AR[i.img] || 1}); }   // the owner's edits to a brand product's details (Billy, Dec 14)
+    return {id, brand: true, item: i.id, src: picUrl(i.img), ar: AR[i.img] || 1, en: i.en, vn: i.vn || '', desc: i.desc || '', kind: 'product', cat: i.cat, sz: LM.now(S, i), syn: LM.syn(S, i), cm: 0}; }
   return ASSET[id] || null;
 }
 const szText = sz => (sz || []).filter(z => money(z[1])).map(z => (z[0] ? z[0] + ' ' : '') + '$' + money(z[1])).join(' · ');
@@ -2671,9 +2702,9 @@ function doDrop(id, tg) {
     if (a.kind !== 'product') { toast('Turn on "This is a product" in its details to add it to the menu. You can still drop it onto an item to swap the picture.'); return; }
     if (a.brand) {
       const x = S.items.find(i => i.id === a.item);
-      if (x && x.on) { toast(`${x.en || nm} is already on the menu.`); return; }
-      if (x) { x.on = true; changed(); toast(`${x.en || nm} is back on the menu.`, () => { x.on = false; changed(); }); return; }
-      const i = BY[a.item], cat = S.cats.some(c => c.id === i.cat) ? i.cat : (S.cats[0] || newGroup()).id, y = {id: i.id, cat, on: true, en: a.en || i.en, sz: a.sz.map(s => [s[0], s[1]]), ft: false}; if (a.desc !== (i.desc || '')) y.desc = a.desc;
+      if (x && shown(x)) { toast(`${x.en || nm} is already on the menu.`); return; }
+      if (x) { setOn(x, true); changed(); toast(`${x.en || nm} is back on the menu.`, () => { setOn(x, false); changed(); }); return; }
+      const i = BY[a.item], cat = S.cats.some(c => c.id === i.cat) ? i.cat : (S.cats[0] || newGroup()).id, y = {id: i.id, cat, on: true, en: a.en || i.en, sz: a.sz.map(s => [s[0], s[1]]), syn: a.syn || LM.syn(S, i), ft: false}; if (a.desc !== (i.desc || '')) y.desc = a.desc;
       S.gone = S.gone.filter(g => g !== i.id); S.items.push(y); place(y.id, cat, null); changed();
       toast(`Added ${y.en} to ${catName(cat)}.`, () => { S.items = S.items.filter(z => z !== y); S.gone.push(i.id); changed(); });
       return;
@@ -3070,7 +3101,7 @@ function tvUI() {
     <p class="hint">Open the link in the TV's browser (or a stick like a Fire TV or Chromecast) and it plays the ${esc(fmt.name)} version full screen, with the motion.${n > 1 ? ` This design runs on ${n} screens: each TV gets its own link.` : ''}</p>
     ${Array.from({length: n}, (_, k) => `<div class="tvrow"><span>${n > 1 ? `${esc(fmt.unit)} ${k + 1}` : 'Player'}</span><button type="button" data-tv="copy" data-s="${n > 1 ? k + 1 : 0}">${ic('copy')}Copy link</button><button type="button" data-tv="open" data-s="${n > 1 ? k + 1 : 0}">Open</button></div>`).join('')}
     ${up ? '<p class="hint">Some of your uploaded pictures are not on the website yet, so the player shows the brand picture for those items. Copy the link again once the design says Saved.</p>' : ''}
-    <p class="hint">The link carries the design as it is now: after changes, copy a fresh link.</p></div>`;
+    <p class="hint">The link carries the design as it is now: after changes, copy a fresh link.${LM.on ? ` Prices and sold-out marks keep following ${esc(LM.register)} by themselves.` : ''}</p></div>`;
 }
 $('exm').addEventListener('click', async e => {
   const b = e.target.closest('[data-tv]'); if (!b) return;
@@ -3086,14 +3117,17 @@ async function tvBoot() {
   await Promise.all(holders().filter(h => h.src).map(h => readNat(h.src))); window.__tv = +(m[2] || 0); document.documentElement.classList.add('tvmode');
   return true;
 }
-function tvPlay() {
+function tvPlay(again) {
   const fmt = FMTS.find(f => f.id === S.fmt) || FMTS[0], k = window.__tv;
   fs.hidden = false; killLogos(fsin);
-  const r = layout(fmt, fsin, true);
+  const r = layout(fmt, fsin, !again);
   if (k && r.frames.length > 1) r.frames.forEach((f, i) => { if (i !== k - 1) f.remove(); });
   const shown = k && r.frames.length > 1 ? [r.frames[k - 1]] : r.frames;
   const fit = () => { const s = Math.min(innerWidth / (shown.length * fmt.w), innerHeight / fmt.h); shown.forEach(f => size(f, s)); };
-  fit(); fs._fit = fit; mountLogos(fsin, true); mountIllos(fsin, true, true); shown.forEach(f => street(f._fr, fmt));
+  fit(); fs._fit = fit; mountLogos(fsin, !again); mountIllos(fsin, true, true); shown.forEach(f => street(f._fr, fmt));
+  if (again) return;
+  // new prices and sold-out marks: ask every 5 minutes, redraw only when something on the menu changed
+  if (LM.on) setInterval(() => LM.load().then(ch => { if (ch) { LM.sync(S); tvPlay(true); } }).catch(() => {}), 5 * 60e3);
   setTimeout(() => location.reload(), 6 * 3600 * 1000);   // a TV runs for days: a fresh start every 6 hours keeps memory in check
 }
 // the app's top-left: the brand pack's horizontal lockup, in its dark theme's colours (or B.appTheme)
@@ -3114,12 +3148,24 @@ $('rail').addEventListener('click', e => { const b = e.target.closest('button');
 addEventListener('keydown', e => { if (e.key === '\\' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); setPanel(!app.classList.contains('pmin')); } });
 if (localStorage.getItem(KEY + ':pmin')) { app.style.transition = 'none'; setPanel(true); requestAnimationFrame(() => requestAnimationFrame(() => { app.style.transition = ''; })); }
 /* ---------- start: wait for the brand fonts so measuring is exact ---------- */
-$('sample').textContent = B.sampleNote;
 const fl = document.createElement('link'); fl.rel = 'stylesheet'; fl.href = /^https?:/.test(B.fontsCss) ? B.fontsCss : BASE + B.fontsCss;
 const fonts = new Promise(ok => { fl.onload = ok; fl.onerror = ok; document.head.appendChild(fl); }).then(() => Promise.all(B.fontLoads.map(f => document.fonts.load(f, B.fontSample))));
 const logo = fetch(BASE + B.logo.file).then(r => r.text()).then(t => { LOGO = t; }).catch(() => {});
 const tvP = tvBoot();
-Promise.all([fonts, logo, arReady, libReady, tvP]).catch(() => {}).then(([, , , , tv]) => { if (tv) { tvPlay(); return; } boot(); });
+/* live menu: ask at the start, every 5 minutes, and when the owner comes back to this tab. A screen waits for the first
+   answer, so it never opens on an old price; the editor opens at once and updates. */
+const redo = () => {
+  if (document.activeElement?.matches('input:not([type="checkbox"]), textarea, select, [contenteditable]') || (DRAG && DRAG.on) || (MV && MV.on)) { setTimeout(redo, 3000); return; }   // never redraw a field under someone's hands
+  LM.sync(S); libUI();
+  if (VIEW !== 'design') { startUI?.refresh(); return; }
+  itemsUI(); syncUI(); if (editId) renderEditor(); if (S.tab === 'designs') startUI?.refresh(); render();
+};
+let askedAt = 0;
+const ask = () => {
+  if (!LM.on || document.hidden || Date.now() - askedAt < 60e3) return; askedAt = Date.now();
+  LM.load().then(ch => { if (ch) redo(); else if (!$('shopBox').contains(document.activeElement)) $('shopBox').innerHTML = shopHtml(); }).catch(() => {});
+};
+Promise.all([fonts, logo, arReady, libReady, tvP]).catch(() => {}).then(([, , , , tv]) => { if (tv) { LM.load().catch(() => {}).then(() => { LM.sync(S); tvPlay(); }); return; } boot().then(() => { ask(); setInterval(ask, 5 * 60e3); document.addEventListener('visibilitychange', ask); }); });
 async function boot() {
   const TPLS = (B.templates || []).map(t => t.state ? {...t, state: {...t.state, type: t.kind}} : t);
   headerLogo(); hydrate(); libUI();

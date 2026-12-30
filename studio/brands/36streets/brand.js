@@ -2,6 +2,30 @@
    A new brand = a new folder like this one (brand.js + its assets), no app code changes. */
 {
 const W = '#FFFBF7', Y = '#FBAB1A', C = '#333132', N = '#3A5276', R = '#AB221C', CR = '#FAF1EC';
+const SHORT = {
+  'trung': 'Phin coffee, whipped egg yolk, condensed milk',
+  'sua-da': 'Phin coffee, condensed milk, ice',
+  'muoi': 'Phin coffee, salted cream, condensed milk',
+  'dua': 'Iced coffee, coconut cream, toasted coconut',
+  'bac-xiu': 'Milk, condensed milk, a little phin coffee, ice',
+  'sua-chua': 'Homemade yogurt, phin coffee',
+  'bo': 'Avocado, condensed milk, phin coffee',
+  'tonic': 'Espresso, tonic water, ice',
+  'olong': 'Roasted oolong tea, milk',
+  'matcha': 'Matcha, milk, ice',
+  'panini': 'Pressed Vietnamese-style sandwich',
+  'waffle': 'Pandan waffle, whipped cream, toasted coconut',
+  'snack': 'Changes every week',
+  'pho-co': 'Panini + 16oz condensed milk coffee',
+  'flight': 'Salt coffee, egg coffee, condensed milk latte',
+  'cat-street': '5 paninis, 5 condensed milk coffees (16oz)',
+  'cat-flight': '10 coffees (16oz): salt, coconut, egg, condensed milk latte, creamy',
+  'cat-lovers': '5 condensed milk coffees, 5 creamy coffees (16oz)',
+  'cat-waffle': '5 pandan bubble waffles, 5 condensed milk coffees (16oz)',
+  'cat-sweet': '5 banana breads, 5 matcha crinkle cookies, 10 coffees',
+  'cat-matcha': '5 strawberry matcha lattes, 5 yakult matchas, 10 matcha crinkle cookies',
+  'cat-boba': '5 boba milk teas, 5 matcha milk teas, all large'
+};
 (window.BRANDS = window.BRANDS || {})['36streets'] = {
   name: '36 Streets',
   // homepage pop-ups: the website's own server, its field list and its preview page. Leave this out and Studio has no Pop-ups page.
@@ -16,18 +40,17 @@ const W = '#FFFBF7', Y = '#FBAB1A', C = '#333132', N = '#3A5276', R = '#AB221C',
   // rule: the script font only on Vietnamese text; anything else falls back to the body font
   scriptTest: /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i,
   secondLanguage: false,               // Billy, Dec 11: Vietnamese lines off on menu boards (cluttered)
-  wideImages: ['panini', 'flight', 'pho-co-combo', 'cat-platter', 'cat-office'],
+  wideImages: ['panini', 'flight', 'pho-co-combo'],
   drinkCats: ['coffee', 'tea'], drinkRef: 560,          // drink canvases: 529 wide, cup base 60px above the bottom
-  drinkHeights: {bo: 619, oolong: 571, matcha: 577, tonic: 574},
+  drinkHeights: {matcha: 577},
   /* Real-world size of each picture (cm per picture pixel), so products keep true proportions to each other in promos.
      Drink canvases are normalised: glass 410px wide = the faceted 250 ml tumbler, 86 mm across x 90 mm tall (Duralex
      Picardie spec). Panini and waffle are measured against that glass in the Egg-bubble-panini promo, and the panini is
      cross-checked in the Pho co combo photo (glass 143px, two halves 342px = 20.6 cm). Flight + combo trays: glass width. */
   realScale: {drink: 8.6 / 410, panini: .0292, 'banh-waffle': .0391, flight: .0597, 'pho-co-combo': .060, snack: .043,
-    'cat-phin': .060, 'cat-egg': .065, 'cat-platter': .072, 'cat-office': .070},
+    'avocado-coffee': .023, 'espresso-tonic': .0238, 'milk-tea': .030},
   uploadWidth: 9,   // cm: an owner's own picture is treated as glass-sized until they nudge it
   title: 'Menu', titleScript: 'Thực đơn', badge: 'Fan favourite', badgeImg: 'heart-0.webp',
-  sampleNote: 'Items and prices come from the Lynnwood menu board on the website; Kirkland-only items and catering use placeholder prices.',
   textures: {plaster: 'wall-plaster-768.webp', giay: 'wall-paper-768.webp', leafA: 'shadow-a.webp', leafB: 'shadow-c.webp', wood: ['wood-0.webp', 'wood-1.webp', 'wood-2.webp'], paper: 'paper-rip.webp', paperFill: '#EBE8E0'},   // paper: torn strip, paper above the rip, seamless 1464px repeat   // wood: white pen ink on alpha, 3 boil frames
   // background illustrations: the website's line-drawn Lotties (3840x2160, stroke-only, recoloured by the theme in CSS).
   // Each file draws itself in from frame 0 to `rest`; `loop` = it has its own ambient motion from rest to the end (the spinning hats)
@@ -69,37 +92,40 @@ const W = '#FFFBF7', Y = '#FBAB1A', C = '#333132', N = '#3A5276', R = '#AB221C',
     {id: 'menu-feat', kind: 'menu', name: 'Featured drink board', about: 'One favourite up front, the rest beside it', state: {fmt: 'tv', den: 'feat', th: 4}},
     {id: 'menu-cards', kind: 'menu', name: 'Menu cards', about: 'Each item on its own card, for a tall TV', state: {fmt: 'vtv', den: 'cards', th: 7}},
     {id: 'menu-print', kind: 'menu', name: 'Printed menu', about: 'A text list for a letter page', state: {fmt: 'print', den: 'list', th: 7, wall: 'giay', shade: 'none'}},
-    {id: 'promo-flight', kind: 'promo', name: 'Coffee Flight', about: 'Three drinks in a row, headline and price', state: {fmt: 'tv', th: 7, illo: 'xichlo', promo: {tpl: 'headline', logo: 'stack', head: 'Coffee Flight', price: 13, imgs: {headline: [{id: 'muoi', sc: 1}, {id: 'trung', sc: 1}, {id: 'bac-xiu', sc: 1}]}}}},
+    {id: 'promo-flight', kind: 'promo', name: 'Coffee Flight', about: 'Three drinks in a row, headline and price', state: {fmt: 'tv', th: 7, illo: 'xichlo', promo: {tpl: 'headline', logo: 'stack', head: 'Coffee Flight', price: 13, from: {id: 'flight', size: 'Flight'}, imgs: {headline: [{id: 'muoi', sc: 1}, {id: 'trung', sc: 1}, {id: 'bac-xiu', sc: 1}]}}}},
     {id: 'promo-spread', kind: 'promo', name: 'Egg coffee, waffle and panini', about: 'A few products grouped under the logo', state: {fmt: 'story', th: 0, illo: 'denlong', promo: {tpl: 'spread', logo: 'stack'}}},
     {id: 'promo-single', kind: 'promo', name: 'Coconut Coffee', about: 'One drink on torn paper', state: {fmt: 'ig', th: 0, tone: 'bottom', promo: {tpl: 'single', logo: 'stack', imgs: {single: [{id: 'dua', sc: 1}]}}}},
     {id: 'logo-drip', kind: 'bumper', name: 'Drip logo, animated', about: 'The logo drips once, for TVs and video', state: {fmt: 'tv', th: 0, bump: {style: 'sting'}}},
     {id: 'logo-still', kind: 'bumper', name: 'Logo, still', about: 'For a post or a profile picture', state: {fmt: 'ig', th: 7, bump: {style: 'sting', anim: false}}},
     {id: 'logo-back', kind: 'bumper', name: 'Back in a moment', about: 'A message to hold on a TV', state: {fmt: 'tv', th: 4, bump: {style: 'screen', head: 'Back in a moment'}}}
   ],
-  defaults: {on: i => i.cat !== 'catering', featured: ['trung', 'flight', 'muoi', 'panini']},
+  defaults: {on: i => i.cat !== 'catering', featured: ['bac-xiu']},
   cats: {coffee: ['Coffee', 'Cà phê'], tea: ['Tea', 'Trà'], food: ['Food', 'Đồ ăn'], combo: ['Combos', ''], catering: ['Catering', 'Đặt tiệc']},
-  // [id, category, name, second-language name, sizes, picture, description]
-  items: [
-  ['trung', 'coffee', 'Egg Coffee', 'Cà Phê Trứng', [['12oz', 6], ['16oz', 6.75]], 'ca-phe-trung', 'Phin coffee, whipped egg yolk, condensed milk'],
-  ['sua-da', 'coffee', 'Condensed Milk Coffee', 'Cà Phê Sữa Đá', [['12oz', 5.25], ['16oz', 6]], 'ca-phe-sua-da', 'Phin coffee, condensed milk, ice'],
-  ['muoi', 'coffee', 'Salt Coffee', 'Cà Phê Muối', [['12oz', 6], ['16oz', 6.75]], 'ca-phe-muoi', 'Phin coffee, salted cream, condensed milk'],
-  ['dua', 'coffee', 'Coconut Coffee', 'Cà Phê Dừa', [['16oz', 6.75]], 'ca-phe-dua', 'Iced coffee, coconut cream, toasted coconut'],
-  ['bac-xiu', 'coffee', 'Condensed Milk Latte', 'Bạc Xỉu', [['12oz', 5.5], ['16oz', 6.25]], 'bac-xiu', 'Milk, condensed milk, a little phin coffee, ice'],
-  ['sua-chua', 'coffee', 'Homemade Yogurt Coffee', 'Cà Phê Sữa Chua', [['16oz', 7]], 'ca-phe-sua-chua', 'Homemade yogurt, phin coffee'],
-  ['bo', 'coffee', 'Avocado Coffee', 'Cà Phê Bơ', [['16oz', 7.25]], 'bo', 'Avocado, condensed milk, phin coffee'],
-  ['tonic', 'coffee', 'Espresso Tonic', 'Cà Phê Tonic', [['16oz', 6.5]], 'tonic', 'Espresso, tonic water, ice'],
-  ['olong', 'tea', 'Oolong Milk Tea', 'Trà Sữa Ô Long', [['16oz', 5.75]], 'oolong', 'Roasted oolong tea, milk'],
-  ['matcha', 'tea', 'Matcha Latte', 'Trà Xanh Sữa', [['16oz', 6]], 'matcha', 'Matcha, milk, ice'],
-  ['panini', 'food', 'Panini', 'Bánh Mì Truyền Thống', [['Each', 8.5]], 'panini', 'Pressed Vietnamese-style sandwich'],
-  ['waffle', 'food', 'Pandan Bubble Waffle', 'Bánh Trứng Gà Non Lá Dứa', [['Each', 6.95]], 'banh-waffle', 'Pandan waffle, whipped cream, toasted coconut'],
-  ['snack', 'food', 'Snack of the Week', 'Ăn Vặt Theo Tuần', [['Each', 2.5]], 'snack', 'Changes every week'],
-  ['pho-co', 'combo', 'Phố Cổ Combo', 'Bánh Mì và Cà Phê Sữa Đá', [['Combo', 13.25]], 'pho-co-combo', 'Panini + 16oz condensed milk coffee'],
-  ['flight', 'combo', '3 Coffee Flight', 'Cà Phê Muối, Trứng và Bạc Xỉu', [['Flight', 12]], 'flight', 'Salt coffee, egg coffee, condensed milk latte'],
-  ['cat-phin', 'catering', 'Phin Coffee Box', 'Serves 10', [['Box', 55]], 'cat-phin', 'Condensed milk coffee for 10, cups, ice'],
-  ['cat-egg', 'catering', 'Egg Coffee Party Pack', 'Serves 12', [['Pack', 85]], 'cat-egg', 'Egg coffee for 12'],
-  ['cat-platter', 'catering', 'Panini Platter', 'Serves 10', [['Platter', 80]], 'cat-platter', '10 pressed sandwiches, halved'],
-  ['cat-office', 'catering', 'Office Morning', 'Serves 10', [['Package', 125]], 'cat-office', 'Phin Coffee Box + Panini Platter']
-  ],
+  // The items are the website's own list (menu/menu.js, loaded before this file): names, pictures, sizes and shops change there.
+  // Boards use plain ingredient lists instead of the website's longer descriptions; an item without one here shows the website's.
+  items: window.M36Menu.items.map(i => ({...i, desc: SHORT[i.id] || i.desc || ''})),
+  pictures: '../menu/',
+  menu: {
+    live: '/api/menu', register: 'Clover', shops: [['lyn', 'Lynnwood'], ['kir', 'Kirkland']],
+    // names and prices Studio carried before it followed the menu (Dec 2026), so designs saved back then update too. Don't change these.
+    shipped: {
+      'trung': ['Egg Coffee', [['12oz', 6], ['16oz', 6.75]]],
+      'sua-da': ['Condensed Milk Coffee', [['12oz', 5.25], ['16oz', 6]]],
+      'muoi': ['Salt Coffee', [['12oz', 6], ['16oz', 6.75]]],
+      'dua': ['Coconut Coffee', [['16oz', 6.75]]],
+      'bac-xiu': ['Condensed Milk Latte', [['12oz', 5.5], ['16oz', 6.25]]],
+      'sua-chua': ['Homemade Yogurt Coffee', [['16oz', 7]]],
+      'bo': ['Avocado Coffee', [['16oz', 7.25]]],
+      'tonic': ['Espresso Tonic', [['16oz', 6.5]]],
+      'olong': ['Oolong Milk Tea', [['16oz', 5.75]]],
+      'matcha': ['Matcha Latte', [['16oz', 6]]],
+      'panini': ['Panini', [['Each', 8.5]]],
+      'waffle': ['Pandan Bubble Waffle', [['Each', 6.95]]],
+      'snack': ['Snack of the Week', [['Each', 2.5]]],
+      'pho-co': ['Phố Cổ Combo', [['Combo', 13.25]]],
+      'flight': ['3 Coffee Flight', [['Flight', 12]]]
+    }
+  },
 
   // the 10 pairings from the Color combinations board: ground, text, heading, logo circle, cup, wordmark
   themes: [
