@@ -26,20 +26,28 @@ Until that is done, the form tells visitors to call instead.
 
 ## Homepage pop-ups
 
-Made and scheduled in Studio (`/studio/`, **Pop-ups**). `worker/popups.js` keeps them, with their pictures, in a Durable Object that Cloudflare creates on deploy, so there is nothing to set up for storage. The homepage asks `/api/popups` for the one that is up today and loads `popup/popup.js` only when there is one.
+Made and scheduled in Studio (`/studio/`, **Website pop-up**). `worker/popups.js` keeps them, with their pictures, in a Durable Object that Cloudflare creates on deploy, so there is nothing to set up for storage. The homepage asks `/api/popups` for the one that is up today and loads `popup/popup.js` only when there is one.
 
 - `popup/fields.js`: the fields and limits of each kind. Studio's form and the Worker's checks both read it.
 - `popup/popup.js`, `popup/popup.css`: how a pop-up looks. Studio's preview uses the same files.
 - Days are Seattle days. If two overlap, the one that starts later shows.
 
-Sign-in is Cloudflare Access, which emails a one-time code. Until it is set up, nobody can save a pop-up. In the Cloudflare dashboard:
+Sign-in is Cloudflare Access, which emails a one-time code. Until it is set up, nobody can save a pop-up, and Studio's other designs stay in the browser they were made in. In the Cloudflare dashboard:
 
 1. Open **Zero Trust** and choose a team name if there isn't one.
 2. Under **Access controls > Applications**, add a **self-hosted** application for `36streetsofficial.com` with the path `api/studio`. Leave the rest of the site out of it.
-3. Give it an **Allow** policy that lists the email addresses of the people who may change pop-ups, with **One-time PIN** as the login method.
+3. Give it an **Allow** policy that lists the email addresses of the people who may use Studio, with **One-time PIN** as the login method.
 4. On the `36streets` Worker, under **Settings > Variables and secrets**, add `ACCESS_TEAM` (such as `yourteam.cloudflareaccess.com`) and `ACCESS_AUD` (the application's **Application Audience (AUD) Tag**).
 
-To add or remove a person later, edit the policy. Pull request previews have no sign-in and their own empty storage, so anyone with a preview's address can try pop-ups there without touching the real ones.
+To add or remove a person later, edit the policy. Pull request previews have no sign-in and their own empty storage, so anyone with a preview's address can try things there without touching the real ones.
+
+## Studio's saved designs
+
+Menus, promos, logo screens and the pictures uploaded for them are kept on the website too, by `worker/designs.js` in a Durable Object of its own, behind the same sign-in. There is nothing extra to set up.
+
+- `studio/cloud.js` keeps a working copy in the browser and sends each change on. With no sign-in or no connection, work stays in the browser and goes up later. That includes designs made before this existed.
+- When two people change the same design, both versions are kept: the first one saved keeps the name, the other becomes a second version.
+- Uploaded pictures are public to anyone who has their address, so TVs can show them. The address can't be guessed.
 
 ## Menu prices from Clover
 

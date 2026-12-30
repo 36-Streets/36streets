@@ -16,14 +16,14 @@
     { "name": "CONTACT_LIMIT", "namespace_id": "3601", "simple": { "limit": 5, "period": 60 } }
   ],
   "images": { "binding": "IMAGES" }, // shrinks the Instagram pictures
-  // the pop-ups and their pictures; Cloudflare creates the storage on deploy, and a separate empty one for each preview
-  "durable_objects": { "bindings": [{ "name": "POPUPS", "class_name": "PopupStore" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PopupStore"] }],
+  // the pop-ups, Studio's designs and their pictures; Cloudflare creates the storage on deploy, and a separate empty one for each preview
+  "durable_objects": { "bindings": [{ "name": "POPUPS", "class_name": "PopupStore" }, { "name": "DESIGNS", "class_name": "DesignStore" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PopupStore"] }, { "tag": "v2", "new_sqlite_classes": ["DesignStore"] }],
   "triggers": { "crons": ["0 17 * * 1"] }, // Mondays 17:00 UTC: is the Instagram key still good?
   // Pull request previews (`wrangler preview`) need their own copy of the bindings.
   "previews": {
-    "vars": { "STUDIO_OPEN": "preview" }, // no sign-in on previews, which can't reach the real pop-ups; never set this at the top level
-    "durable_objects": { "bindings": [{ "name": "POPUPS", "class_name": "PopupStore" }] },
+    "vars": { "STUDIO_OPEN": "preview" }, // no sign-in on previews, which can't reach the real pop-ups and designs; never set this at the top level
+    "durable_objects": { "bindings": [{ "name": "POPUPS", "class_name": "PopupStore" }, { "name": "DESIGNS", "class_name": "DesignStore" }] },
     "images": { "binding": "IMAGES" },
     "send_email": [
       { "name": "EMAIL", "allowed_sender_addresses": ["website@36streetsofficial.com"] }

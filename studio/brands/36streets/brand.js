@@ -5,6 +5,7 @@ const W = '#FFFBF7', Y = '#FBAB1A', C = '#333132', N = '#3A5276', R = '#AB221C',
 (window.BRANDS = window.BRANDS || {})['36streets'] = {
   name: '36 Streets',
   // homepage pop-ups: the website's own server, its field list and its preview page. Leave this out and Studio has no Pop-ups page.
+  designs: {api: '/api/studio/designs'},   // where designs are kept for everyone who signs in (worker/designs.js)
   popups: {api: '/api/studio', fields: '../popup/fields.js', preview: '../popup/preview.html', zone: 'Seattle time',
     photos: [['/popup/photos/kir-storefront.webp', 'The Kirkland shop at night: lit 36 Streets sign, neon open sign and rattan lamps in the window'], ['/popup/photos/lyn-lounge.webp', 'Lynnwood lounge chairs beside the 36 Streets banner and the Ding Tea mural'], ['/popup/photos/kir-counter.webp', 'The Kirkland counter: white plaster bar, espresso machine and trailing plants under the 36 Streets sign'], ['/popup/photos/lyn-window.webp', 'Lynnwood sofa and blue resin table by the front windows, with olive trees and hanging bulbs'], ['/popup/photos/kir-phin.webp', 'A 36 Streets phin filter on a glass in front of two bags of our coffee'], ['/popup/photos/lyn-tables.webp', 'A row of wooden chairs and tables along the bench in Lynnwood']]},
   fontsCss: 'fonts/fonts.css',   // self-hosted (Dec 14): the Google Fonts link broke once and fonts silently fell back
@@ -61,6 +62,20 @@ const W = '#FFFBF7', Y = '#FBAB1A', C = '#333132', N = '#3A5276', R = '#AB221C',
       for (const a of d.assets || []) if (a.layers) paint(a.layers, rgb(th.cu));
       for (const l of d.layers) { if (l.nm === 'Circle') paint(l.shapes, rgb(th.ci)); if (/^36 STREETS/.test(l.nm)) paint(l.shapes, rgb(th.wd)); }
     }},
+  /* starting points on Studio's start screen: `state` is what differs from a new design. The first of each kind is also that kind's
+     picture on the start screen. Pop-ups: `type` and `data` as in popup/fields.js. */
+  templates: [
+    {id: 'menu-grid', kind: 'menu', name: 'Menu board', about: 'Every item in an even grid', state: {fmt: 'tv', den: 'grid'}},
+    {id: 'menu-feat', kind: 'menu', name: 'Featured drink board', about: 'One favourite up front, the rest beside it', state: {fmt: 'tv', den: 'feat', th: 4}},
+    {id: 'menu-cards', kind: 'menu', name: 'Menu cards', about: 'Each item on its own card, for a tall TV', state: {fmt: 'vtv', den: 'cards', th: 7}},
+    {id: 'menu-print', kind: 'menu', name: 'Printed menu', about: 'A text list for a letter page', state: {fmt: 'print', den: 'list', th: 7, wall: 'giay', shade: 'none'}},
+    {id: 'promo-flight', kind: 'promo', name: 'Coffee Flight', about: 'Three drinks in a row, headline and price', state: {fmt: 'tv', th: 7, illo: 'xichlo', promo: {tpl: 'headline', logo: 'stack', head: 'Coffee Flight', price: 13, imgs: {headline: [{id: 'muoi', sc: 1}, {id: 'trung', sc: 1}, {id: 'bac-xiu', sc: 1}]}}}},
+    {id: 'promo-spread', kind: 'promo', name: 'Egg coffee, waffle and panini', about: 'A few products grouped under the logo', state: {fmt: 'story', th: 0, illo: 'denlong', promo: {tpl: 'spread', logo: 'stack'}}},
+    {id: 'promo-single', kind: 'promo', name: 'Coconut Coffee', about: 'One drink on torn paper', state: {fmt: 'ig', th: 0, tone: 'bottom', promo: {tpl: 'single', logo: 'stack', imgs: {single: [{id: 'dua', sc: 1}]}}}},
+    {id: 'logo-drip', kind: 'bumper', name: 'Drip logo, animated', about: 'The logo drips once, for TVs and video', state: {fmt: 'tv', th: 0, bump: {style: 'sting'}}},
+    {id: 'logo-still', kind: 'bumper', name: 'Logo, still', about: 'For a post or a profile picture', state: {fmt: 'ig', th: 7, bump: {style: 'sting', anim: false}}},
+    {id: 'logo-back', kind: 'bumper', name: 'Back in a moment', about: 'A message to hold on a TV', state: {fmt: 'tv', th: 4, bump: {style: 'screen', head: 'Back in a moment'}}}
+  ],
   defaults: {on: i => i.cat !== 'catering', featured: ['trung', 'flight', 'muoi', 'panini']},
   cats: {coffee: ['Coffee', 'Cà phê'], tea: ['Tea', 'Trà'], food: ['Food', 'Đồ ăn'], combo: ['Combos', ''], catering: ['Catering', 'Đặt tiệc']},
   // [id, category, name, second-language name, sizes, picture, description]

@@ -54,7 +54,7 @@ export function clean(type, d) {
   return out;
 }
 
-class Refused extends Error { constructor(status, code) { super(code); this.status = status; } }
+export class Refused extends Error { constructor(status, code) { super(code); this.status = status; } }
 
 export class PopupStore extends DurableObject {
   constructor(ctx, env) {
@@ -97,7 +97,7 @@ export class PopupStore extends DurableObject {
 }
 
 const store = env => env.POPUPS.get(env.POPUPS.idFromName('main'));
-const reply = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+export const reply = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
 /* ---------- who is asking ---------- */
 const bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -114,7 +114,7 @@ async function accessKey(team, kid) {
   }
   return find() || null;
 }
-async function signedIn(request, env) {
+export async function signedIn(request, env) {
   const team = (env.ACCESS_TEAM || '').trim().replace(/^https:\/\//, '').replace(/\/+$/, ''), aud = (env.ACCESS_AUD || '').trim();
   if (!team || !aud) {
     // pull request previews have their own empty storage and no Access; wrangler.jsonc opens them for trying things out
@@ -137,10 +137,10 @@ async function signedIn(request, env) {
 }
 
 /* ---------- the routes ---------- */
-const sniff = b => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF ? 'image/jpeg'
+export const sniff = b => b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF ? 'image/jpeg'
   : String.fromCharCode(...b.slice(0, 4)) === 'RIFF' && String.fromCharCode(...b.slice(8, 12)) === 'WEBP' ? 'image/webp' : '';
 
-async function body(request, max) {
+export async function body(request, max) {
   if (Number(request.headers.get('content-length')) > max) throw new Refused(413, 'too_big');
   const b = new Uint8Array(await request.arrayBuffer());
   if (b.length > max) throw new Refused(413, 'too_big');
