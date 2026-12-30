@@ -40,7 +40,7 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
     const el = document.createElement('div'); el.className = 'dv'; at.replaceChildren(el);   // a fresh element, so listeners never pile up
     const V = { el, o, tab: 'saved', kind: o.kind || o.filter || '', q: '', ren: null };
     el.innerHTML = `<div class="dv-bar">
-        ${o.head ? `<h2>${esc(o.head)}</h2>` : ''}
+        ${o.head ? `<h2 tabindex="-1">${esc(o.head)}</h2>` : ''}
         ${o.tabs ? `<div class="seg dv-tab" role="group" aria-label="Show"><button type="button" data-v="saved">Saved</button><button type="button" data-v="tpl">Templates</button></div>` : ''}
         <label class="psrch"><span class="ic">${ICONS.search}</span><input type="search" class="psi" placeholder="Search" aria-label="Search designs" autocomplete="off" spellcheck="false"></label>
         <div class="seg dv-look" role="group" aria-label="View"><button type="button" data-v="grid" aria-label="Pictures" data-tip="Pictures">${ic('lcards')}</button><button type="button" data-v="list" aria-label="List" data-tip="List">${ic('rows')}</button></div></div>
@@ -76,7 +76,8 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
       <div class="dtx">${V.ren === x.id ? `<input class="fi dren" maxlength="60" value="${esc(x.name)}" aria-label="Name">` : `<b class="dn">${esc(x.name)}</b>`}
         <small>${[V.kind ? '' : esc(KINDS[x.kind].n), x.note ? `<span class="${x.status ? `dst ${esc(x.status)}` : ''}">${esc(x.note)}</span>` : x.kind === 'popup' ? '' : '<span class="dfm"></span>', x.t ? ago(x.t) : ''].filter(Boolean).join(' · ')}</small></div>
       ${x.src === 'tpl' ? '' : `<button type="button" class="ib dmore" aria-label="More for ${esc(x.name)}" aria-haspopup="menu">${ic('dots')}</button>`}</div>`).join('');
-    l.forEach((x, i) => queue(V.list.children[i].querySelector('.dth'), x, w, h));
+    const room = Math.min(w, V.list.querySelector('.dopen')?.clientWidth || w);   // a phone's cards are narrower
+    l.forEach((x, i) => queue(V.list.children[i].querySelector('.dth'), x, room, h));
     const inp = V.list.querySelector('.dren'); if (inp) { inp.focus(); inp.select(); }
     sift(V);
   }
@@ -117,24 +118,27 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   });
 
   /* ---------- the start screen ---------- */
-  let page = null;
-  function home(kind = null) {
-    page = kind; host.querySelectorAll('.dth').forEach(killLogos); jobs = []; views.length = 0; if (panel.firstChild) panel.innerHTML = '';
-    const K = KINDS[kind], tpl = ready(kind);
+  /* It opens on one question, what to make. Saved work is on the other side of the toggle (Billy, Dec 30). A place is '' (the
+     question), a kind (how to start one), 'saved', or 'saved=<kind>'. */
+  let page = '', last = '';   // last: the side of the toggle someone came from
+  function home(place = '') {
+    page = place || ''; host.querySelectorAll('.dth').forEach(killLogos); jobs = []; views.length = 0; if (panel.firstChild) panel.innerHTML = '';
+    const load = page.startsWith('saved'), kind = load ? '' : page, K = KINDS[kind], tpl = ready(kind); if (!kind) last = load ? 'saved' : '';
+    host.classList.toggle('st-ask', !page);
+    const mode = `<div class="seg st-mode" role="group" aria-label="Start with">${[['', 'Create new'], ['saved', 'Open saved']].map(([v, n]) => `<button type="button" data-go="${v}" aria-pressed="${load === !!v}">${n}</button>`).join('')}</div>`;
     host.innerHTML = kind ? `<div class="st-in"><div class="st-top"><button type="button" class="st-back" data-go="">${ic('left')}Start</button><h2 tabindex="-1">${esc(K.make)}</h2></div>
         <div class="st-new" style="--n:${Math.min(5, Math.max(4, tpl.length + 1))}"><button type="button" class="st-card st-blank" data-new><span class="st-art">${ic('plus')}</span><b>Start from scratch</b><small>${esc(K.scratch)}</small></button>
-          ${tpl.map((x, i) => `<button type="button" class="st-card" data-tpl="${esc(x.id)}" style="--i:${i + 1}"><span class="st-art"><span class="dth"></span></span><b>${esc(x.name)}</b><small>${esc(x.note || '')}</small></button>`).join('')}</div>
-        <section class="st-lib"></section></div>`
-      : `<div class="st-in"><div class="st-top"><h2 tabindex="-1">What are you making?</h2></div>
-        <div class="st-kinds">${kinds.map((k, i) => `<button type="button" class="st-card" data-go="${k}" style="--i:${i}"><span class="st-art"><span class="dth"></span></span><b>${esc(KINDS[k].n)}</b><small>${esc(KINDS[k].about)}</small></button>`).join('')}</div>
-        <section class="st-lib"></section></div>`;
+          ${tpl.map((x, i) => `<button type="button" class="st-card" data-tpl="${esc(x.id)}" style="--i:${i + 1}"><span class="st-art"><span class="dth"></span></span><b>${esc(x.name)}</b><small>${esc(x.note || '')}</small></button>`).join('')}</div></div>`
+      : load ? `<div class="st-in">${mode}<section class="st-lib"></section></div>`
+      : `<div class="st-in">${mode}<div class="st-q"><h2 tabindex="-1">What are you making?</h2>
+        <div class="st-kinds">${kinds.map((k, i) => `<button type="button" class="st-card" data-go="${k}" style="--i:${i}"><span class="st-art"><span class="dth"></span></span><b>${esc(KINDS[k].n)}</b><small>${esc(KINDS[k].about)}</small></button>`).join('')}</div></div></div>`;
+    if (load) { browser(host.querySelector('.st-lib'), { filter: page.slice(6), wide: true, tabs: true, head: 'Designs' }); return; }
     const w = host.querySelector('.st-art')?.clientWidth || 260;
     if (kind) host.querySelectorAll('[data-tpl]').forEach((b, i) => queue(b.querySelector('.dth'), tpl[i], w - 28, w * .625 - 24));
-    else host.querySelectorAll('[data-go]').forEach(b => { const x = ready(b.dataset.go)[0]; if (x) queue(b.querySelector('.dth'), x, w, w * .5625, { fmt: 'tv', live: b.dataset.go === 'bumper' }); });
-    browser(host.querySelector('.st-lib'), { kind, wide: true, tabs: !kind, head: kind ? `Saved ${low(K.many)}` : 'Designs' });
+    else host.querySelectorAll('.st-kinds [data-go]').forEach(b => { const x = ready(b.dataset.go)[0]; if (x) queue(b.querySelector('.dth'), x, w, w * .5625, { fmt: 'tv', live: b.dataset.go === 'bumper' }); });
   }
   host.addEventListener('click', e => {
-    const b = e.target.closest('.st-card, .st-back'); if (!b) return;
+    const b = e.target.closest('.st-card, .st-back, .st-mode button'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
     if ('go' in b.dataset) act.go(b.dataset.go || null);
     else act.create('new' in b.dataset ? { kind: page } : templates().find(t => t.id === b.dataset.tpl), b.querySelector('.dth')?.firstElementChild);
   });
@@ -144,5 +148,5 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   }
   const refresh = () => views.forEach(fill);
   let rw = 0; addEventListener('resize', () => { clearTimeout(rw); const w0 = innerWidth; rw = setTimeout(() => { if (!host.hidden && w0 !== home.w) { home.w = w0; home(page); } }, 250); });
-  return { home, inPanel, refresh, notes: () => views.forEach(V => V.el.isConnected && sift(V)), thumb: id => host.querySelector(`.dcard[data-id="${CSS.escape(id)}"] .dth`), paintNow: id => { const at = jobs.findIndex(j => j[1].id === id && j[0].closest('.dcard')); if (at >= 0) { const [j] = jobs.splice(at, 1); paint(...j); } } };
+  return { home, last: () => last, inPanel, refresh, notes: () => views.forEach(V => V.el.isConnected && sift(V)), thumb: id => host.querySelector(`.dcard[data-id="${CSS.escape(id)}"] .dth`), paintNow: id => { const at = jobs.findIndex(j => j[1].id === id && j[0].closest('.dcard')); if (at >= 0) { const [j] = jobs.splice(at, 1); paint(...j); } } };
 }
