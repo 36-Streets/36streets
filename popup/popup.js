@@ -1,5 +1,5 @@
 /* 36 Streets homepage pop-ups: one renderer for the site and for Studio's preview.
-   SitePopup.open(data, {base, onSubmit, onClose, animate}) shows one now, replacing any open one (animate:false skips the entrance). SitePopup.auto(list, opts) applies the homepage rules.
+   SitePopup.open(data, {base, onSubmit, onClose, animate, layout}) shows one now, replacing any open one (animate:false skips the entrance). SitePopup.auto(list, opts) applies the homepage rules.
    data: {id, type:'promo'|'newsletter'|'announcement', heading, viet, text, fine, button:{label, link},
      promo: pictures:[{src, alt}] (1 to 3), price, color:'red'|'navy'|'yellow'
      newsletter: thanks
@@ -13,63 +13,255 @@
   const safeLink = l => /^#[\w-]+$/.test(l || '') || /^https:\/\//i.test(l || '') ? l : '#menu';
   const X = '<button class="p-x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.4 18.6 19M19 5 5.2 18.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>';
 
-  /* Floating illustrations. Each piece hangs on one edge of the card: e = edge (t r b l), at = % along it, out = how much of it shows past the edge
-     (over 1 = floating free), w = width in px, r = tilt, f = drawn frames (name-0, -1, -2.webp), ar = width / height.
-     m = the same for phones, where the card nearly fills the width; m: 0 leaves the piece out there. flip: 1 mirrors it. */
-  const THEMES = {
-    coffee: {name: 'Coffee table', pieces: [
-      {a: 'popup/art/coffee/thermos', f: 3, ar: 384 / 876, e: 't', at: 86, out: 0.6, w: 106, r: 7, m: {at: 87, out: 0.55, w: 50}},
-      {a: 'popup/art/coffee/phin-stool', f: 3, ar: 552 / 916, e: 't', at: 70, out: 0.66, w: 192, r: -3, m: {at: 69, out: 0.62, w: 96}},
-      {a: 'popup/art/coffee/iced-coffee', f: 3, ar: 599 / 641, e: 't', at: 32, out: 0.6, w: 168, r: -9, m: {at: 36, out: 0.58, w: 88}},
-      {a: 'story/s2/branch-l', f: 2, ar: 835 / 870, e: 'l', at: 14, out: 0.5, w: 310, r: -10, m: {e: 't', at: 9, out: 0.55, w: 140, r: -4}},
-      {a: 'popup/art/coffee/milk-can', f: 3, ar: 446 / 656, e: 'r', at: 34, out: 0.66, w: 156, r: 12, m: 0},
-      {a: 'popup/art/coffee/bean-sack', f: 3, ar: 836 / 503, e: 'r', at: 90, out: 0.56, w: 350, r: 4, m: {e: 'b', at: 76, out: 0.42, w: 200}},
-      {a: 'popup/art/coffee/bean-a', f: 3, ar: 244 / 276, e: 't', at: 51, out: 2.7, w: 40, r: 20, m: {at: 53, out: 2.1, w: 22}},
-      {a: 'popup/art/coffee/bean-b', f: 3, ar: 276 / 276, e: 'l', at: 70, out: 2.1, w: 44, r: -30, m: 0},
-      {a: 'popup/art/coffee/bean-c', f: 3, ar: 276 / 229, e: 'b', at: 24, out: 1.9, w: 48, r: 12, m: {at: 22, out: 1.6, w: 30}}]},
-    landmarks: {name: 'Hanoi landmarks', pieces: [
-      {a: 'popup/art/landmarks/turtle-tower', f: 3, ar: 769 / 816, e: 't', at: 27, out: 0.6, w: 236, r: -3, m: {at: 25, out: 0.55, w: 118}},
-      {a: 'popup/art/landmarks/khue-van-cac', f: 3, ar: 667 / 816, e: 't', at: 71, out: 0.68, w: 226, r: 2, m: {at: 74, out: 0.62, w: 114}},
-      {a: 'popup/art/landmarks/lotus', f: 3, ar: 582 / 876, e: 'l', at: 38, out: 0.6, w: 210, r: -12, m: 0},
-      {a: 'popup/art/landmarks/tube-house', f: 3, ar: 375 / 816, e: 'r', at: 40, out: 0.62, w: 142, r: 5, m: 0},
-      {a: 'popup/art/landmarks/cyclo', f: 3, ar: 776 / 623, e: 'r', at: 94, out: 0.55, w: 300, r: 2, m: {e: 'b', at: 80, out: 0.52, w: 150}},
-      {a: 'popup/art/landmarks/the-huc-bridge', f: 3, ar: 1016 / 315, e: 'b', at: 24, out: 0.62, w: 400, r: -3, m: {at: 26, out: 0.6, w: 210}},
-      {a: 'popup/art/landmarks/non-la', f: 3, ar: 656 / 510, e: 't', at: 49, out: 1.75, w: 104, r: -8, m: {at: 50, out: 1.5, w: 52}}]},
-    farm: {name: 'Coffee farm', pieces: [
-      {a: 'story/s2/branch-l', f: 2, ar: 835 / 870, e: 'l', at: 22, out: 0.52, w: 380, r: -8, m: {e: 't', at: 12, out: 0.55, w: 170}},
-      {a: 'story/s2/branch-r', f: 2, ar: 541 / 484, e: 'r', at: 24, out: 0.5, w: 330, r: 6, m: {e: 't', at: 84, out: 0.55, w: 150}},
-      {a: 'story/s3/leaf-a', f: 2, ar: 603 / 483, flip: 1, e: 'b', at: 13, out: 0.46, w: 300, r: 12, m: {at: 14, out: 0.5, w: 165}},
-      {a: 'story/s3/leaf-a', f: 2, ar: 603 / 483, e: 'b', at: 86, out: 0.5, w: 330, r: -10, m: {at: 84, out: 0.5, w: 170}},
-      {a: 'popup/art/coffee/bean-sack', f: 3, ar: 836 / 503, e: 't', at: 32, out: 0.62, w: 300, r: -3, m: {at: 48, out: 0.6, w: 140}},
-      {a: 'popup/art/coffee/bean-a', f: 3, ar: 244 / 276, e: 't', at: 62, out: 2.3, w: 42, r: 16, m: 0},
-      {a: 'popup/art/coffee/bean-b', f: 3, ar: 276 / 276, e: 'r', at: 84, out: 2.4, w: 42, r: -20, m: 0}]},
-    tet: {name: 'Tết, with the year’s animal', pieces: [
-      {a: 'popup/art/zodiac/ANIMAL', f: 3, ar: 655 / 816, e: 't', at: 68, out: 0.72, w: 226, r: 0, m: {at: 66, out: 0.7, w: 116}},
-      {a: 'popup/art/tet/peach-vase', f: 3, ar: 523 / 876, e: 't', at: 25, out: 0.62, w: 186, r: -5, m: {at: 22, out: 0.6, w: 92}},
-      {a: 'popup/art/tet/kumquat-tree', f: 3, ar: 492 / 776, e: 'r', at: 36, out: 0.62, w: 196, r: 6, m: 0},
-      {a: 'popup/art/tet/lion-dance', f: 3, ar: 836 / 671, e: 'l', at: 50, out: 0.6, w: 290, r: -4, m: 0},
-      {a: 'popup/art/tet/banh-chung', f: 3, ar: 836 / 427, e: 'r', at: 94, out: 0.58, w: 310, r: 3, m: {e: 'b', at: 76, out: 0.5, w: 180}},
-      {a: 'popup/art/tet/li-xi', f: 3, ar: 544 / 576, e: 'b', at: 22, out: 0.6, w: 140, r: -12, m: {at: 20, out: 0.55, w: 84}},
-      {a: 'popup/art/tet/lantern', f: 3, ar: 417 / 696, e: 't', at: 47, out: 1.35, w: 84, r: 4, m: {at: 44, out: 1.2, w: 44}},
-      {a: 'popup/art/tet/blossom-a', f: 3, ar: 345 / 356, e: 't', at: 88, out: 2.2, w: 46, r: 10, m: {at: 90, out: 1.6, w: 28}},
-      {a: 'popup/art/tet/blossom-b', f: 3, ar: 356 / 349, e: 'l', at: 6, out: 1.5, w: 52, r: -14, m: 0},
-      {a: 'popup/art/tet/petal', f: 3, ar: 166 / 148, e: 'b', at: 48, out: 2.6, w: 24, r: 30, m: {at: 50, out: 2, w: 16}},
-      {a: 'popup/art/tet/petal', f: 3, ar: 166 / 148, e: 'b', at: 60, out: 1.7, w: 18, r: -40, m: 0}]},
-    none: {name: 'None', pieces: []}
-  };
+  /* Sizes and placement, set by eye on the tuning bench. phone = up to 760px wide, tablet = up to 1100px, desk = the rest.
+     cards: w = widest the card gets, h = least height (phone: height of the picture area), t = heading size (1 = full), pics[how many] = size and shift of the pictures
+     (s = times, x and y = % of their area), stamp: w = width, x = centre in % of the card, y = centre in px from the top.
+     themes: the drawings behind the card, one set for all screens with a place on each. Each is pinned to one edge of the card: e = edge (t r b l), at = % along it, out = how much of it shows past the edge
+     (over 1 = floating free), w = width in px, r = tilt, flip = mirrored, f = drawn frames (name-0, -1, -2.webp), ar = width / height. Later ones lie on top. */
+  /*LAYOUT*/const LAYOUT = {
+  "cards": {
+    "promo": {
+      "desk": {"w":760,"h":380,"t":0.82,"pics":{"1":{"s":0.85,"x":3,"y":-7},"2":{"s":0.8,"x":5,"y":-13},"3":{"s":0.71,"x":5.2,"y":-14.6}},"stamp":{"w":108,"x":42,"y":76}},
+      "tablet": {"w":592,"h":380,"t":0.82,"pics":{"1":{"s":0.9,"x":3,"y":-12},"2":{"s":0.84,"x":5,"y":-18},"3":{"s":0.78,"x":5.5,"y":-22.9}},"stamp":{"w":108,"x":42,"y":76}},
+      "phone": {"w":344,"h":216,"t":0.9,"pics":{"1":{"s":0.9,"x":0,"y":-2},"2":{"s":0.86,"x":0,"y":-2},"3":{"s":0.83,"x":-0.7,"y":-1.8}},"stamp":{"w":84,"x":18,"y":56}}},
+    "newsletter": {
+      "desk": {"w":740,"h":370,"t":0.8},
+      "tablet": {"w":620,"h":360,"t":0.74},
+      "phone": {"w":344,"h":140,"t":0.85}},
+    "announcement": {
+      "desk": {"w":620,"h":290,"t":0.8,"pics":{"1":{"s":1,"x":0,"y":0}}},
+      "tablet": {"w":540,"h":290,"t":0.76,"pics":{"1":{"s":1,"x":0,"y":0}}},
+      "phone": {"w":336,"h":180,"t":0.85,"pics":{"1":{"s":1,"x":0,"y":0}}}}},
+  "themes": {
+    "coffee": {"name": "Coffee table", "pieces": [
+      {"a": "popup/art/coffee/thermos", "f": 3, "ar": 0.4384,
+        "desk": {"e":"r","at":3.3,"out":0.407,"w":117,"r":20.5},
+        "tablet": {"e":"r","at":3.3,"out":0.407,"w":117,"r":20.5},
+        "phone": {"e":"t","at":66.8,"out":0.409,"w":89,"r":15.5}},
+      {"a": "popup/art/coffee/phin-stool", "f": 3, "ar": 0.6026,
+        "desk": {"e":"l","at":58,"out":0.874,"w":194,"r":-19},
+        "tablet": {"e":"l","at":58,"out":0.874,"w":194,"r":-19},
+        "phone": {"e":"t","at":11,"out":0.6,"w":84,"r":-14}},
+      {"a": "story/s2/branch-l", "f": 2, "ar": 0.9598,
+        "desk": {"e":"l","at":62.2,"out":0.654,"w":349,"r":144},
+        "tablet": {"e":"l","at":62.2,"out":0.654,"w":349,"r":144},
+        "phone": {"e":"t","at":28.5,"out":0.759,"w":205,"r":-148.5}},
+      {"a": "popup/art/coffee/milk-can", "f": 3, "ar": 0.6799,
+        "desk": {"e":"r","at":35.5,"out":0.758,"w":154,"r":12},
+        "tablet": {"e":"r","at":35.5,"out":0.758,"w":154,"r":12},
+        "phone": {"e":"t","at":93,"out":0.52,"w":70,"r":14}},
+      {"a": "popup/art/coffee/bean-sack", "f": 3, "ar": 1.662,
+        "desk": {"e":"r","at":79,"out":0.445,"w":453,"r":4},
+        "tablet": {"e":"r","at":79,"out":0.445,"w":453,"r":4},
+        "phone": {"e":"b","at":64.5,"out":0.624,"w":248,"r":-4.5}},
+      {"a": "popup/art/coffee/bean-a", "f": 3, "ar": 0.8841,
+        "desk": {"e":"t","at":-3.6,"out":1.358,"w":37,"r":20},
+        "tablet": {"e":"t","at":-3.6,"out":1.358,"w":37,"r":20},
+        "phone": {"e":"t","at":53,"out":2.1,"w":22,"r":20}},
+      {"a": "popup/art/coffee/bean-b", "f": 3, "ar": 1,
+        "desk": {"e":"l","at":70,"out":2.1,"w":40,"r":-30},
+        "tablet": {"e":"l","at":70,"out":2.1,"w":40,"r":-30},
+        "phone": {"e":"b","at":8,"out":2.6,"w":22,"r":-30}},
+      {"a": "popup/art/coffee/bean-c", "f": 3, "ar": 1.2052,
+        "desk": {"e":"l","at":104,"out":1.165,"w":44,"r":12},
+        "tablet": {"e":"l","at":104,"out":1.165,"w":44,"r":12},
+        "phone": {"e":"b","at":22,"out":1.6,"w":30,"r":12}},
+      {"a": "popup/art/coffee/bean-c", "f": 3, "ar": 1.2052,
+        "desk": {"e":"r","at":9.3,"out":1.521,"w":44,"r":57.5},
+        "tablet": {"e":"r","at":9.3,"out":1.521,"w":44,"r":57.5},
+        "phone": {"e":"t","at":84,"out":5.2,"w":24,"r":57.5}},
+      {"a": "popup/art/coffee/bean-c", "f": 3, "ar": 1.2052,
+        "desk": {"e":"r","at":56.9,"out":2.946,"w":44,"r":-73,"flip":1},
+        "tablet": {"e":"r","at":56.9,"out":2.946,"w":44,"r":-73,"flip":1},
+        "phone": {"e":"b","at":96,"out":4.6,"w":24,"r":-73,"flip":1}},
+      {"a": "popup/art/coffee/bean-c", "f": 3, "ar": 1.2052,
+        "desk": {"e":"r","at":26.3,"out":3.094,"w":44,"r":-30.5,"flip":1},
+        "tablet": {"e":"r","at":26.3,"out":3.094,"w":44,"r":-30.5,"flip":1},
+        "phone": {"e":"t","at":100,"out":6.4,"w":20,"r":-30.5,"flip":1}},
+      {"a": "popup/art/coffee/bean-c", "f": 3, "ar": 1.2052,
+        "desk": {"e":"l","at":1.9,"out":2.793,"w":44,"r":19,"flip":1},
+        "tablet": {"e":"l","at":1.9,"out":2.793,"w":44,"r":19,"flip":1},
+        "phone": {"e":"t","at":-1,"out":6.6,"w":22,"r":19,"flip":1}},
+      {"a": "popup/art/coffee/bean-c", "f": 3, "ar": 1.2052,
+        "desk": {"e":"l","at":109.3,"out":2.626,"w":44,"r":58.5,"flip":1},
+        "tablet": {"e":"l","at":109.3,"out":2.626,"w":44,"r":58.5,"flip":1},
+        "phone": {"e":"b","at":36,"out":3.4,"w":20,"r":58.5,"flip":1}},
+      {"a": "story/s2/branch-l", "f": 2, "ar": 0.9598,
+        "desk": {"e":"t","at":71.5,"out":0.607,"w":349,"r":122.5,"flip":1},
+        "tablet": {"e":"t","at":71.5,"out":0.607,"w":349,"r":122.5,"flip":1},
+        "phone": {"e":"t","at":86,"out":0.56,"w":170,"r":122.5,"flip":1}},
+      {"a": "story/s3/leaf-a", "f": 2, "ar": 1.2484,
+        "desk": {"e":"t","at":12.3,"out":0.618,"w":224,"r":-146},
+        "tablet": {"e":"t","at":12.3,"out":0.618,"w":224,"r":-146},
+        "phone": {"e":"b","at":12,"out":0.5,"w":130,"r":12}}]},
+    "landmarks": {"name": "Hanoi landmarks", "pieces": [
+      {"a": "popup/art/landmarks/khue-van-cac", "f": 3, "ar": 0.8174,
+        "desk": {"e":"t","at":96,"out":0.453,"w":226,"r":11},
+        "tablet": {"e":"t","at":88.9,"out":0.511,"w":205,"r":11},
+        "phone": {"e":"t","at":80,"out":0.6,"w":122,"r":8}},
+      {"a": "popup/art/landmarks/turtle-tower", "f": 3, "ar": 0.9424,
+        "desk": {"e":"l","at":67.9,"out":0.594,"w":281,"r":-11},
+        "tablet": {"e":"l","at":80.5,"out":0.55,"w":205,"r":-11},
+        "phone": {"e":"t","at":15,"out":0.6,"w":118,"r":-9}},
+      {"a": "popup/art/landmarks/tube-house", "f": 3, "ar": 0.4596,
+        "desk": {"e":"r","at":52.2,"out":0.666,"w":136,"r":13},
+        "tablet": {"e":"r","at":52,"out":0.6,"w":128,"r":8},
+        "phone": {"e":"t","at":48.7,"out":0.553,"w":50,"r":10}},
+      {"a": "popup/art/landmarks/the-huc-bridge", "f": 3, "ar": 3.2254,
+        "desk": {"e":"t","at":18.7,"out":0.599,"w":440,"r":-8},
+        "tablet": {"e":"t","at":27.5,"out":0.504,"w":420,"r":-7},
+        "phone": {"e":"b","at":29.1,"out":0.718,"w":214,"r":-5}},
+      {"a": "popup/art/landmarks/cyclo", "f": 3, "ar": 1.2456,
+        "desk": {"e":"r","at":88,"out":0.52,"w":348,"r":5,"flip":1},
+        "tablet": {"e":"b","at":91.7,"out":0.35,"w":310,"r":5,"flip":1},
+        "phone": {"e":"b","at":74,"out":0.56,"w":182,"r":4}},
+      {"a": "popup/art/landmarks/lotus", "f": 3, "ar": 0.6644,
+        "desk": {"e":"l","at":8,"out":0.335,"w":164,"r":-24},
+        "tablet": {"e":"l","at":59.1,"out":0.411,"w":164,"r":-24},
+        "phone": {"e":"t","at":42,"out":0.52,"w":72,"r":-16}},
+      {"a": "popup/art/landmarks/lotus", "f": 3, "ar": 0.6644,
+        "desk": {"e":"t","at":63,"out":0.5,"w":158,"r":20,"flip":1},
+        "tablet": {"e":"t","at":62,"out":0.5,"w":158,"r":20,"flip":1},
+        "phone": {"e":"t","at":58,"out":0.46,"w":64,"r":18,"flip":1}},
+      {"a": "popup/art/landmarks/non-la", "f": 3, "ar": 1.2863,
+        "desk": {"e":"l","at":28.6,"out":0.79,"w":117,"r":-22},
+        "tablet": {"e":"l","at":21.2,"out":0.642,"w":100,"r":-8},
+        "phone": {"e":"t","at":32,"out":2.7,"w":44,"r":-18}},
+      {"a": "popup/art/landmarks/non-la", "f": 3, "ar": 1.2863,
+        "desk": {"e":"t","at":42,"out":0.94,"w":92,"r":12,"flip":1},
+        "tablet": {"e":"t","at":42,"out":0.94,"w":88,"r":12,"flip":1},
+        "phone": {"e":"b","at":49,"out":1.5,"w":44,"r":14,"flip":1}}]},
+    "farm": {"name": "Coffee farm", "pieces": [
+      {"a": "story/s2/branch-l", "f": 2, "ar": 0.9598,
+        "desk": {"e":"l","at":29.1,"out":0.596,"w":330,"r":52.5,"flip":1},
+        "tablet": {"e":"l","at":29.1,"out":0.596,"w":304,"r":52.5,"flip":1},
+        "phone": {"e":"t","at":21.8,"out":0.431,"w":165,"r":167,"flip":1}},
+      {"a": "story/s2/branch-l", "f": 2, "ar": 0.9598,
+        "desk": {"e":"l","at":74,"out":0.6,"w":300,"r":146},
+        "tablet": {"e":"l","at":74,"out":0.6,"w":276,"r":146},
+        "phone": {"e":"b","at":34.3,"out":0.301,"w":150,"r":146}},
+      {"a": "story/s2/branch-r", "f": 2, "ar": 1.1178,
+        "desk": {"e":"r","at":18.6,"out":0.383,"w":310,"r":10},
+        "tablet": {"e":"r","at":18.6,"out":0.383,"w":285,"r":10},
+        "phone": {"e":"t","at":88,"out":0.4,"w":155,"r":10}},
+      {"a": "story/s3/leaf-a", "f": 2, "ar": 1.2484,
+        "desk": {"e":"r","at":84.8,"out":0.716,"w":250,"r":-92,"flip":1},
+        "tablet": {"e":"r","at":84.8,"out":0.716,"w":230,"r":-92,"flip":1},
+        "phone": {"e":"b","at":88,"out":0.716,"w":125,"r":-92,"flip":1}},
+      {"a": "story/s2/branch-l", "f": 2, "ar": 0.9598,
+        "desk": {"e":"t","at":70,"out":0.54,"w":290,"r":122.5,"flip":1},
+        "tablet": {"e":"t","at":70,"out":0.54,"w":267,"r":122.5,"flip":1},
+        "phone": {"e":"t","at":70,"out":0.54,"w":145,"r":122.5,"flip":1}},
+      {"a": "story/s3/leaf-a", "f": 2, "ar": 1.2484,
+        "desk": {"e":"t","at":24,"out":0.58,"w":214,"r":-146},
+        "tablet": {"e":"t","at":24,"out":0.58,"w":197,"r":-146},
+        "phone": {"e":"t","at":27,"out":0.674,"w":107,"r":-146}},
+      {"a": "popup/art/coffee/bean-sack", "f": 3, "ar": 1.662,
+        "desk": {"e":"l","at":98,"out":0.5,"w":372,"r":-4,"flip":1},
+        "tablet": {"e":"b","at":8.7,"out":0.397,"w":342,"r":-4,"flip":1},
+        "phone": {"e":"b","at":19.5,"out":0.421,"w":186,"r":9,"flip":1}},
+      {"a": "story/s3/leaf-a", "f": 2, "ar": 1.2484,
+        "desk": {"e":"b","at":84,"out":0.52,"w":240,"r":-12},
+        "tablet": {"e":"b","at":84,"out":0.52,"w":221,"r":-12},
+        "phone": {"e":"b","at":84,"out":0.52,"w":120,"r":-12}},
+      {"a": "popup/art/coffee/bean-a", "f": 3, "ar": 0.8841,
+        "desk": {"e":"l","at":-6,"out":1.5,"w":38,"r":20},
+        "tablet": {"e":"l","at":-6,"out":1.5,"w":35,"r":20},
+        "phone": {"e":"t","at":12,"out":1.5,"w":19,"r":20}},
+      {"a": "popup/art/coffee/bean-b", "f": 3, "ar": 1,
+        "desk": {"e":"r","at":82.7,"out":1.07,"w":40,"r":-30},
+        "tablet": {"e":"r","at":82.7,"out":1.07,"w":37,"r":-30},
+        "phone": {"e":"b","at":88,"out":1.07,"w":20,"r":-30}},
+      {"a": "popup/art/coffee/bean-c", "f": 3, "ar": 1.2052,
+        "desk": {"e":"b","at":98.8,"out":1.216,"w":44,"r":57.5},
+        "tablet": {"e":"b","at":98.8,"out":1.216,"w":40,"r":57.5},
+        "phone": {"e":"b","at":98.8,"out":1.216,"w":22,"r":57.5}},
+      {"a": "popup/art/coffee/bean-c", "f": 3, "ar": 1.2052,
+        "desk": {"e":"t","at":90,"out":2.5,"w":42,"r":-30.5,"flip":1},
+        "tablet": {"e":"t","at":90,"out":2.5,"w":39,"r":-30.5,"flip":1},
+        "phone": {"e":"t","at":90,"out":2.5,"w":21,"r":-30.5,"flip":1}},
+      {"a": "popup/art/coffee/bean-c", "f": 3, "ar": 1.2052,
+        "desk": {"e":"l","at":50,"out":3.4,"w":40,"r":19,"flip":1},
+        "tablet": {"e":"l","at":50,"out":3.4,"w":37,"r":19,"flip":1},
+        "phone": {"e":"b","at":12,"out":1.6,"w":20,"r":19,"flip":1}}]},
+    "tet": {"name": "Tết, with the year’s animal", "pieces": [
+      {"a": "popup/art/tet/peach-vase", "f": 3, "ar": 0.597,
+        "desk": {"e":"l","at":25.3,"out":0.2,"w":311,"r":-40.5},
+        "tablet": {"e":"l","at":25.3,"out":0.2,"w":286,"r":-40.5},
+        "phone": {"e":"t","at":12,"out":0.4,"w":156,"r":-40.5}},
+      {"a": "popup/art/tet/kumquat-tree", "f": 3, "ar": 0.634,
+        "desk": {"e":"r","at":24,"out":0.29,"w":258,"r":24.5},
+        "tablet": {"e":"r","at":24,"out":0.29,"w":237,"r":24.5},
+        "phone": {"e":"t","at":88,"out":0.4,"w":129,"r":24.5}},
+      {"a": "popup/art/tet/lion-dance", "f": 3, "ar": 1.2459,
+        "desk": {"e":"l","at":52.9,"out":0.49,"w":306,"r":-9},
+        "tablet": {"e":"l","at":52.9,"out":0.49,"w":282,"r":-9},
+        "phone": {"e":"t","at":47.7,"out":0.673,"w":216,"r":-9}},
+      {"a": "popup/art/zodiac/ANIMAL", "f": 3, "ar": 0.8027,
+        "desk": {"e":"r","at":54.7,"out":0.525,"w":226,"r":3,"flip":1},
+        "tablet": {"e":"r","at":54.7,"out":0.525,"w":208,"r":3,"flip":1},
+        "phone": {"e":"t","at":63.8,"out":0.466,"w":164,"r":-13.5,"flip":1}},
+      {"a": "popup/art/tet/banh-chung", "f": 3, "ar": 1.9578,
+        "desk": {"e":"b","at":96.4,"out":0.478,"w":340,"r":4},
+        "tablet": {"e":"b","at":96.4,"out":0.478,"w":313,"r":4},
+        "phone": {"e":"b","at":78.1,"out":0.552,"w":170,"r":4}},
+      {"a": "popup/art/tet/li-xi", "f": 3, "ar": 0.9444,
+        "desk": {"e":"l","at":93,"out":0.539,"w":136,"r":-26},
+        "tablet": {"e":"l","at":93,"out":0.539,"w":125,"r":-26},
+        "phone": {"e":"b","at":46.5,"out":0.696,"w":68,"r":-26}},
+      {"a": "popup/art/tet/lantern", "f": 3, "ar": 0.5991,
+        "desk": {"e":"t","at":19.5,"out":0.574,"w":78,"r":-7},
+        "tablet": {"e":"t","at":19.5,"out":0.574,"w":72,"r":-7},
+        "phone": {"e":"t","at":19.5,"out":0.574,"w":39,"r":-7}},
+      {"a": "popup/art/tet/lantern", "f": 3, "ar": 0.5991,
+        "desk": {"e":"l","at":15.9,"out":0.804,"w":109,"r":9},
+        "tablet": {"e":"l","at":15.9,"out":0.804,"w":100,"r":9},
+        "phone": {"e":"t","at":12,"out":0.804,"w":55,"r":9}},
+      {"a": "popup/art/tet/blossom-a", "f": 3, "ar": 0.9691,
+        "desk": {"e":"t","at":81.5,"out":0.844,"w":72,"r":10},
+        "tablet": {"e":"t","at":81.5,"out":0.844,"w":66,"r":10},
+        "phone": {"e":"b","at":23.4,"out":0.534,"w":59,"r":10}},
+      {"a": "popup/art/tet/blossom-b", "f": 3, "ar": 1.0201,
+        "desk": {"e":"l","at":16,"out":2.6,"w":44,"r":-14},
+        "tablet": {"e":"l","at":16,"out":2.6,"w":40,"r":-14},
+        "phone": {"e":"t","at":12,"out":1.6,"w":22,"r":-14}},
+      {"a": "popup/art/tet/blossom-a", "f": 3, "ar": 0.9691,
+        "desk": {"e":"r","at":72.4,"out":2.288,"w":40,"r":48},
+        "tablet": {"e":"r","at":72.4,"out":2.288,"w":37,"r":48},
+        "phone": {"e":"b","at":88,"out":1.6,"w":20,"r":48}},
+      {"a": "popup/art/tet/petal", "f": 3, "ar": 1.1216,
+        "desk": {"e":"l","at":101.2,"out":4.301,"w":24,"r":30},
+        "tablet": {"e":"l","at":101.2,"out":4.301,"w":22,"r":30},
+        "phone": {"e":"b","at":12,"out":1.6,"w":12,"r":30}},
+      {"a": "popup/art/tet/petal", "f": 3, "ar": 1.1216,
+        "desk": {"e":"l","at":27,"out":5.761,"w":22,"r":-40},
+        "tablet": {"e":"l","at":27,"out":5.761,"w":20,"r":-40},
+        "phone": {"e":"t","at":12,"out":1.6,"w":11,"r":-40}},
+      {"a": "popup/art/tet/petal", "f": 3, "ar": 1.1216,
+        "desk": {"e":"r","at":20.3,"out":5.3,"w":20,"r":75},
+        "tablet": {"e":"r","at":20.3,"out":5.3,"w":18,"r":75},
+        "phone": {"e":"t","at":88,"out":1.6,"w":10,"r":75}}]},
+    "none": {"name": "None", "pieces": []}}};/*END*/
   const DEFAULT_ART = {promo: 'coffee', newsletter: 'landmarks', announcement: 'farm'};
   // Vietnamese zodiac: [width, height] of each drawing. From October on, the animal is the coming year's. art: 'tet-rooster' asks for one by name.
   const ZODIAC = {rat: [655, 816], buffalo: [655, 816], tiger: [588, 816], cat: [560, 816], dragon: [550, 816], snake: [658, 816], horse: [655, 816], goat: [655, 816], monkey: [656, 816], rooster: [655, 816], dog: [503, 816], pig: [655, 816]};
   const animal = a => { const now = new Date(), k = (/^tet-(\w+)$/.exec(a || '') || [])[1]; return ZODIAC[k] ? k : Object.keys(ZODIAC)[(now.getFullYear() + (now.getMonth() > 8 ? 1 : 0) - 4) % 12]; };
-  const small = () => matchMedia('(max-width:760px)').matches;
-  function art(d, type, base) {
-    const t = THEMES[String(d.art || '').replace(/^tet-\w+$/, 'tet')] || THEMES[DEFAULT_ART[type]], ph = small(), z = animal(d.art);
-    return `<div class="p-art" aria-hidden="true">${t.pieces.map((p, i) => { if (ph && p.m === 0) return ''; const q = ph && p.m ? {...p, ...p.m} : {...p}; if (/ANIMAL$/.test(q.a)) { q.a = q.a.replace('ANIMAL', z); const [zw, zh] = ZODIAC[z]; q.w = Math.round(q.w * (zw / zh) / q.ar); q.ar = zw / zh; } const o = q.out, at = q.at + '%';
-      const pos = {t: `left:${at};top:0;translate:-50% ${-o * 100}%`, b: `left:${at};top:100%;translate:-50% ${(o - 1) * 100}%`, l: `left:0;top:${at};translate:${-o * 100}% -50%`, r: `left:100%;top:${at};translate:${(o - 1) * 100}% -50%`}[q.e];
-      return `<div class="p-pc${o > 1 ? ' p-loose' : ''}${q.flip ? ' p-flip' : ''}" data-e="${q.e}" data-o="${o}" style="--w:${q.w};--ar:${q.ar};--r:${q.r};--d:${(4.2 + i * 37 % 23 / 10).toFixed(1)}s;--dl:-${(i * 1.3).toFixed(1)}s;${pos}"><div class="p-mv"><div class="p-id" data-f="${q.f}">${Array.from({length: q.f}, (_, k) => `<img ${k ? 'data-' : ''}src="${base}${q.a}-${k}.webp" alt="" decoding="async">`).join('')}</div></div></div>`; }).join('')}</div>`;
+  const small = () => matchMedia('(max-width:760px)').matches, screen = () => small() ? 'phone' : matchMedia('(max-width:1100px)').matches ? 'tablet' : 'desk';
+  // the year's animal stands in for ANIMAL, at the same height
+  const real = (p, z) => { if (!/ANIMAL$/.test(p.a)) return p; const [w, h] = ZODIAC[z]; return {...p, a: p.a.replace('ANIMAL', z), w: Math.round(p.w * (w / h) / p.ar), ar: w / h}; };
+  const at = (p, s) => ({a: p.a, f: p.f, ar: p.ar, ...p[s]});
+  const pin = q => { const o = q.out, at = q.at + '%'; return `--w:${q.w};--ar:${q.ar};--r:${q.r};` + {t: `left:${at};top:0;translate:-50% ${-o * 100}%`, b: `left:${at};top:100%;translate:-50% ${(o - 1) * 100}%`, l: `left:0;top:${at};translate:${-o * 100}% -50%`, r: `left:100%;top:${at};translate:${(o - 1) * 100}% -50%`}[q.e]; };
+  const piece = (q, i, base) => `<div class="p-pc${q.out > 1 ? ' p-loose' : ''}${q.flip ? ' p-flip' : ''}" data-e="${q.e}" data-o="${q.out}" style="--d:${(4.2 + i * 37 % 23 / 10).toFixed(1)}s;--dl:-${(i * 1.3).toFixed(1)}s;${pin(q)}"><div class="p-mv"><div class="p-id" data-f="${q.f}">${Array.from({length: q.f}, (_, k) => `<img ${k ? 'data-' : ''}src="${base}${q.a}-${k}.webp" alt="" decoding="async">`).join('')}</div></div></div>`;
+  function art(d, type, base, L) {
+    const t = L.themes[String(d.art || '').replace(/^tet-\w+$/, 'tet')] || L.themes[DEFAULT_ART[type]], z = animal(d.art);
+    return `<div class="p-art" aria-hidden="true">${t.pieces.map((p, i) => piece(real(at(p, screen()), z), i, base)).join('')}</div>`;
+  }
+  function dress(dlg, type, L) {
+    const c = L.cards[type][screen()], S = (el, v) => { if (el) for (const k in v) el.style.setProperty('--' + k, v[k]); }, p = dlg.querySelector('.p-pics'), m = p && c.pics[p.dataset.n];
+    S(dlg.querySelector('.p-rig'), {cw: c.w, ch: c.h, t: c.t}); if (m) S(p, {ps: m.s, px: m.x, py: m.y}); if (c.stamp) S(dlg.querySelector('.p-stamp'), {sw: c.stamp.w, sx: c.stamp.x, sy: c.stamp.y});
   }
   // the drawings grow or shrink with the room above the card, so heads aren't cut off on short screens
-  function fitArt(dlg) { const rig = dlg.querySelector('.p-rig'), room = Math.max(parseFloat(getComputedStyle(rig).marginTop), (innerHeight - rig.offsetHeight) / 2); dlg.querySelector('.p-art').style.setProperty('--s', Math.min(1.12, Math.max(.55, room / (small() ? 104 : 212))).toFixed(3)); }
+  function fitArt(dlg) { const rig = dlg.querySelector('.p-rig'), room = Math.max(parseFloat(getComputedStyle(rig).marginTop), (innerHeight - rig.offsetHeight) / 2); dlg.querySelector('.p-art').style.setProperty('--s', Math.min(1, Math.max(.55, room / (small() ? 104 : 212))).toFixed(3)); }
   // from its place back behind the card, in the piece's own turned axes
   function tuck(pc) {
     const o = Math.min(+pc.dataset.o, 3), h = pc.offsetHeight, w = pc.offsetWidth, k = o + .12, r = -parseFloat(getComputedStyle(pc).getPropertyValue('--r')) * Math.PI / 180;
@@ -77,9 +269,9 @@
     return `translate(${(x * Math.cos(r) - y * Math.sin(r)).toFixed(1)}px,${(x * Math.sin(r) + y * Math.cos(r)).toFixed(1)}px) rotate(${pc.dataset.e === 'l' || pc.dataset.e === 't' ? -14 : 14}deg) scale(.72)`;
   }
   const POP = 'cubic-bezier(.3,1.45,.55,1)';
-  async function growArt(dlg, animate) {
+  async function growArt(dlg, animate, only) {
     const from = performance.now();
-    await Promise.all([...dlg.querySelectorAll('.p-pc')].map(async (pc, i) => {
+    await Promise.all((only || [...dlg.querySelectorAll('.p-pc')]).map(async (pc, i) => {
       const mv = pc.firstElementChild; const im = [...mv.querySelectorAll('img')]; try { await im[0].decode(); } catch (_) { pc.remove(); return; }   // a missing picture is left out
       // the drawing shows with its first frame; the wobble frames load after and then it boils
       const boil = async () => { if (still() || (navigator.connection || {}).saveData) return; try { await Promise.all(im.slice(1).map(m => { m.src = m.dataset.src; return m.decode(); })); mv.classList.add('boil'); } catch (_) {} };
@@ -176,12 +368,12 @@
 
   function open(d, opt = {}) {
     const root = document.documentElement; if (current) current.remove(); else was = root.style.overflow; uid++;
-    const type = make[d.type] ? d.type : 'announcement', base = opt.base || '', dlg = document.createElement('dialog');
-    dlg.className = 'pop'; dlg.setAttribute('aria-labelledby', 'pop-h' + uid); dlg.innerHTML = `<div class="p-stage"><div class="p-rig">${art(d, type, esc(base))}<div class="p-body">${make[type](d, esc(base))}</div></div></div>`; document.body.append(dlg); current = dlg;
+    const type = make[d.type] ? d.type : 'announcement', base = opt.base || '', L = opt.layout || LAYOUT, dlg = document.createElement('dialog');
+    dlg.className = 'pop'; dlg.setAttribute('aria-labelledby', 'pop-h' + uid); dlg.innerHTML = `<div class="p-stage"><div class="p-rig">${art(d, type, esc(base), L)}<div class="p-body">${make[type](d, esc(base))}</div></div></div>`; dress(dlg, type, L); document.body.append(dlg); current = dlg;
     if (type === 'newsletter') dlg.querySelector('.p-box').style.rotate = '-1.2deg';
     const t0 = performance.now(); root.style.overflow = 'hidden';
     dlg.showModal(); dlg.querySelector('h2').focus({preventScroll: true}); dlg.scrollTop = 0;
-    const box = dlg.querySelector('.p-box'), R = type === 'newsletter' ? 8 : 20; sketch(box, R); const ro = new ResizeObserver(() => { sketch(box, R); fitArt(dlg); }); ro.observe(box);
+    const box = dlg.querySelector('.p-box'), R = type === 'newsletter' ? 8 : 20; sketch(box, R); const ro = new ResizeObserver(() => { dress(dlg, type, L); sketch(box, R); fitArt(dlg); }); ro.observe(box);
     dlg.querySelectorAll('.p-pics[data-n="1"] img').forEach(trim);
     if (opt.animate !== false) enter(dlg, type); fitArt(dlg); growArt(dlg, opt.animate !== false);
     const close = async (why, then) => { if (dlg._closing) return; dlg._closing = true; ro.disconnect(); if (opt.onClose) opt.onClose(why, d);
@@ -215,5 +407,6 @@
       let joined = false; open(d, {...opt, onJoin: () => { joined = true; keep(8.64e15); }, onClose: why => { if (!joined) keep(why === 'button' ? 8.64e15 : Date.now() + DAY * (d.type === 'newsletter' ? 30 : 7)); }}); }, 400);
   }
   if (global.CSS && CSS.registerProperty) try { CSS.registerProperty({name: '--bd', syntax: '<number>', inherits: true, initialValue: '1'}); } catch (_) {}
-  global.SitePopup = {open, auto, themes: Object.keys(THEMES).map(id => ({id, name: THEMES[id].name}))};
+  global.SitePopup = {open, auto, themes: Object.keys(LAYOUT.themes).map(id => ({id, name: LAYOUT.themes[id].name})),
+    tool: {layout: LAYOUT, defaults: DEFAULT_ART, animals: Object.keys(ZODIAC), animal, real, pin, piece, dress, grow: growArt}};   // for the tuning bench
 })(window);
