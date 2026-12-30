@@ -28,7 +28,7 @@
 .pop .p-act:has(.p-note){width:min-content;min-width:max-content}.pop .p-act .p-note{width:0;min-width:100%}
 .pop .p-acts .p-act .p-go.p-alt{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.8px currentColor}.pop .p-acts .p-act .p-go.p-alt:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 .pop .p-photo[data-side=top] .p-acts,.pop .p-plain .p-acts{justify-content:center}
-.pop .p-cost{margin:0;display:flex;align-items:baseline;gap:10px;font-size:19px;line-height:1.2;font-weight:500}.pop .p-cost s{opacity:.8;text-decoration-thickness:2px}.pop .p-cost b{font:400 27px/1 "Dela Gothic One",sans-serif}
+.pop .p-cost{margin:0;display:flex;align-items:baseline;gap:10px;font-size:19px;line-height:1.2;font-weight:500}.pop .p-cost s{opacity:.94;text-decoration-thickness:2px}.pop .p-cost b{font:400 27px/1 "Dela Gothic One",sans-serif}
 .pop .p-x{position:absolute;z-index:6;top:14px;right:14px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pop .p-x:hover{background:rgba(51,49,50,.1)}
 .pop .p-x svg{width:22px;height:22px}

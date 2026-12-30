@@ -7,16 +7,21 @@
 <title>Pop-up preview</title>
 <link rel="stylesheet" href="../studio/brands/36streets/fonts/fonts.css">
 <link rel="stylesheet" href="popup.css">
-<style>html,body{height:100%;margin:0}body{background:#FBAB1A url(../menu/wall-plaster-768.webp) center/512px;background-blend-mode:hard-light}</style>
+<style>html,body{height:100%;margin:0}body{background:#FBAB1A url(../menu/wall-plaster-768.webp) center/512px;background-blend-mode:hard-light}
+.typing *,.typing *::before,.typing *::after{animation-play-state:paused!important} /* motion waits while the words change, so typing stays quick */</style>
 </head>
 <body>
 <script>
 /* Studio's preview: shows the pop-up it is sent with the site's own code. Nothing here goes anywhere or takes the cursor. */
 HTMLElement.prototype.focus = function () {};
 addEventListener('click', e => { if (e.target.closest('a')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-let last = null, tm = 0;
-const show = animate => window.SitePopup.open(last, { base: '../', animate, onSubmit: async () => {}, onClose: () => { tm = setTimeout(() => show(true), 1200); } }); // closed here: it comes back
-addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.popup) { clearTimeout(tm); last = e.data.popup; show(e.data.animate); } });
+let last = null, tm = 0, rest = 0;
+const opts = animate => ({ base: '../', animate, onSubmit: async () => {}, onClose: () => { tm = setTimeout(() => show(true), 1200); } }), show = animate => window.SitePopup.open(last, opts(animate)); // closed here: it comes back
+addEventListener('message', e => { if (e.origin === location.origin && e.source === parent && e.data?.popup) { clearTimeout(tm); last = e.data.popup;
+  if (e.data.animate) return show(true);
+  document.documentElement.classList.add('typing'); clearTimeout(rest); rest = setTimeout(() => document.documentElement.classList.remove('typing'), 700);
+  window.SitePopup.update(last, opts(false));
+} });
 </script>
 <script src="popup.js"></script>
 </body>

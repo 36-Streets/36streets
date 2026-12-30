@@ -1,5 +1,6 @@
 /* 36 Streets homepage pop-ups: one renderer for the site and for Studio's preview.
    SitePopup.open(data, {base, onSubmit, onClose, animate, layout}) shows one now, replacing any open one (animate:false skips the entrance). SitePopup.auto(list, opts) applies the homepage rules.
+   SitePopup.update(data, opts) changes the open one in place, touching only what differs (Studio's preview while someone types); it opens a new one if the type changed.
    data: {id, type:'promo'|'photo'|'newsletter'|'announcement', heading, viet, text, fine, button:{label, link, note} (note = small text under it), button2: a second, outlined button with the same fields,
      promo: pictures:[{src, alt}] (1 to 3), price (on the stamp), color:'red'|'navy'|'yellow', offer (as below; a stamped offer takes the price's stamp)
      photo and newsletter: photo:{src, alt, focus:[x, y] in % = the part to keep in view} (one finished picture, runs to the card's edges), side:'left'|'right'|'top' (phones always show it on top),
@@ -312,7 +313,7 @@
 
   const STREET = {src: 'story/s1/street-0.webp', alt: '', focus: [66, 60]};
   const make = {
-    promo: (d, b) => `<div class="p-box p-promo" data-color="${['red', 'navy', 'yellow'].includes(d.color) ? d.color : 'red'}"><div class="p-wall"><img class="p-leaf" src="${b}shadow-a.webp" alt=""><div class="p-sheet"></div></div>${pics(d, b, 3)}${seal(d) || (d.price ? `<span class="p-sr">$${esc(String(d.price).replace(/^\$/, ''))}</span>` + stamp('$' + String(d.price).replace(/^\$/, '')) : '')}<div class="p-words">${head(d)}${deal(d)}${text(d)}${go(d)}${fine(d)}</div>${X}</div>`,
+    promo: (d, b) => `<div class="p-box p-promo" data-color="${['red', 'navy', 'yellow'].includes(d.color) ? d.color : 'red'}"><div class="p-wall"><img class="p-leaf" src="${b}shadow-a.webp" alt=""><div class="p-sheet"></div></div>${pics(d, b, 3) || '<div class="p-pics" data-n="0"></div>'}${seal(d) || (d.price ? `<span class="p-sr">$${esc(String(d.price).replace(/^\$/, ''))}</span>` + stamp('$' + String(d.price).replace(/^\$/, '')) : '')}<div class="p-words">${head(d)}${deal(d)}${text(d)}${go(d)}${fine(d)}</div>${X}</div>`,
     photo: (d, b) => `<div class="p-box p-photo" ${face(d)}>${shot(d.photo, b)}${seal(d)}<div class="p-words">${head(d)}${deal(d)}${text(d)}${go(d)}${fine(d)}</div>${X}</div>`,
     newsletter: (d, b) => `<div class="p-box p-photo p-post" ${face(d)}>${shot(d.photo && d.photo.src ? d.photo : STREET, b)}${seal(d)}<div class="p-back"><div class="p-frank">${mark()}<div class="p-tem"></div></div>${head(d)}${deal(d)}${text(d)}<form novalidate><label for="pop-e${uid}">Your email</label><div class="p-row"><input id="pop-e${uid}" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="pop-m${uid}"><button class="p-go" type="submit">${esc(d.button && d.button.label || 'Sign up')}</button></div><input class="p-hp" name="hp_note" tabindex="-1" autocomplete="off" aria-hidden="true">${d.button && d.button.note ? `<small class="p-note">${esc(d.button.note)}</small>` : ''}<p class="p-msg" id="pop-m${uid}" role="status"></p></form>${go({button2: d.button2})}</div>${X}</div>`,
     announcement: (d, b) => { const p = pics(d, b, 1); return `<div class="p-hang"><div class="p-box p-sign ${d.sign === 'light' ? 'p-light' : 'p-dark'} ${p ? 'p-has' : 'p-plain'}"><div class="p-board"></div><i class="p-rope l"></i><i class="p-rope r"></i>${d.tag ? `<span class="p-tag">${esc(d.tag)}</span>` : ''}<div class="p-words">${head(d)}${text(d)}${go(d)}${fine(d)}</div>${p}${X}</div></div>`; }
@@ -384,13 +385,42 @@
     const d = await r.json().catch(() => ({})); if (!r.ok || !d.ok) throw new Error(d.error || 'failed');
   }
 
+  /* Change `live` from what template `a` made to what `b` makes. Only real differences reach the page, so pictures, shadows and motion
+     carry on, and what the code added itself (outline, sizes, cropped pictures) stays. */
+  const kin = n => n.nodeType === 1 ? n.tagName + ((n.classList[0] || '').replace('p-long', '')) : n.nodeName, srcs = n => [...n.querySelectorAll('img')].map(i => i.getAttribute('src')).join();
+  function sync(live, a, b) {
+    if (a.nodeType !== 1) { if (a.data !== b.data) live.data = b.data; return; }
+    if (a.isEqualNode(b)) return;
+    if (a.matches('.p-pics') && srcs(a) !== srcs(b)) { const n = b.cloneNode(true); live.replaceWith(n); if (n.dataset.n === '1') trim(n.firstElementChild); return; }
+    for (const {name, value} of b.attributes) if (a.getAttribute(name) !== value) live.setAttribute(name, value);
+    for (const {name} of [...a.attributes]) if (!b.hasAttribute(name)) live.removeAttribute(name);
+    const ca = [...a.childNodes], cl = [...live.childNodes]; let i = 0;
+    if (ca.some((n, k) => !cl[k] || kin(cl[k]) !== kin(n))) throw new Error('changed');
+    for (const n of b.childNodes) {
+      const j = ca.findIndex((x, k) => k >= i && kin(x) === kin(n));
+      if (j < 0) { live.insertBefore(n.cloneNode(true), cl[i] || null); continue; }
+      while (i < j) cl[i++].remove();
+      sync(cl[i], ca[i], n); i++;
+    }
+    while (i < ca.length) cl[i++].remove();
+  }
+  const mold = h => { const t = document.createElement('template'); t.innerHTML = h; return t.content.firstElementChild; };
+  function update(d, opt = {}) {
+    const dlg = current, m = dlg && !dlg._closing && dlg._made; if (!m || m.type !== d.type) return open(d, opt);
+    try {
+      const next = mold(make[m.type](d, m.base)); sync(dlg.querySelector('.p-body').firstElementChild, m.body, next); m.body = next;
+    } catch (_) { return open(d, opt); }
+    if ((d.art || '') !== m.art) { m.art = d.art || ''; dlg.querySelector('.p-art').outerHTML = art(d, m.type, m.base, m.L); dress(dlg, m.type, m.L); fitArt(dlg); growArt(dlg, true); } else dress(dlg, m.type, m.L);
+    sketch(dlg.querySelector('.p-box'), m.R);
+  }
+
   function open(d, opt = {}) {
     const root = document.documentElement; if (current) current.remove(); else was = root.style.overflow; uid++;
     const type = make[d.type] ? d.type : 'announcement', base = opt.base || '', L = opt.layout || LAYOUT, dlg = document.createElement('dialog');
     dlg.className = 'pop'; dlg.setAttribute('aria-labelledby', 'pop-h' + uid); dlg.innerHTML = `<div class="p-stage"><div class="p-rig">${art(d, type, esc(base), L)}<div class="p-body">${make[type](d, esc(base))}</div></div></div>`; dress(dlg, type, L); document.body.append(dlg); current = dlg;
     const t0 = performance.now(); root.style.overflow = 'hidden';
     dlg.showModal(); dlg.querySelector('h2').focus({preventScroll: true}); dlg.scrollTop = 0;
-    const box = dlg.querySelector('.p-box'), R = type === 'announcement' ? 12 : 20; sketch(box, R); const ro = new ResizeObserver(() => { dress(dlg, type, L); sketch(box, R); fitArt(dlg); }); ro.observe(box);
+    const box = dlg.querySelector('.p-box'), R = type === 'announcement' ? 12 : 20; dlg._made = {type, base: esc(base), L, R, art: d.art || '', body: mold(make[type](d, esc(base)))}; sketch(box, R); const ro = new ResizeObserver(() => { dress(dlg, type, L); sketch(box, R); fitArt(dlg); }); ro.observe(box);
     dlg.querySelectorAll('.p-pics[data-n="1"] img').forEach(trim);
     if (opt.animate !== false) enter(dlg, type); fitArt(dlg); growArt(dlg, opt.animate !== false);
     const close = async (why, then) => { if (dlg._closing) return; dlg._closing = true; ro.disconnect(); if (opt.onClose) opt.onClose(why, d);
@@ -424,6 +454,6 @@
       let joined = false; open(d, {...opt, onJoin: () => { joined = true; keep(8.64e15); }, onClose: why => { if (!joined) keep(why === 'button' ? 8.64e15 : Date.now() + DAY * (d.type === 'newsletter' ? 30 : 7)); }}); }, 400);
   }
   if (global.CSS && CSS.registerProperty) try { CSS.registerProperty({name: '--bd', syntax: '<number>', inherits: true, initialValue: '1'}); } catch (_) {}
-  global.SitePopup = {open, auto, themes: Object.keys(LAYOUT.themes).map(id => ({id, name: LAYOUT.themes[id].name})),
+  global.SitePopup = {open, update, auto, themes: Object.keys(LAYOUT.themes).map(id => ({id, name: LAYOUT.themes[id].name})),
     tool: {layout: LAYOUT, defaults: DEFAULT_ART, animals: Object.keys(ZODIAC), animal, real, pin, piece, dress, grow: growArt}};   // for the tuning bench
 })(window);

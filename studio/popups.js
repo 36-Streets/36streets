@@ -142,7 +142,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
   let setName = null;
   const rename = v => { if (!P.cur) return; P.cur.name = v; P.err = ''; refresh(); drawCal(); };
   function drawEdit() {
-    const c = P.cur, by = new Map(); for (const f of TYPES[c.type].fields) by.set(f.in, (by.get(f.in) || '') + partHtml(f));   // a section that is one part goes by that part's name
+    P.named = null; const c = P.cur, by = new Map(); for (const f of TYPES[c.type].fields) by.set(f.in, (by.get(f.in) || '') + partHtml(f));   // a section that is one part goes by that part's name
     box.innerHTML = `<div class="ev"><div class="eh"><button type="button" class="back" data-a="back" aria-label="Back to all pop-ups">${ic('left')}</button><div id="ppT">${titleBar ? '<h2>Edit pop-up</h2>' : ''}</div></div>
       <p class="pline" id="ppS"></p>
       ${layouts()}
@@ -195,14 +195,15 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
   // everything that depends on what was typed, without rebuilding the fields under the cursor
   function refresh() {
     const c = P.cur, s = P.saved, st = s ? status(s) : 'draft', on = ['live', 'waiting', 'scheduled'].includes(st), dis = P.busy ? ' disabled' : '';
-    setName?.(title(c)); titleBar?.({ name: title(c), placeholder: BLANK, max: 60, onName: rename });
+    if (title(c) !== P.named) { P.named = title(c); setName?.(title(c)); titleBar?.({ name: title(c), placeholder: BLANK, max: 60, onName: rename }); }
     $('ppS').innerHTML = `<span class="pst ${st}">${LABEL[st]}</span>`;
     const later = c.start > P.today, hits = clash(c), bad = c.end && c.start && c.end < c.start;
     $('ppD').textContent = bad ? SAY.dates : `${!later && !on ? 'Goes up as soon as you publish' : `Goes up at midnight on ${c.start ? nice(c.start) : 'the first day'}`} and ${c.end ? `comes down at the end of ${nice(c.end)}` : 'stays until you take it down'}, ${C.zone}.`
       + (hits.length ? ` Shares days with ${hits.map(q => `“${title(q)}”`).join(' and ')}. Only one shows at a time: the one that starts later.` : '');
-    $('ppA').innerHTML = on
+    const acts = on
       ? `<button type="button" class="pgo" data-a="save"${dis || (dirty() ? '' : ' disabled')}>${dirty() ? 'Save changes' : 'Saved'}</button><button type="button" class="pgh" data-a="off"${dis}>${st === 'scheduled' ? 'Unschedule' : 'Take down'}</button>`
       : `<button type="button" class="pgo" data-a="publish"${dis}>${later ? `Schedule for ${nice(c.start)}` : 'Publish now'}</button><button type="button" class="pgh" data-a="save"${dis || (dirty() || !s ? '' : ' disabled')}>Save draft</button>`;
+    if (P.acts !== acts || !$('ppA').firstChild) $('ppA').innerHTML = P.acts = acts;   // only when it says something new
     $('ppE').hidden = !P.err; $('ppE').innerHTML = P.err === SAY.signed_out ? `${esc(P.err)} <button type="button" data-a="again">Sign in in a new tab</button>, then try again here.` : esc(P.err);
   }
 
