@@ -3157,7 +3157,7 @@ const tvP = tvBoot();
 const redo = () => {
   if (document.activeElement?.matches('input:not([type="checkbox"]), textarea, select, [contenteditable]') || (DRAG && DRAG.on) || (MV && MV.on)) { setTimeout(redo, 3000); return; }   // never redraw a field under someone's hands
   LM.sync(S); libUI();
-  if (VIEW !== 'design') { startUI?.refresh(); return; }
+  if (VIEW !== 'design') { startUI?.refresh(); startUI?.prices(); return; }
   itemsUI(); syncUI(); if (editId) renderEditor(); if (S.tab === 'designs') startUI?.refresh(); render();
 };
 let askedAt = 0;

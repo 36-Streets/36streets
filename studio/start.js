@@ -17,10 +17,10 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
 
   /* ---------- pictures: drawn one at a time after the page is up, and pop-ups only while they are on screen ---------- */
   let jobs = [], busy = 0;
-  const run = () => { const j = jobs.shift(); if (!j) { busy = 0; return; } if (j[0].isConnected) paint(...j); busy = setTimeout(run); };
+  const run = () => { const j = jobs.shift(); if (!j) { busy = 0; return; } if (j[0].isConnected) { paint(...j); glow?.settle(); } busy = setTimeout(run); };
   const queue = (el, x, w, h, o) => { jobs.push([el, x, w, h, o]); busy ||= setTimeout(run); };
   function paint(el, x, w, h, o = {}) {
-    if (el.firstChild) return;
+    if (el.firstChild) { if (!o.again || x.kind === 'popup') return; killLogos(el); el.innerHTML = ''; }
     if (x.kind === 'popup') { el._pop = x.pop || x.tpl; el.classList.add('pth'); el.style.cssText = `width:${w}px;height:${Math.round(o.fmt ? h : w * .625)}px`; seen.observe(el); return; }
     try { const f = draw(el, x.src === 'design' ? x.id : x.tpl.state, w, h, o); const n = el.closest('[data-id]')?.querySelector('.dfm'); if (n) n.textContent = f; } catch (e) { console.error(e); }
   }
@@ -30,7 +30,7 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
     if (el.firstChild) return;
     const f = document.createElement('iframe'), w = el.clientWidth; f.width = 1280; f.height = 800; f.tabIndex = -1; f.inert = true; f.title = ''; const s = w / 1280 * 1.12; f.style.transform = `translate(${(w - 1280 * s) / 2}px,${(el.clientHeight - 800 * s) / 2}px) scale(${s})`;   // a little closer than the page itself
     f.src = new URL(B.popups.preview, document.baseURI).href;
-    f.addEventListener('load', () => { f.contentWindow.postMessage({ popup: { id: 'preview', type: el._pop.type, ...el._pop.data }, animate: false }, location.origin);
+    f.addEventListener('load', () => { glow?.settle(); f.contentWindow.postMessage({ popup: { id: 'preview', type: el._pop.type, ...el._pop.data }, animate: false }, location.origin);
       setTimeout(() => { try { f.contentDocument.getAnimations().forEach(a => a.pause()); } catch {} f.classList.add('on'); }, 250); });   // a still: a page of moving pop-ups is heavy on a tablet
     el.append(f);
   }), { rootMargin: '120px' });
@@ -121,7 +121,7 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   /* ---------- the start screen ---------- */
   /* It opens on one question, what to make. Saved work is on the other side of the toggle (Billy, Dec 30). A place is '' (the
      question), a kind (how to start one), 'saved', or 'saved=<kind>'. */
-  let glow;   // the moving background, made the first time the question shows
+  let glow;   // the moving background, made the first time the start screen shows
   const back = v => { if (v && (glow === undefined || glow?.lost)) { try { glow = fibers(); } catch (e) { glow = null; } } if (v && glow) host.prepend(glow.el); glow?.run(v); };
   let page = '', last = '';   // last: the side of the toggle someone came from
   function home(place = '') {
@@ -135,11 +135,15 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
       : load ? `<div class="st-in">${mode}<section class="st-lib"></section></div>`
       : `<div class="st-in">${mode}<div class="st-q"><h2 tabindex="-1">What are you making?</h2>
         <div class="st-kinds">${kinds.map((k, i) => `<button type="button" class="st-card" data-go="${k}" style="--i:${i}"><span class="st-art"><span class="dth"></span></span><b>${esc(KINDS[k].n)}</b><small>${esc(KINDS[k].about)}</small></button>`).join('')}</div></div></div>`;
-    if (load) { back(false); browser(host.querySelector('.st-lib'), { filter: page.slice(6), wide: true, tabs: true, head: 'Designs' }); return; }
-    back(!page);
+    back(!kind);   // behind both sides of the toggle
+    if (load) { browser(host.querySelector('.st-lib'), { filter: page.slice(6), wide: true, tabs: true, head: 'Designs' }); return; }
+    art();
+  }
+  function art(again) {   // the pictures on the tiles; again: over the ones already there
+    const kind = page, tpl = ready(kind);
     const w = host.querySelector('.st-art')?.clientWidth || 260;
-    if (kind) host.querySelectorAll('[data-tpl]').forEach((b, i) => queue(b.querySelector('.dth'), tpl[i], w - 28, w * .625 - 24));
-    else host.querySelectorAll('.st-kinds [data-go]').forEach(b => { const x = ready(b.dataset.go)[0]; if (x) queue(b.querySelector('.dth'), x, w, w * .5625, { fmt: 'tv', live: b.dataset.go === 'bumper' }); });
+    if (kind) host.querySelectorAll('[data-tpl]').forEach((b, i) => queue(b.querySelector('.dth'), tpl[i], w - 28, w * .625 - 24, { again }));
+    else host.querySelectorAll('.st-kinds [data-go]').forEach(b => { const x = ready(b.dataset.go)[0]; if (x) queue(b.querySelector('.dth'), x, w, w * .5625, { fmt: 'tv', live: b.dataset.go === 'bumper', again }); });
   }
   host.addEventListener('click', e => {
     const b = e.target.closest('.st-card, .st-back, .st-mode button'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
@@ -150,7 +154,8 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   function inPanel(kind) {   // the editor's Designs panel: opens on the kind being edited
     if (side?.o.filter !== kind || !views.includes(side)) { views.length = 0; side = browser(panel, { filter: kind, tabs: true }); } else fill(side);
   }
+  const prices = () => { if (!host.hidden && !page.startsWith('saved')) art(true); };   // the menu's prices changed after the tiles were drawn
   const refresh = () => views.forEach(fill);
   let rw = 0; addEventListener('resize', () => { clearTimeout(rw); const w0 = innerWidth; rw = setTimeout(() => { if (!host.hidden && w0 !== home.w) { home.w = w0; home(page); } }, 250); });
-  return { home, leave: () => back(false), last: () => last, inPanel, refresh, notes: () => views.forEach(V => V.el.isConnected && sift(V)), thumb: id => host.querySelector(`.dcard[data-id="${CSS.escape(id)}"] .dth`), paintNow: id => { const at = jobs.findIndex(j => j[1].id === id && j[0].closest('.dcard')); if (at >= 0) { const [j] = jobs.splice(at, 1); paint(...j); } } };
+  return { home, leave: () => back(false), last: () => last, inPanel, refresh, prices, notes: () => views.forEach(V => V.el.isConnected && sift(V)), thumb: id => host.querySelector(`.dcard[data-id="${CSS.escape(id)}"] .dth`), paintNow: id => { const at = jobs.findIndex(j => j[1].id === id && j[0].closest('.dcard')); if (at >= 0) { const [j] = jobs.splice(at, 1); paint(...j); } } };
 }

@@ -2,7 +2,7 @@
    Commons Clause), rewritten without React for the one look Billy picked (Dec 30): black fibers with grey folds, drawn as ink on the light page
    (its light mode; as light on a dark page, black fibers can't be seen). What that look doesn't use was left out: the bloom,
    dashes and lines, tips, parting on hover, and colour gradients.
-   fibers() -> { el, run(on), lost } or null when the browser can't draw it; the page behind it is then simply plain. */
+   fibers() -> { el, run(on), settle(), lost } or null when the browser can't draw it; the page behind it is then simply plain. */
 const LOOK = { line: [129 / 255, 129 / 255, 129 / 255], layers: 3, twist: 1.2, threads: 72, waves: 1.05, volume: .75, spread: 1.5, rotation: -19, perspective: .47,
   speed: .3, roll: -.27, flow: .4, dof: 1.05, particles: .7, sparkle: .5, vignette: .3, grain: .06 };
 const MAX_DIM = 2400, INTRO = 2.6, CAMERA = 7.5, FOV = .56, LENGTH = 24, DOTS = 260;
@@ -224,8 +224,10 @@ export function fibers() {
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
     st.w = w; st.h = h; st.fit = clamp(w / h / 1.5, .6, 1); render();
   }
+  let calm = 0; const settle = () => { calm = performance.now() + 2500; };
   function pace(ms) {   // half a second of slow frames is one step down
-    if (++seen < 6) return;   // the first ones also carry the page's own start
+    if (performance.now() < calm) { slow = 0; return; }   // the page is drawing its own pictures: those frames say nothing about this one
+    if (++seen < 6) return;
     slow = ms > 24 ? slow + ms : Math.max(0, slow - ms); if (slow < 700) return;
     slow = 0; if (ms > 200) sharp = .75; if (sharp > 1) { sharp = Math.max(1, sharp - .5); resize(); } else if (sharp > .75) { sharp = .75; resize(); } else if (ms > 45) { frozen = true; st.intro = INTRO; render(); }
   }
@@ -252,5 +254,5 @@ export function fibers() {
   document.addEventListener('visibilitychange', wake);
   canvas.addEventListener('webglcontextlost', () => { lost = true; el.remove(); });
   new ResizeObserver(() => { if (on) resize(); }).observe(el);
-  return { el, get lost() { return lost; }, run(v) { on = v; if (v) { resize(); wake(); } else { cancelAnimationFrame(raf); raf = 0; mouse.in = false; } } };
+  return { el, settle, get lost() { return lost; }, run(v) { on = v; if (v) { settle(); resize(); wake(); } else { cancelAnimationFrame(raf); raf = 0; mouse.in = false; } } };
 }
