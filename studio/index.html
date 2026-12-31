@@ -321,7 +321,7 @@ textarea.fi{resize:vertical;line-height:1.4}
 .live .pe.pimgw{animation-name:pdrop}
 @keyframes pein{from{opacity:0;translate:0 2.5cqh}}
 @keyframes pdrop{from{opacity:0;translate:0 -4cqh}}
-@media(prefers-reduced-motion:reduce){.live .pe{animation:none}}
+@media(prefers-reduced-motion:reduce){.live:not(.film) .pe{animation:none}}
 .illo{inset:0;z-index:1;opacity:var(--io);pointer-events:none}
 .illo.st{background:var(--im) 0 0/100% 100% no-repeat}   /* still copy: an SVG picture with the inks baked in */
 .illo svg{overflow:visible}
@@ -329,13 +329,13 @@ textarea.fi{resize:vertical;line-height:1.4}
 .illo svg path[stroke-width]{stroke-width:var(--isw)}   /* set per frame: a fixed share of the frame size */
 .illo.fadein{animation:illoin 1.4s steps(34,end) both}
 @keyframes illoin{from{opacity:0;translate:0 3cqh}}
-@media(prefers-reduced-motion:reduce){.illo{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.frame:not(.film) .illo{animation:none!important}}
 @keyframes boil{0%{-webkit-mask-image:var(--w0);mask-image:var(--w0)}33.333%{-webkit-mask-image:var(--w1);mask-image:var(--w1)}66.667%{-webkit-mask-image:var(--w2);mask-image:var(--w2)}100%{-webkit-mask-image:var(--w0);mask-image:var(--w0)}}
 .street{position:absolute;inset:0;z-index:2;pointer-events:none;mix-blend-mode:multiply;opacity:var(--sh)}
 .wk{position:absolute;left:0;top:0;will-change:transform}
 .wk i{display:block;width:100%;height:100%;background:var(--shc)}
 .bd{transform-origin:50% 50%}.bd i{-webkit-mask:none 0 0/100% 100% no-repeat;mask:none 0 0/100% 100% no-repeat}
-@media(prefers-reduced-motion:reduce){.amb .wood{animation:none}.street{display:none}}
+@media(prefers-reduced-motion:reduce){.amb:not(.film) .wood{animation:none}.frame:not(.film) .street{display:none}}
 @keyframes sw{from{rotate:-.6deg}to{rotate:.8deg}}
 @keyframes sw2{from{rotate:.5deg}to{rotate:-.7deg}}
 .safe{position:absolute;inset:0;padding:var(--st) var(--sr) var(--sb) var(--sl);display:flex;flex-direction:column;gap:1em;z-index:4}
@@ -415,7 +415,7 @@ textarea.fi{resize:vertical;line-height:1.4}
 @container (aspect-ratio < 1.3){.den-feat .body{flex-direction:column}.feat{width:auto;height:36%;flex-direction:row}.f .ph{min-height:0}}
 .live .mh,.live .cat .ch2,.live .it,.live .f{animation:rise 1.1s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0)*.06s + .25s)}
 @keyframes rise{from{transform:translateY(13cqh);opacity:0;filter:blur(4px)}}
-@media (prefers-reduced-motion:reduce){.live *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.live:not(.film) *{animation:none!important}}
 
 /* ---------- styles from Billy's references: grid, featured + list, mosaic ---------- */
 .seg.vis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:none;padding:0}
@@ -831,6 +831,25 @@ const save = () => { if (!CUR || document.documentElement.classList.contains('tv
 const touch = d => { d.dirty = true; CLOUD?.touch(d.id); };   // to be sent to the website
 
 /* ---------- the brand's animated logo (Lottie), recoloured per theme by the brand pack ---------- */
+/* Moving parts keep time by a clock: LIVE is the page's own. A video has one of its own (filmClock), moved on one frame at a time,
+   so every frame is right however long it takes to draw. */
+const LIVE = {film: false, step: 1000 / 24, now: () => performance.now(), raf: f => requestAnimationFrame(f), later: (f, ms) => setTimeout(f, ms)};
+function filmClock() {
+  let t = 0, next = [], due = []; const reels = [], seen = new Map();
+  return {film: true, step: 0, now: () => t, raf: f => { next.push(f); }, later: (f, ms) => { due.push([t + ms, f]); },
+    reel(a) {   // a Lottie player that follows this clock
+      const on = {}, listen = a.addEventListener.bind(a), go = a.goToAndStop.bind(a); let seg = null;
+      a.addEventListener = (n, f) => { if (n === 'complete' || n === 'loopComplete') (on[n] ||= []).push(f); else listen(n, f); };
+      a.play = () => { seg = [0, a.totalFrames - 1, t, 0]; }; a.playSegments = ([x, y]) => { seg = [x, y, t, 0]; }; a.goToAndStop = (v, f) => { seg = null; go(v, f); };
+      reels.push(() => { if (!seg) return; const [x, y, t0, turns] = seg, n = Math.abs(y - x), k = (t - t0) / 1000 * a.frameRate, d = Math.sign(y - x);
+        if (a.loop) { go(x + d * (k % n), true); const now = Math.floor(k / n); if (now > turns) { seg[3] = now; on.loopComplete?.forEach(f => f()); } }
+        else if (k >= n) { seg = null; go(y, true); on.complete?.forEach(f => f()); } else go(x + d * k, true); });
+    },
+    to(ms, host) {
+      t = ms; const d = due.filter(x => x[0] <= t), q = next; due = due.filter(x => x[0] > t); next = []; d.forEach(x => x[1]()); reels.forEach(f => f()); q.forEach(f => f(t));
+      for (const a of host.getAnimations({subtree: true})) { if (!seen.has(a)) { seen.set(a, t); a.pause(); } a.currentTime = t - seen.get(a); }
+    }};
+}
 let LOGO = null; const logoCache = {};
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).concat(1);
 const paint = (o, c) => { if (Array.isArray(o)) o.forEach(v => paint(v, c)); else if (o && typeof o === 'object') { if (o.ty === 'fl' && o.c && o.c.a === 0) o.c.k = c.slice(); for (const k in o) if (typeof o[k] === 'object') paint(o[k], c); } };
@@ -841,12 +860,12 @@ function logoData(t) {   // t = theme index, or 'p<index>' for that theme's logo
   }
   return JSON.parse(logoCache[t]);
 }
-function mountLogos(host, live) {
+function mountLogos(host, live, clk = LIVE) {
   if (!window.lottie || !LOGO) return;
   for (const el of host.querySelectorAll('.lw')) {
     const a = lottie.loadAnimation({container: el, renderer: 'svg', loop: false, autoplay: false, animationData: logoData(el.closest('[data-th]')?.dataset.th ?? S.th), rendererSettings: {preserveAspectRatio: 'xMidYMid meet'}});
-    a.setSubframe(false);   // whole frames only: the 24fps stepped film feel
-    a.addEventListener('DOMLoaded', () => { if (live && !reduce.matches && !(S.type === 'bumper' && S.bump.anim === false)) setTimeout(() => a.play(), 250); else a.goToAndStop(a.totalFrames - 1, true); });
+    a.setSubframe(clk.film); if (clk.film) clk.reel(a);   // whole frames only: the 24fps stepped film feel (a video has its own frame rate)
+    a.addEventListener('DOMLoaded', () => { if (live && (clk.film || !reduce.matches) && !(S.type === 'bumper' && S.bump.anim === false)) clk.later(() => a.play(), 250); else a.goToAndStop(a.totalFrames - 1, true); });
     (host._anims = host._anims || []).push(a);
   }
 }
@@ -1535,16 +1554,16 @@ function illoLayout(el, a, d, W, H) {
 }
 /* Ambient for the non-spinning drawings: each element eases slowly out along its own direction and back, growing a
    little, on its own period. Stepped on a 24fps clock like everything else. */
-function illoDrift(el, items, W) {
+function illoDrift(el, items, W, clk) {
   let last = 0; const amp = W * .035;
   const tick = t => {
-    if (!el.isConnected) return; requestAnimationFrame(tick);
-    if (t - last < 1000 / 24) return; last = t;
+    if (!el.isConnected) return; clk.raf(tick);
+    if (t - last < clk.step) return; last = t;
     for (const o of items) { if (!o.dir) continue;
       const k = .5 - .5 * Math.cos(t / 1000 / o.per * 6.283 + o.ph), dx = o.dir[0] * amp * k, dy = o.dir[1] * amp * k, sc = o.s * (1 + (o.m.grow ? o.m.grow * .5 : .05) * k);
       o.w.setAttribute('transform', `translate(${o.tx + dx} ${o.ty + dy}) scale(${sc}) translate(${-o.ax} ${-o.ay})`); }
   };
-  requestAnimationFrame(tick);
+  clk.raf(tick);
 }
 /* Still copies (thumbnails, no motion): the drawing laid out for that frame size, snapshotted once as an SVG mask. */
 function illoMask(il, W, H, ink, tone, pink) {
@@ -1560,35 +1579,35 @@ function illoMask(il, W, H, ink, tone, pink) {
     });
   })));
 }
-function mountIllos(host, animate, live) {
+function mountIllos(host, animate, live, clk = LIVE) {
   if (!window.lottie) return;
   for (const el of host.querySelectorAll('.illo')) {
     const il = ILLOS.find(x => x.id === el.dataset.il); if (!il) continue;
     const W = +el.dataset.w, H = +el.dataset.h; el._il = il;
-    const moving = animate && !reduce.matches && (live && S.ienter !== 'none' || S.iamb || S.iredraw);
+    const moving = animate && (clk.film || !reduce.matches) && (live && S.ienter !== 'none' || S.iamb || S.iredraw);
     if (!moving) { illoMask(il, W, H, el.style.getPropertyValue('--ic'), el.dataset.tone || '', el.dataset.pink || '').then(u => { el.style.setProperty('--im', `url(${u})`); el.classList.add('st'); }); continue; }
     illoJson(il).then(t => {
       if (!el.isConnected) return;
       const d = illoData(il, t), a = lottie.loadAnimation({container: el, renderer: 'svg', loop: false, autoplay: false, animationData: d});
       const end = d.op - 1;   // a.totalFrames shrinks to the segment length once a segment plays
-      a.setSubframe(false);   // whole frames: the stepped 24fps film look
+      a.setSubframe(clk.film); if (clk.film) clk.reel(a);   // whole frames: the stepped 24fps film look
       (host._anims = host._anims || []).push(a);
       // one state machine: 'in' (drawing in) -> 'idle' (at rest, or the hats looping) -> 'out' (drawing out) -> 'in' ...
-      let state = 'idle', due = Infinity, timer = 0;
+      let state = 'idle', due = Infinity;
       const HOLD = 24000;
       const idle = () => {
-        state = 'idle'; due = S.iredraw ? performance.now() + HOLD : Infinity;
+        state = 'idle'; due = S.iredraw ? clk.now() + HOLD : Infinity;
         if (il.loop && S.iamb) { a.loop = true; a.playSegments([il.rest, end], true); } else { a.loop = false; a.goToAndStop(il.rest, true); }
-        if (S.iredraw && !(il.loop && S.iamb)) timer = setTimeout(redraw, HOLD);
+        if (S.iredraw && !(il.loop && S.iamb)) clk.later(redraw, HOLD);
       };
       const drawIn = () => { state = 'in'; a.loop = false; a.playSegments([0, il.rest], true); };
       const redraw = () => { if (!el.isConnected) return; state = 'out'; a.loop = false; a.playSegments([il.rest, 0], true); };
-      a.addEventListener('complete', () => { if (state === 'in') idle(); else if (state === 'out') timer = setTimeout(() => el.isConnected && drawIn(), 1400); });
-      a.addEventListener('loopComplete', () => { if (state === 'idle' && performance.now() >= due) redraw(); });   // hats: wait for a whole turn, so nothing jumps
+      a.addEventListener('complete', () => { if (state === 'in') idle(); else if (state === 'out') clk.later(() => el.isConnected && drawIn(), 1400); });
+      a.addEventListener('loopComplete', () => { if (state === 'idle' && clk.now() >= due) redraw(); });   // hats: wait for a whole turn, so nothing jumps
       a.addEventListener('DOMLoaded', () => {
         a.goToAndStop(il.rest, true);
         const items = illoLayout(el, a, d, W, H);
-        if (S.iamb && !il.loop) illoDrift(el, items, W);
+        if (S.iamb && !il.loop) illoDrift(el, items, W, clk);
         if (live && S.ienter === 'draw') drawIn();
         else { if (live && S.ienter === 'fade') el.classList.add('fadein'); idle(); }
       });
@@ -1611,11 +1630,11 @@ const BIRD = (() => {
   return [...[...Array(8)].map((_, i) => svg(Math.sin(i / 8 * 6.283))), svg(-.15)];
 })();
 const WK = B.walkers || {}, WN = Object.keys(WK);
-function street(fr, fmt) {
-  const ppl = S.people && WN.length; if ((!ppl && !S.birds) || reduce.matches) return;
+function street(fr, fmt, clk = LIVE) {
+  const ppl = S.people && WN.length; if ((!ppl && !S.birds) || (reduce.matches && !clk.film)) return;
   const el = document.createElement('div'); el.className = 'street'; fr.querySelector('.scene').appendChild(el);
   const W = fmt.w, H = fmt.h, k = Math.min(H, W * 1.2) / 3.4, tn = Math.tan(5 * Math.PI / 180), on = [];
-  let next = performance.now() / 1000 + .6 + Math.random() * 1.2, last = 0, acc = 0;
+  let next = clk.now() / 1000 + .6 + Math.random() * 1.2, last = 0, acc = 0;
   const spawn = now => {
     const free = WN.filter(n => !on.some(p => p.n === n)), n = free[Math.floor(Math.random() * free.length)], a = WK[n];
     const d = a.d[0] + Math.random() * (a.d[1] - a.d[0]), h = a.hm * k, w = h * a.ar, blur = d * .00925 * k * .36, dir = Math.random() < .5 ? 1 : -1, vr = .88 + Math.random() * .24;
@@ -1628,7 +1647,7 @@ function street(fr, fmt) {
   };
   /* swallows (the website hero's flocks): 3-6 barn swallows cross high on the wall now and then, beating in bursts and
      gliding, some climbing away on a diagonal. Same sun as the people: softer and fainter the further they are. */
-  let fl = null, fnext = performance.now() / 1000 + 2 + Math.random() * 3;
+  let fl = null, fnext = clk.now() / 1000 + 2 + Math.random() * 3;
   const flock = (now, dt) => {
     if (!fl && now >= fnext) {
       const climb = Math.random() < .45, dir = Math.random() < .5 ? 1 : -1, n = 3 + Math.floor(Math.random() * 4);
@@ -1655,9 +1674,9 @@ function street(fr, fmt) {
   };
   const tick = t => {
     if (!fr.isConnected) return;
-    requestAnimationFrame(tick);
+    clk.raf(tick);
     const now = t / 1000; if (!last) last = now; acc += now - last; last = now;
-    if (acc < 1 / 24) return;
+    if (acc < clk.step / 1000) return;
     const dt = Math.min(acc, .25); acc = 0;
     if (ppl && now >= next && on.length < 3) spawn(now);
     if (S.birds) flock(now, dt);
@@ -1669,7 +1688,7 @@ function street(fr, fmt) {
       if (p.dir > 0 ? p.x > W + p.w : p.x < -2 * p.w) { p.o.remove(); on.splice(j, 1); }
     }
   };
-  requestAnimationFrame(tick);
+  clk.raf(tick);
 }
 
 /* ---------- views ---------- */
@@ -1727,6 +1746,7 @@ function syncUI() {
   for (const b of $('rail').children) { const p = b.dataset.p; b.setAttribute('aria-pressed', p === tab); b.hidden = pp ? !['designs', 'popups', 'export'].includes(p) : p === 'items' ? !menu : p === 'content' ? menu : p === 'popups'; }
   document.querySelector('.app').classList.toggle('pp', pp); document.querySelector('.app').classList.toggle('px', pp && tab === 'export'); $('exm').hidden = pp; $('pxm').hidden = !pp; $('play').hidden = pp; tabFns.forEach(f => f(pp, tab));
   for (const p of document.querySelectorAll('.pn')) p.hidden = p.dataset.p !== tab;
+  if (pp || tab !== 'export') EXV.stop = true;   // the design may change under a video that is being made
   $('menuStyle').hidden = !menu; $('promoStyle').hidden = S.type !== 'promo'; $('bumpStyle').hidden = S.type !== 'bumper';
   $('promoBox').hidden = S.type !== 'promo'; $('bumpBox').hidden = S.type !== 'bumper';
   $('bstyle').innerHTML = Object.entries(BT).map(([k, t]) => `<button type="button" data-v="${k}" data-tip="${esc(t.d)}">${esc(t.n)}</button>`).join('');
@@ -2970,7 +2990,7 @@ function tidy() {   // leave nothing of the last design behind
   if (!fs.hidden) closeFs(); if (VIEW === 'design') { if (EDIT) endEdit(); if (SEL) deselect(); if (editId) closeEditor(true); if (assetId) closeAsset(); save(); }
   if (undoFn) { $('toast').hidden = true; undoFn = null; clearTimeout(undoT); } exSel = null;   // an Undo belongs to the design it came from
 }
-function setView(v, hash, push) {
+function setView(v, hash, push) { EXV.stop = true;
   const was = VIEW; VIEW = v; $('start').hidden = v !== 'start'; app.hidden = v === 'start'; $('tback').hidden = $('topact').hidden = v === 'start';
   if (v !== 'start') $('tkind').textContent = KINDS[v === 'popup' ? 'popup' : S.type].n;
   if (location.hash !== hash) history[push ? 'pushState' : 'replaceState'](null, '', hash || location.pathname + location.search);
@@ -3025,31 +3045,45 @@ $('tback').addEventListener('click', () => goStart(startUI.last()));   // back t
 
 /* ---------- Export (Billy, Dec 14): top-right button; PNG of every screen, at full size, per format ----------
    Drawn with HTML-in-Canvas (drawElementImage): the very same frames as the preview, no screenshot step.
-   Video (MP4) joins this menu with the motion export phase. */
+   MP4: the same frames with their entrance and ambient motion, on a clock of their own (filmClock), into video.js. */
 const canDraw = () => 'content' in HTMLCanvasElement.prototype && !!(window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype.drawElementImage);
-let exSel = null;
+let exSel = null; const EXV = {kind: 'png', sec: 10, ok: null, busy: false, stop: false, done: 0};
+const exPicks = () => { const l = exSel || [S.fmt]; return FMTS.filter(f => l.includes(f.id) && !(EXV.kind === 'mp4' && f.id === 'print')); };
 function exUI() {
-  const fm = exSel || [S.fmt], d = DESIGNS.find(x => x.id === CUR);
-  $('exm').innerHTML = `<h2>Export</h2><p class="exn">${esc(d ? d.name : '')}</p>
-    <p class="lab">Formats</p><div class="exf">${FMTS.map(f => `<label class="exr"><input type="checkbox" value="${f.id}"${fm.includes(f.id) ? ' checked' : ''}><span>${esc(f.name)}</span><small>${f.w} × ${f.h}</small></label>`).join('')}</div>
-    <p class="lab">File</p><div class="seg exk"><button type="button" aria-pressed="true">PNG</button><button type="button" disabled data-tip="Video export comes with the motion phase">MP4 video</button></div>
-    <button type="button" class="exgo" id="exgo"${canDraw() ? '' : ' disabled'}>${ic('download')}Download</button>
-    <p class="hint">${canDraw() ? 'One PNG per screen, at the format\'s full size. A menu split over two screens gives two files.' : 'Exporting needs Chrome 157 or newer (HTML-in-Canvas).'}</p>${tvUI()}`;
+  const fm = exSel || [S.fmt], d = DESIGNS.find(x => x.id === CUR), mp4 = EXV.kind === 'mp4', off = !canDraw() || (mp4 && EXV.ok === false);
+  if (EXV.ok === null) { EXV.ok = undefined; import('./video.js').then(m => m.canVideo()).then(v => { EXV.ok = v; if (mp4 || EXV.kind === 'mp4') exUI(); }); }
+  const pick = (k, l, v) => `<div class="seg cseg" role="group" aria-label="${k === 'kind' ? 'File' : 'Length'}">${l.map(([x, n]) => `<button type="button" data-ex="${k}" data-v="${x}" aria-pressed="${x === v}">${n}</button>`).join('')}</div>`;
+  $('exm').innerHTML = `<h2>Export</h2><p class="exn">${esc(d ? d.name : '')}</p><fieldset class="exm"${EXV.busy ? ' disabled' : ''}>
+    <p class="lab">Formats</p><div class="exf">${FMTS.map(f => `<label class="exr"${mp4 && f.id === 'print' ? ' hidden' : ''}><input type="checkbox" value="${f.id}"${fm.includes(f.id) ? ' checked' : ''}><span>${esc(f.name)}</span><small>${f.w} × ${f.h}</small></label>`).join('')}</div>
+    <p class="lab">File</p>${pick('kind', [['png', 'PNG'], ['mp4', 'MP4 video']], EXV.kind)}
+    ${mp4 ? `<p class="lab">Length</p>${pick('sec', [[6, '6 sec'], [10, '10 sec'], [15, '15 sec']], EXV.sec)}` : ''}</fieldset>
+    ${EXV.busy ? `<div class="pxb"><div class="pxbar" role="progressbar" aria-label="Making the video" aria-valuemin="0" aria-valuemax="100"><i></i></div><span>Making the video. Keep this tab open.</span><button type="button" class="pgh" data-ex="stop">Cancel</button></div>`
+      : `<button type="button" class="exgo" id="exgo"${off || !exPicks().length ? ' disabled' : ''}>${ic('download')}Download</button>`}
+    <p class="hint">${!canDraw() ? 'Exporting needs Chrome 157 or newer (HTML-in-Canvas).' : off ? 'This browser can’t make videos. Use Chrome on a computer.' : mp4 ? 'Everything enters as it does on the preview, then keeps moving. One video per screen, without sound.' : 'One PNG per screen, at the format\'s full size. A menu split over two screens gives two files.'}</p>${tvUI()}`;
+  exBar();
 }
-$('exm').addEventListener('change', () => { exSel = [...$('exm').querySelectorAll('.exf input:checked')].map(i => i.value); $('exgo').disabled = !exSel.length || !canDraw(); });
-$('exm').addEventListener('click', e => { if (e.target.closest('#exgo')) { const f = exSel || [S.fmt]; exportPNG(FMTS.filter(x => f.includes(x.id))); } });
-const drawTo = c => new Promise(ok => { const x = c.getContext('2d'); c.onpaint = () => { c.onpaint = null; x.reset(); x.drawElementImage(c.firstElementChild, 0, 0); c.toBlob(ok, 'image/png'); }; c.requestPaint(); });
+const exBar = () => { const b = $('exm').querySelector('.pxbar'); if (b) { b.setAttribute('aria-valuenow', Math.round(EXV.done * 100)); b.firstElementChild.style.width = `${EXV.done * 100}%`; } };
+$('exm').addEventListener('change', () => { exSel = [...$('exm').querySelectorAll('.exf input:checked')].map(i => i.value); $('exgo').disabled = !exPicks().length || !canDraw() || (EXV.kind === 'mp4' && EXV.ok === false); });
+$('exm').addEventListener('click', e => {
+  if (e.target.closest('#exgo')) return EXV.kind === 'mp4' ? exportMP4(exPicks()) : exportPNG(exPicks());
+  const b = e.target.closest('[data-ex]'); if (!b) return; const {ex, v} = b.dataset;
+  if (ex === 'stop') EXV.stop = true; else { EXV[ex] = ex === 'sec' ? +v : v; exUI(); $('exm').querySelector(`[data-ex=${ex}][data-v="${v}"]`).focus({preventScroll: true}); }
+});
+const paintTo = c => new Promise((ok, no) => { const x = c.getContext('2d'); c.onpaint = () => { c.onpaint = null; try { x.reset(); x.drawElementImage(c.firstElementChild, 0, 0); ok(); } catch (e) { no(e); } }; c.requestPaint(); });
+const drawTo = c => paintTo(c).then(() => new Promise(ok => c.toBlob(ok, 'image/png')));
+// Every screen sits at the page's top left: Chrome leaves a canvas that is out of view blank.
+const sheet = (fw, fmt, host) => { const c = document.createElement('canvas'); c.setAttribute('content', 'drawable'); c.width = fmt.w; c.height = fmt.h; c.style.cssText = `grid-area:1/1;display:block;width:${fmt.w}px;height:${fmt.h}px`; fw.setAttribute('drawable', ''); c.appendChild(fw); host.appendChild(c); return c; };
+const exHost = () => { const h = document.createElement('div'); h.style.cssText = 'position:fixed;left:0;top:0;display:grid;justify-items:start;align-items:start;opacity:0;pointer-events:none;z-index:-1'; document.body.appendChild(h); return h; };
 const fileName = t => t.replace(/[\\/:*?"<>|]+/g, '').trim();
 async function exportPNG(fmts) {
   if (!canDraw() || !fmts.length) return;
-  const d = DESIGNS.find(x => x.id === CUR), name = d ? d.name : 'Design', host = document.createElement('div'), files = [];
-  host.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1'; document.body.appendChild(host);
+  const d = DESIGNS.find(x => x.id === CUR), name = d ? d.name : 'Design', host = exHost(), files = [];
   toast('Exporting…');
   try {
     for (const fmt of fmts) {
       const tmp = document.createElement('div'); host.appendChild(tmp);
       const r = layout(fmt, tmp, false, 1);
-      const cs = r.frames.map(fw => { const c = document.createElement('canvas'); c.setAttribute('content', 'drawable'); c.width = fmt.w; c.height = fmt.h; c.style.cssText = `display:block;width:${fmt.w}px;height:${fmt.h}px`; fw.setAttribute('drawable', ''); c.appendChild(fw); host.appendChild(c); return c; });
+      const cs = r.frames.map(fw => sheet(fw, fmt, host));
       tmp.remove(); mountLogos(host, false); mountIllos(host, false);
       await Promise.all([...host.querySelectorAll('img')].map(i => i.decode().catch(() => {}))); await document.fonts.ready; await new Promise(ok => setTimeout(ok, 600));
       for (const [k, c] of cs.entries()) { const blob = await drawTo(c); if (blob) files.push([blob, fileName(`${name} - ${fmt.name}${cs.length > 1 ? ` - ${fmt.unit} ${k + 1}` : ''}.png`)]); }
@@ -3058,9 +3092,39 @@ async function exportPNG(fmts) {
   } catch (err) { toast('Export stopped: this browser could not draw the design.'); host.remove(); return; }
   host.remove();
   if (!files.length) { toast('Nothing was exported.'); return; }
-  const one = files.length === 1, out = one ? files[0] : [await zipStore(files), fileName(`${name} - PNG.zip`)];
+  await handOver(files, name, 'PNG');
+}
+async function handOver(files, name, kind) {
+  const one = files.length === 1, out = one ? files[0] : [await zipStore(files), fileName(`${name} - ${kind}.zip`)];
   const ok = await giveFile(out[0], out[1]);
-  if (ok) toast(one ? `Exported ${out[1]}.` : `Exported ${files.length} PNGs in one zip.`);
+  if (ok) toast(one ? `Exported ${out[1]}.` : `Exported ${files.length} ${kind === 'PNG' ? 'PNGs' : 'videos'} in one zip.`);
+}
+async function exportMP4(fmts) {
+  if (!canDraw() || !fmts.length || EXV.busy) return;
+  const d = DESIGNS.find(x => x.id === CUR), name = d ? d.name : 'Design', host = exHost(), files = [], sec = EXV.sec, snap = structuredClone(S); let recs = [];
+  Object.assign(EXV, {busy: true, stop: false, done: 0}); exUI();
+  try {
+    const {recorder, FPS} = await import('./video.js'), n = sec * FPS;
+    for (const [j, fmt] of fmts.entries()) {
+      const clk = filmClock(), tmp = document.createElement('div'); host.appendChild(tmp);
+      const open = S; let r, cs; S = structuredClone(snap);   // the design as it was at the start, whatever is edited meanwhile
+      try {
+      r = layout(fmt, tmp, true); cs = r.frames.map(fw => { size(fw, 1); fw._fr.classList.add('film'); return sheet(fw, fmt, host); }); tmp.remove();
+      clk.to(0, host); mountLogos(host, true, clk); mountIllos(host, true, true, clk); r.frames.forEach(f => street(f._fr, fmt, clk));
+      } finally { S = open; }
+      await Promise.all([...host.querySelectorAll('img')].map(i => i.decode().catch(() => {}))); await document.fonts.ready; await new Promise(ok => setTimeout(ok, 700));   // the drawings and textures load meanwhile; the clock stands still
+      recs = await Promise.all(cs.map(() => recorder(fmt.w, fmt.h)));
+      for (let i = 0; i < n && !EXV.stop; i++) {
+        clk.to(i * 1000 / FPS, host);
+        await Promise.all(cs.map((c, k) => paintTo(c).then(() => recs[k].add(c, i)))); EXV.done = (j + (i + 1) / n) / fmts.length; exBar();
+      }
+      if (EXV.stop) break;
+      for (const [k, rec] of recs.entries()) files.push([await rec.file(), fileName(`${name} - ${fmt.name}${cs.length > 1 ? ` - ${fmt.unit} ${k + 1}` : ''}.mp4`)]);
+      recs.forEach(x => x.close()); recs = []; killLogos(host); host.innerHTML = '';
+    }
+  } catch (err) { console.error(err); EXV.stop = true; toast('The video could not be made in this browser. Try Chrome on a computer, or export a PNG.'); }
+  recs.forEach(x => x.close()); killLogos(host); host.remove(); const done = !EXV.stop; EXV.busy = false; exUI();
+  if (done && files.length) await handOver(files, name, 'MP4');
 }
 // hand a file to the viewer: the artifact viewer's downloads capability when it's there, a plain download link otherwise
 let DLS = null; try { if (window.claude && claude.use) claude.use('downloads').then(d => { DLS = d; }).catch(() => {}); } catch (e) {}
