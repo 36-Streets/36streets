@@ -5,7 +5,7 @@
     try {
       const r = await fetch('api/popups'); if (!r.ok) return;
       const { popups } = await r.json(); if (!popups?.length) return;
-      await Promise.all([load('link', { rel: 'stylesheet', href: 'popup/popup.css' }), load('script', { src: 'popup/popup.js' })]);
+      await Promise.all([load('link', { rel: 'stylesheet', href: 'popup/popup.css' }), load('script', { src: 'popup/popup.js' }), popups.some(p => p.code?.qr) && load('script', { src: 'popup/qr.js' })]);
       window.SitePopup.auto(popups);
     } catch {} // no pop-up is better than a broken page
   };

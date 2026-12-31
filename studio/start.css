@@ -1,6 +1,6 @@
 /* Studio's start screen and Designs view (start.js) */
 .app[hidden],.start[hidden]{display:none}html.tvmode .start{display:none!important}
-.top{min-height:68px;position:sticky;top:0;z-index:175}body:has(.fs:not([hidden])) .top{visibility:hidden}@media(max-width:900px){.top{position:relative}}
+.top{min-height:68px;position:sticky;top:0;z-index:175}body:has(.fs:not([hidden])) header.top{visibility:hidden}@media(max-width:900px){.top{position:relative}}
 .appbrand{padding:0;border:0;background:none;color:inherit}button.appbrand{border-radius:10px}
 .top h1{flex:none}
 .tback{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 14px 0 8px;border:1px solid rgba(240,240,238,.3);border-radius:10px;background:none;color:#f0f0ee;font:600 14px/1 Onest,system-ui,sans-serif}
