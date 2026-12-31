@@ -60,7 +60,7 @@ body:has(.app.pp) .toast{left:auto;right:18px}   /* off the panel's own buttons 
 #ppBox .hit{border-radius:10px;box-shadow:0 0 0 2.5px #0D99FF,0 0 0 9px color-mix(in srgb,#0D99FF 16%,transparent);background:color-mix(in srgb,#0D99FF 7%,transparent)}#ppBox .cp.hit,#ppBox .cr.hit{padding:0 8px;margin:4px -8px}#ppBox .cb>div:has(.hit){overflow:visible}
 /* Export for pop-ups (popup-export.js) */
 .pxroom{position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;z-index:-1}div.pxroom{width:960px;height:540px;overflow:hidden}
-fieldset.exm{border:0;padding:0;margin:0;min-width:0}.exm[hidden]{display:none}.exm .exr{min-height:44px}.exm .exr[hidden]{display:none}.exm .cseg{margin:0}.exm .exgo{min-height:46px}
+fieldset.exm{border:0;padding:0;margin:0;min-width:0}fieldset.exm:disabled{opacity:.5}.exm[hidden]{display:none}.exm .exr{min-height:44px}.exm .exr[hidden]{display:none}.exm .cseg{margin:0}.exm .exgo{min-height:46px}
 .pxs{display:grid;margin-top:4px}.pxs .tog{min-height:44px;margin:0}.pxl{border:0;padding:0;background:none;color:inherit;text-decoration:underline;font:inherit;min-height:28px}
 .pxb{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;font-size:13.5px}.pxbar{grid-column:1/-1;height:8px;border-radius:9px;background:var(--well);overflow:hidden}.pxbar i{display:block;height:100%;width:0;border-radius:9px;background:#0D99FF}
 .pxl0{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}.pxl0 figure{margin:0;display:grid;gap:8px;font-size:13px;color:var(--mute);flex:0 1 auto;min-width:0}.pxl0 canvas{display:block;height:min(66vh,620px);max-width:100%;border-radius:10px;background:var(--card);transition:opacity .2s}
