@@ -80,7 +80,7 @@ export function exporter({ B, BASE, ICONS, toast, box, stage, files, now }) {
     if (walls.size > 12) walls.clear(); walls.set(key, c); return c;
   }
 
-  /* One format, ready to paint: paint(ctx, ms, end) at any moment, `end` being when the pop-up starts to leave.
+  /* One format, ready to paint: paint(ctx, ms) at any moment. The pop-up comes in and stays: a video ends on the finished card.
      k = how much smaller than the real file the canvas is. */
   async function scene(f, k, moving) {
     const t = theme(), th = B.themes[t], c = await card(f.w > f.h), W = f.w, H = f.h, m = Math.min(W, H), [st, sr, sb, sl] = f.safe, [bg, la, lb, lo] = await Promise.all([wall(Math.round(W * k), Math.round(H * k), t), pic(BASE + B.textures.leafA).catch(() => null), pic(BASE + B.textures.leafB).catch(() => null), X.logo ? film(t, moving).catch(() => null) : null]);
@@ -91,17 +91,16 @@ export function exporter({ B, BASE, ICONS, toast, box, stage, files, now }) {
     const x0 = (W - c.w * z) / 2, cy = top + (room - (c.h + u + d) * z) / 2 + u * z;
     // logo, card and address stay together when there is room to spare
     const slack = Math.min((room - (c.h + u + d) * z) / 2, H * .5), pull = Math.max(0, slack - gap * .6), dc = c.held.type === 'announcement' ? 0 : pull;
-    return (x, ms, end = 1e9) => {
-      const fade = 1 - Math.min(1, Math.max(0, (ms - end) / 450));
+    return (x, ms) => {
       x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.imageSmoothingQuality = 'high'; x.drawImage(bg, 0, 0); x.scale(k, k);
       const sway = (i, w, l, tp, s, flip) => { if (!i) return; x.save(); x.globalCompositeOperation = 'multiply'; x.globalAlpha = B.surfaces.shadowAlpha[0] * .7; x.translate(l, tp); if (flip) x.scale(-1, -1); x.rotate(Math.sin(ms / 1000 * Math.PI * 2 / 10 + s) * .02); x.drawImage(i, -w * .06, -w * .06, w, w * i.naturalHeight / i.naturalWidth); x.restore(); };
       sway(la, m * 1.05, 0, 0, 0); sway(lb, m * 1.05, W, H, 2, true);
       if (lo) {
         const im = moving && ms < 1e6 ? lo.list?.[Math.min(lo.n - 1, Math.max(0, Math.floor((ms - 200) / 1000 * lo.fps)))] || lo.end : lo.end, mh = em * 2.9, wh = em * 1.2; let lx = (W - lw) / 2; const ly = y0 + dc * .9;
-        x.save(); x.globalAlpha = fade; if (im[1]) { const a = mh * im[0].width / im[0].height; x.drawImage(im[0], lx, ly, a, mh); lx += a + em * .5; x.drawImage(im[1], lx, ly + (mh - wh) / 2, wh * im[1].width / im[1].height, wh); } else x.drawImage(im[0], (W - mh * im[0].width / im[0].height) / 2, ly, mh * im[0].width / im[0].height, mh); x.restore();
+        x.save(); if (im[1]) { const a = mh * im[0].width / im[0].height; x.drawImage(im[0], lx, ly, a, mh); lx += a + em * .5; x.drawImage(im[1], lx, ly + (mh - wh) / 2, wh * im[1].width / im[1].height, wh); } else x.drawImage(im[0], (W - mh * im[0].width / im[0].height) / 2, ly, mh * im[0].width / im[0].height, mh); x.restore();
       }
-      if (has) { const a = ease((ms - 1500) / 900); x.save(); x.globalAlpha = Math.min(a, fade); x.fillStyle = th.tk; x.font = `600 ${fs}px ${B.fonts.body}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(C.site, W / 2, y1 - fs * .25 - dc * .9 + (1 - a) * fs); x.restore(); }
-      c.held.seek(ms, end); x.save(); x.translate(x0, cy); c.paint(x, z, ms, z * k); x.restore();
+      if (has) { const a = ease((ms - 1500) / 900); x.save(); x.globalAlpha = a; x.fillStyle = th.tk; x.font = `600 ${fs}px ${B.fonts.body}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(C.site, W / 2, y1 - fs * .25 - dc * .9 + (1 - a) * fs); x.restore(); }
+      c.held.seek(ms); x.save(); x.translate(x0, cy); c.paint(x, z, ms, z * k); x.restore();
     };
   }
 
@@ -113,23 +112,22 @@ export function exporter({ B, BASE, ICONS, toast, box, stage, files, now }) {
     const cs = [...stage.querySelectorAll('canvas')]; stage.classList.add('wait');
     try {
       const made = []; for (const [i, f] of l.entries()) { const c = cs[i], k = Math.min(1, Math.max(320, c.clientWidth * Math.min(2, devicePixelRatio)) / f.w); made.push([c, f, k, await scene(f, k, mp4)]); if (me !== turn) return; }
-      const all = (ms, end) => { for (const [c, f, k, paint] of made) { if (c.width !== Math.round(f.w * k) || c.height !== Math.round(f.h * k)) { c.width = Math.round(f.w * k); c.height = Math.round(f.h * k); } paint(c.getContext('2d'), ms, end); } };
+      const all = ms => { for (const [c, f, k, paint] of made) { if (c.width !== Math.round(f.w * k) || c.height !== Math.round(f.h * k)) { c.width = Math.round(f.w * k); c.height = Math.round(f.h * k); } paint(c.getContext('2d'), ms); } };
       stage.classList.remove('wait'); if (!mp4 || (still.matches && !X.again)) return all(1e6);
-      X.again = false; t0 = performance.now(); let last = -1; const loop = X.sec * 1000, end = leaves();
-      const tick = n => { if (me !== turn) return; const k = Math.floor((n - t0) / 1000 * FPS); if (k !== last) { last = k; all((k * 1000 / FPS) % loop, end); } if (still.matches && n - t0 > loop) return all(1e6); raf = requestAnimationFrame(tick); };
+      X.again = false; t0 = performance.now(); let last = -1; const loop = X.sec * 1000;
+      const tick = n => { if (me !== turn) return; const k = Math.floor((n - t0) / 1000 * FPS); if (k !== last) { last = k; all((k * 1000 / FPS) % loop); } if (still.matches && n - t0 > loop) return all(1e6); raf = requestAnimationFrame(tick); };
       if (me === turn) raf = requestAnimationFrame(tick);
     } catch (e) { console.error(e); if (me === turn) { stage.classList.remove('wait'); toast('The preview could not be drawn. Reload the page and try again.'); } }
   }
-  const leaves = () => X.sec * 1000 - 800;   // it leaves in 0.7 s, so the last frames are the bare wall it began with and the video loops
 
   /* ---------- the files ---------- */
   async function movie(f, step) {
-    const { Muxer, ArrayBufferTarget } = await import('./mp4-muxer.js'), paint = await scene(f, 1, true), c = Object.assign(document.createElement('canvas'), { width: f.w, height: f.h }), x = c.getContext('2d', { alpha: false }), n = X.sec * FPS, end = leaves();
+    const { Muxer, ArrayBufferTarget } = await import('./mp4-muxer.js'), paint = await scene(f, 1, true), c = Object.assign(document.createElement('canvas'), { width: f.w, height: f.h }), x = c.getContext('2d', { alpha: false }), n = X.sec * FPS;
     const mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: f.w, height: f.h, frameRate: FPS }, fastStart: 'in-memory' }); let bad = null;
     const enc = new VideoEncoder({ output: (chunk, meta) => mux.addVideoChunk(chunk, meta), error: e => { bad = e; } }); enc.configure(setup(f.w, f.h));
     try {
       for (let i = 0; i < n; i++) {
-        if (X.stop) return null; if (bad) throw bad; paint(x, i * 1000 / FPS, end);
+        if (X.stop) return null; if (bad) throw bad; paint(x, i * 1000 / FPS);
         const v = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(v, { keyFrame: i % (FPS * 2) === 0 }); v.close(); step((i + 1) / n);
         do await rest(); while (enc.encodeQueueSize > 4 && !bad);
       }

@@ -1,7 +1,7 @@
 /* 36 Streets homepage pop-ups: one renderer for the site and for Studio's preview.
    SitePopup.open(data, {base, onSubmit, onClose, animate, layout}) shows one now, replacing any open one (animate:false skips the entrance). SitePopup.auto(list, opts) applies the homepage rules.
    SitePopup.update(data, opts) changes the open one in place, touching only what differs (Studio's preview while someone types); it opens a new one if the type changed.
-   SitePopup.hold(data, {base, join, buttons}) builds one without playing it, for Studio's export: seek(ms) puts it anywhere between its entrance and its exit. Nothing in it can be tapped:
+   SitePopup.hold(data, {base, join, buttons}) builds one without playing it, for Studio's export: seek(ms) puts it at any moment of its entrance or the motion after it. Nothing in it can be tapped:
    no close button, a sign-up form becomes the line `join`, and buttons are left out unless `buttons` is true.
    data-k marks what each piece shows, as field or field.part. Studio's preview adds edit:true (buttons that don't act) and slots:['photo'|'pictures'] (a drop zone where that picture will go); neither is ever saved or sent to visitors.
    data: {id, type:'promo'|'photo'|'newsletter'|'announcement', heading, viet, text, fine, button:{label, link, note} (note = small text under it), button2: a second, outlined button with the same fields,
@@ -383,17 +383,17 @@
     film(a, type === 'announcement' ? 3150 : 1650).then(() => { if (!dlg._closing) a.forEach(x => x.cancel()); });
   }
   // out the way it came: illustrations duck behind the card, the loose pieces lift off, then the card leaves
-  function leave(dlg, type, hold) {
+  function leave(dlg, type) {
     const el = dlg.querySelector('.p-body').firstElementChild, IN = 'cubic-bezier(.6,0,.9,.4)', a = [], o = {fill: 'both', easing: IN};
     [...dlg.querySelectorAll('.p-mv.on')].reverse().forEach((mv, i) => a.push(mv.animate({transform: ['none', tuck(mv.parentNode)]}, {...o, duration: 300, delay: i * 28})));
     const s = dlg.querySelector('.p-stamp,.p-tag'); if (s) a.push(s.animate({scale: [1, 1.5], opacity: [1, 0]}, {...o, duration: 200}));
-    const x = dlg.querySelector('.p-x'); if (x) a.push(x.animate({scale: [1, .3], opacity: [1, 0]}, {...o, duration: 180}));
+    a.push(dlg.querySelector('.p-x').animate({scale: [1, .3], opacity: [1, 0]}, {...o, duration: 180}));
     inner(dlg).reverse().forEach((n, i) => a.push(n.animate({transform: ['none', 'translateY(22px)'], opacity: [1, 0]}, {...o, duration: 220, delay: i * 26})));
     dlg.querySelectorAll('.p-pics img').forEach((im, i) => a.push(im.animate({transform: ['none', 'translateY(90px) rotate(5deg)'], opacity: [1, 0]}, {...o, duration: 280, delay: 60 + i * 40})));
     const t = {...o, duration: 380, delay: 300};
     a.push(el.animate(type === 'announcement' ? {translate: ['0 0', `0 ${-innerHeight}px`]} : type === 'newsletter' ? {translate: ['0 0', '-70vw 18vh'], rotate: ['0deg', '-15deg']} : {translate: ['0 0', '0 140px'], opacity: [1, 0]}, t), dlg.animate({'--bd': [1, 0]}, {duration: 320, delay: 380, fill: 'both'}));
     dlg.querySelectorAll('.p-mv.on').forEach(mv => a.push(mv.animate({opacity: [1, 0]}, {duration: 60, delay: 440, fill: 'both'})));
-    return hold ? a : film(a, 700);
+    return film(a, 700);
   }
 
   async function post(email, hp, ms) {   // the site's own form handler (worker/index.js)
@@ -467,14 +467,10 @@
     document.body.append(dlg); dlg.setAttribute('open', '');   // not showModal(): it would take the cursor out of Studio's form
     void dlg.offsetWidth; await document.fonts.ready; dress(dlg, type, LAYOUT); sketch(dlg.querySelector('.p-box'), type === 'announcement' ? 12 : 20);
     await Promise.all([...dlg.querySelectorAll('.p-pics[data-n="1"] img')].map(trim)); await Promise.all([...dlg.querySelectorAll('.p-body img')].map(m => m.decode().catch(() => m.remove())));
-    const a = [...enter(dlg, type, true), ...await growHeld(dlg)], css = dlg.getAnimations({subtree: true}).filter(x => x instanceof CSSAnimation); let b = null, out = 0;
+    const a = [...enter(dlg, type, true), ...await growHeld(dlg)], css = dlg.getAnimations({subtree: true}).filter(x => x instanceof CSSAnimation);
     [...a, ...css].forEach(x => x.pause());
-    return {el: dlg, type, enter: Math.max(type === 'announcement' ? 3150 : 1650, growAt(dlg.querySelectorAll('.p-pc').length - 1) + 820), exit: 700,
-      seek(ms, end = Infinity) {   // end: when it starts to leave
-        for (const x of [...a, ...css]) x.currentTime = ms;
-        if (b && (ms < end || out !== end)) { b.forEach(x => x.cancel()); b = null; }
-        if (ms >= end) { if (!b) { b = leave(dlg, type, true); out = end; b.forEach(x => x.pause()); } b.forEach(x => { x.currentTime = ms - end; }); }
-      }, remove() { dlg.remove(); if (current === dlg) current = null; }};
+    return {el: dlg, type,
+      seek(ms) { for (const x of [...a, ...css]) x.currentTime = ms; }, remove() { dlg.remove(); if (current === dlg) current = null; }};
   }
 
   /* Homepage rules: one pop-up a visit, the first in the list that this visitor hasn't put away.
