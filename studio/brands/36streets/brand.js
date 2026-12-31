@@ -54,7 +54,7 @@ const SHORT = {
     'avocado-coffee': .023, 'espresso-tonic': .0238, 'milk-tea': .030},
   uploadWidth: 9,   // cm: an owner's own picture is treated as glass-sized until they nudge it
   title: 'Menu', titleScript: 'Thực đơn', badge: 'Fan favourite', badgeImg: 'heart-0.webp',
-  textures: {plaster: 'wall-plaster-768.webp', giay: 'wall-paper-768.webp', leafA: 'shadow-a.webp', leafB: 'shadow-c.webp', wood: ['wood-0.webp', 'wood-1.webp', 'wood-2.webp'], paper: 'paper-rip.webp', paperFill: '#EBE8E0', ticket: '../../../popup/ticket.webp'},   // paper: torn strip, paper above the rip, seamless 1464px repeat   // wood: white pen ink on alpha, 3 boil frames
+  textures: {plaster: 'wall-plaster-768.webp', giay: 'wall-paper-768.webp', leafA: 'shadow-a.webp', leafB: 'shadow-c.webp', wood: ['wood-0.webp', 'wood-1.webp', 'wood-2.webp'], paper: 'paper-rip.webp', paperFill: '#EBE8E0'},   // paper: torn strip, paper above the rip, seamless 1464px repeat   // wood: white pen ink on alpha, 3 boil frames
   // background illustrations: the website's line-drawn Lotties (3840x2160, stroke-only, recoloured by the theme in CSS).
   // Each file draws itself in from frame 0 to `rest`; `loop` = it has its own ambient motion from rest to the end (the spinning hats)
   tagline: [['One', 'Farm'], ['One', 'Sip'], ['One', 'Family']],

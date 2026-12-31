@@ -8,7 +8,7 @@
      promo: pictures:[{src, alt}] (1 to 3 cut-outs, or one {src, alt, full:true, focus:[x, y]}: a photo that fills the coloured side by itself), price (on the stamp), color:'red'|'navy'|'yellow', offer (as below; a stamped offer takes the price's stamp)
      photo and newsletter: photo:{src, alt, focus:[x, y] in % = the part to keep in view} (one finished picture, runs to the card's edges), side:'left'|'right'|'top' (phones always show it on top),
        color:'paper'|'red'|'navy'|'yellow' (the words' side), offer:{lead, big, after, was, now, style:'words'|'stamp'}, for example 'Save' '20% off' 'any bag of beans', with the old and new price
-     promo, photo and announcement: code: a promo code on a paper coupon, {kind:'text', text} or {kind:'qr', qr: what it says (needs qr.js), or src: an uploaded one}, with lead (the line above) and where:'both'|'online'|'shop'
+     promo, photo and announcement: code: a promo code in its own box, {kind:'text', text} or {kind:'qr', qr: what it says (needs qr.js), or src: an uploaded one}, with lead (the line above) and where:'both'|'online'|'shop'
      newsletter: thanks (without a photo it shows our street drawing)
      announcement: sign:'dark' (oiled wood on twine, the default)|'light' (painted metal on a chain), tag, pictures:[{src, alt}] (0 or 1),
      art: floating illustrations behind the card, one of SitePopup.themes ('coffee', 'landmarks', 'farm', 'tet', 'none'); left out = the design's own default} */
@@ -322,7 +322,7 @@
   const drop = (d, k, words) => (d.slots || []).includes(k) ? `<div class="p-drop" data-k="${k}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><b>${words}</b><span>Drop it here, or tap to choose</span></div>` : '';
   const pics = (d, base, max) => { const l = (d.pictures || []).slice(0, max), z = l.length ? '' : drop(d, 'pictures', 'Add a picture'); if (z) return `<div class="p-pics" data-n="0">${z}</div>`; return l.length ? `<div class="p-pics" data-n="${l.length}" data-k="pictures">${l.map(p => `<img src="${url(p.src, base)}" alt="${esc(p.alt)}">`).join('')}</div>` : ''; };
 
-  // the promo code on its coupon. A typed code can be copied with a tap; a QR code that holds a web address opens it, since nobody can scan their own screen
+  // the promo code in its box. A typed code can be copied with a tap; a QR code that holds a web address opens it, since nobody can scan their own screen
   const PLACE = {both: 'Online and in store', online: 'Online orders only', shop: 'In store only'}, COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM15 9V4H4v11h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function coupon(d, base) {
     const c = d.code; if (!c || !c.kind) return '';
@@ -360,6 +360,8 @@
     let svg = box.querySelector(':scope>.p-sk'); if (!svg) { box.insertAdjacentHTML('beforeend', '<svg class="p-sk" aria-hidden="true"></svg>'); svg = box.lastElementChild; }
     svg.setAttribute('viewBox', `0 0 ${w + 12} ${h + 12}`); svg.innerHTML = html;
   }
+
+  const draw = (dlg, R) => { sketch(dlg.querySelector('.p-box'), R); const t = dlg.querySelector('.p-tix'); if (t) sketch(t, 14); };   // the card, and the promo code's box on it
 
   // a lone picture is cropped to what's in it, so empty margins in a cut-out don't make it look small
   async function trim(im) {
@@ -442,7 +444,7 @@
       const next = mold(make[m.type](d, m.base)); sync(dlg.querySelector('.p-body').firstElementChild, m.body, next); m.body = next;
     } catch (_) { return open(d, opt); }
     if ((d.art || '') !== m.art) { m.art = d.art || ''; dlg.querySelector('.p-art').outerHTML = art(d, m.type, m.base, m.L); dress(dlg, m.type, m.L); fitArt(dlg); growArt(dlg, true); } else dress(dlg, m.type, m.L);
-    sketch(dlg.querySelector('.p-box'), m.R);
+    draw(dlg, m.R);
   }
 
   function open(d, opt = {}) {
@@ -451,7 +453,7 @@
     dlg.className = 'pop'; dlg.setAttribute('aria-labelledby', 'pop-h' + uid); dlg.innerHTML = `<div class="p-stage"><div class="p-rig">${art(d, type, esc(base), L)}<div class="p-body">${make[type](d, esc(base))}</div></div></div>`; dress(dlg, type, L); document.body.append(dlg); current = dlg;
     const t0 = performance.now(); root.style.overflow = 'hidden';
     dlg.showModal(); dlg.querySelector('h2').focus({preventScroll: true}); dlg.scrollTop = 0;
-    const box = dlg.querySelector('.p-box'), R = type === 'announcement' ? 12 : 20; dlg._made = {type, base: esc(base), L, R, art: d.art || '', body: mold(make[type](d, esc(base)))}; sketch(box, R); const ro = new ResizeObserver(() => { dress(dlg, type, L); sketch(box, R); fitArt(dlg); }); ro.observe(box);
+    const box = dlg.querySelector('.p-box'), R = type === 'announcement' ? 12 : 20; dlg._made = {type, base: esc(base), L, R, art: d.art || '', body: mold(make[type](d, esc(base)))}; draw(dlg, R); const ro = new ResizeObserver(() => { dress(dlg, type, L); draw(dlg, R); fitArt(dlg); }); ro.observe(box); const tix = box.querySelector('.p-tix'); if (tix) ro.observe(tix);
     dlg.querySelectorAll('.p-pics[data-n="1"] img').forEach(trim);
     if (opt.animate !== false) enter(dlg, type); fitArt(dlg); growArt(dlg, opt.animate !== false);
     const close = async (why, then) => { if (dlg._closing) return; dlg._closing = true; ro.disconnect(); if (opt.onClose) opt.onClose(why, d);
@@ -482,7 +484,7 @@
     dlg.className = 'pop'; dlg.innerHTML = `<div class="p-stage"><div class="p-rig">${art(d, type, base, LAYOUT)}<div class="p-body">${make[type](d2, base)}</div></div></div>`; current = dlg;
     dlg.querySelector('.p-x').remove(); const f = dlg.querySelector('form'); if (f) { const p = document.createElement('p'); p.className = 'p-text p-join'; p.textContent = opt.join || ''; f.replaceWith(p); }
     document.body.append(dlg); dlg.setAttribute('open', '');   // not showModal(): it would take the cursor out of Studio's form
-    void dlg.offsetWidth; await document.fonts.ready; dress(dlg, type, LAYOUT); sketch(dlg.querySelector('.p-box'), type === 'announcement' ? 12 : 20);
+    void dlg.offsetWidth; await document.fonts.ready; dress(dlg, type, LAYOUT); draw(dlg, type === 'announcement' ? 12 : 20);
     await Promise.all([...dlg.querySelectorAll('.p-pics[data-n="1"] img')].map(trim)); await Promise.all([...dlg.querySelectorAll('.p-body img')].map(m => m.decode().catch(() => m.remove())));
     const a = [...enter(dlg, type, true), ...await growHeld(dlg)], css = dlg.getAnimations({subtree: true}).filter(x => x instanceof CSSAnimation);
     [...a, ...css].forEach(x => x.pause());
