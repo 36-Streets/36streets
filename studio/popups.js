@@ -1,10 +1,11 @@
 /* Studio's Pop-ups page: make a homepage pop-up from a fixed design, preview it at computer and phone size, and choose its days.
    Loaded by index.html when the brand pack has `popups` (its server address, field list and preview page). Everything here is
    saved on the website's server, not in this browser, so it needs a sign-in. */
+import { exporter } from './popup-export.js';
 import { esc, section, part, fixed, row, extraRow, adds, pick, setPart, nameBar } from './controls.js';
 
 /* `titleBar` ({ name, placeholder, max, onName }, or null) puts the open pop-up's name in Studio's top bar; without it the panel shows the name itself. */
-export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, title: titleBar }) {
+export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, title: titleBar, files }) {
   const C = B.popups, $ = id => document.getElementById(id), box = $('ppBox'), stage = $('ppStage');
   const { TYPES, PLACES, missing } = await import(new URL(C.fields, document.baseURI));
   const ic = n => `<span class="ic">${ICONS[n]}</span>`;
@@ -426,11 +427,17 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
   // opening the preview's pop-up takes the focus: give it back to the control in use
   addEventListener('blur', () => setTimeout(() => { const a = P.typing; if (a && frames.includes(document.activeElement) && performance.now() - P.typed < 900) a.focus({ preventScroll: true }); }));   // after the switch, or the keys still go to the preview
   document.addEventListener('focusin', e => { if (!frames.includes(e.target)) P.typing = e.target; });
-  $('replay').addEventListener('click', () => { if (document.querySelector('.app.pp')) show2(true); });
+  $('replay').addEventListener('click', () => { if (document.querySelector('.app.px')) EX?.replay(); else if (document.querySelector('.app.pp')) show2(true); });
 
+  /* ---------- the Export panel ---------- */
+  const EX = files && $('pxm') && exporter({ B, BASE, ICONS, toast, box: $('pxm'), stage: $('pxStage'), files, now: () => {
+    const c = P.cur; if (!c) return null; const data = { id: 'export', type: c.type, ...c.data }, tint = TYPES[c.type].fields.find(f => f.kind === 'color')?.options.find(o => o[0] === c.data.color);
+    // only what would leave a hole in the picture stops an export; where a button goes doesn't matter here
+    return { id: c.id, title: title(c), data, art: c.data.art || '', face: tint?.[2] || '', paper: tint?.[0] === 'paper' || c.data.sign === 'light', need: missing(c.type, { ...c.data, button: { label: '-', link: '#menu' }, button2: null }) };
+  } });
   let asked = false;
   const firstLoad = () => { if (!asked) { asked = true; draw(); load(); } };
-  onTab(on => { if (on && !asked) firstLoad(); else if (on && P.state === 'ready') fit(); });
+  onTab((on, tab) => { EX?.open(on && tab === 'export'); if (on && !asked) firstLoad(); else if (on && P.state === 'ready') fit(); });
 
   /* for Studio's start screen */
   return {
