@@ -97,6 +97,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     for (const f of TYPES[type].fields) {
       const v = data[f.k]; if (!full(v)) continue; P.on.add(f.k);
       if (f.kind === 'offer') for (const [k] of f.parts) { if (v[k]) P.on.add(`${f.k}.${k}`); }
+      if (f.kind === 'code' && v.lead) P.on.add('code.lead');
       if (f.kind === 'button' && v.note) P.on.add(`${f.k}.note`);
     }
   }
@@ -117,6 +118,17 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
       const o = v || {}, [main, ...more] = f.parts, has = p => P.on.has(`${f.k}.${p[0]}`), cell = ([k, n, max, eg]) => field(`${at} data-s="${k}"`, o[k], max, n, eg) + (k === 'was' ? fromMenu(`${at} data-s="${k}"`) : '');
       return row(main[1], cell(main)) + more.filter(has).map(p => extraRow(`${f.k}.${p[0]}`, p[1], cell(p), ic('close'))).join('')
         + adds(more.filter(p => !has(p)).map(p => [`${f.k}.${p[0]}`, p[1]]), ic('plus')) + row('Shown as', pick('Shown as', o.style || 'words', f.options, `data-a="style" ${at}`));
+    }
+    if (f.kind === 'code') {
+      const c = v || {}, max = k => about(`code.${k}`), up = c.up || !!c.src;
+      return row('Type', pick('Type', c.kind, f.kinds, `data-a="ckind" ${at}`))
+        + (c.kind === 'text' ? row('Code', field(`${at} data-s="text" autocapitalize="characters" autocomplete="off" spellcheck="false"`, c.text, max('text').max, 'Promo code', max('text').eg))
+          : row('QR code', pick('QR code', up ? 'up' : 'make', [['make', 'Make one'], ['up', 'Upload']], `data-a="cfrom" ${at}`))
+            + (up ? `${c.src ? `<img class="pqr" src="${esc(c.src)}" alt="The QR code in use">` : ''}<button type="button" class="add${c.src ? '' : ' zone'}" data-a="upload" ${at}>${c.src ? `${ic('plus')}Upload another` : `${ic('image')}<b>Add the QR code</b><small>Drop the picture here, or tap to choose</small>`}</button>`
+              : row('It says', field(`${at} data-s="qr" autocapitalize="off" autocomplete="off" spellcheck="false"`, c.qr, max('qr').max, 'What the QR code says', max('qr').eg)) + '<p class="hint">A web address that phones open, or a code for the register to scan. Short ones scan best.</p>'))
+        + row('Works', pick('Works', c.where, f.places, `data-a="cwhere" ${at}`))
+        + (P.on.has('code.lead') ? extraRow('code.lead', 'Line above', field(`${at} data-s="lead"`, c.lead, max('lead').max, 'Line above the code', f.first[c.kind].lead), ic('close')) : adds([['code.lead', 'Line above']], ic('plus')))
+        + `<p class="hint">This shows the code. Set up the discount itself in ${esc(B.menu?.register || 'your register')}.</p>`;
     }
     const aim = p => { const [x, y] = p.focus || [50, 50]; return `<button type="button" class="pfocus" data-a="focus" ${at} aria-label="Part of the photo to keep in view. Tap it, or use the arrow keys."><img src="${esc(p.src)}" alt="" draggable="false"><i style="left:${x}%;top:${y}%"></i></button>
           <p class="hint">Tap the part that should always stay in view.</p>`; };
@@ -181,6 +193,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     if (key === 'end') { if (on) c.end = P.stash.end || plus(c.start > P.today ? c.start : P.today, 13); else { P.stash.end = c.end; c.end = ''; } }
     else if (on) {
       const f = fieldOf(key); if (full(P.stash[key])) c.data[key] = P.stash[key];
+      else if (f.kind === 'code') { c.data[key] = { ...f.first.text }; P.on.add('code.lead'); sample('code.text', about('code.text').eg); }
       else if (f.first) { c.data[key] = { ...f.first }; P.sample.set(`${key}.label`, f.first.label); } else if (f.kind === 'offer') { c.data[key] = { style: 'words' }; sample(`${key}.big`, f.parts[0][3]); }
       else if (f.kind) c.data[key] = f.kind === 'pictures' ? [] : undefined; else sample(key, f.eg);
     }
@@ -213,8 +226,11 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     c.type = type; c.data = d; P.base = structuredClone(d); P.err = ''; leaving = false; readOn(); const y = $('panel').scrollTop; drawEdit(); $('panel').scrollTop = y;
     drawStage(); show2(true); box.querySelector(`[data-a=layout][data-v=${type}]`).focus({ preventScroll: true });
   }
+  // a code as it is kept and shown: only what its kind uses, while the form remembers the rest in case someone switches back
+  const tidy = c => c?.kind && { kind: c.kind, lead: c.lead || '', where: c.where || 'both', ...(c.kind === 'text' ? { text: c.text || '' } : c.src ? { src: c.src } : { qr: c.up ? '' : c.qr || '' }) };
+  const plain = c => c.data.code ? { ...c.data, code: tidy(c.data.code) } : c.data;
   const dirty = () => !!P.cur && JSON.stringify(strip(P.cur)) !== P.was;
-  const strip = c => ({ type: c.type, name: c.name, start: c.start, end: c.end, data: Object.fromEntries(TYPES[c.type].fields.map(f => { const v = c.data[f.k]; return [f.k, !full(v) ? undefined : f.kind === 'button' ? { label: v.label || '', link: v.link || '', note: v.note || '' } : f.kind === 'offer' ? { style: v.style || 'words', ...Object.fromEntries(f.parts.map(([k]) => [k, v[k] || ''])) } : v]; })) });
+  const strip = c => ({ type: c.type, name: c.name, start: c.start, end: c.end, data: Object.fromEntries(TYPES[c.type].fields.map(f => { const v = c.data[f.k]; return [f.k, !full(v) ? undefined : f.kind === 'code' ? tidy(v) : f.kind === 'button' ? { label: v.label || '', link: v.link || '', note: v.note || '' } : f.kind === 'offer' ? { style: v.style || 'words', ...Object.fromEntries(f.parts.map(([k]) => [k, v[k] || ''])) } : v]; })) });
   // everything that depends on what was typed, without rebuilding the fields under the cursor
   function refresh() {
     const c = P.cur, s = P.saved, st = s ? status(s) : 'draft', on = ['live', 'waiting', 'scheduled'].includes(st), dis = P.busy ? ' disabled' : '';
@@ -242,10 +258,10 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
   async function save(change) {
     const c = P.cur; if (P.busy) return false; if (P.edit) { const k = P.edit; end(k); mirror(k); }
     if (change.on ?? P.saved?.on) {
-      const m = missing(c.type, c.data); if (c.end && c.end < (change.now ? P.today : c.start)) m.push(SAY.dates);
+      const m = missing(c.type, plain(c)); if (c.end && c.end < (change.now ? P.today : c.start)) m.push(SAY.dates);
       if (!c.start && !change.now) m.push('Choose the first day.');
       // nothing false goes up by accident: examples that nobody changed are named once, then a second tap means it
-      const eg = [...P.sample.keys()].filter(k => fieldOf(k.split('.')[0]) && !k.endsWith('.label') && (k === "heading" || P.on.has(k.replace(/\.big$/, ''))) && isSample(k)).map(k => about(k).name);
+      const eg = [...P.sample.keys()].filter(k => fieldOf(k.split('.')[0]) && !k.endsWith('.label') && (k === "heading" || P.on.has(k.replace(/\.(big|text)$/, ''))) && (k !== 'code.text' || P.cur.data.code.kind === 'text') && isSample(k)).map(k => about(k).name);
       if (!m.length && eg.length && P.agreed !== eg.join()) { P.agreed = eg.join(); m.push(`Still the example text: ${eg.join(', ')}. Change it, or tap again to use it as it is.`); }
       if (m.length) { P.err = m.join(' '); refresh(); $('ppE').scrollIntoView({ block: 'nearest' }); return false; }
     }
@@ -273,9 +289,10 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     P.show = show; show2(); drawCal(); fit();
   }
   function show2(force) { P.typed = performance.now();
-    if (!P.show) return; const d = { id: 'preview', type: P.show.type, ...P.show.data };
+    if (!P.show) return; const d = { id: 'preview', type: P.show.type, ...(P.cur ? plain(P.cur) : P.show.data) };
     if (P.cur) {   // the open one can be edited on the preview, and shows where a missing picture will go
       const [a, b] = P.edit.split('.'); d.edit = true; d.slots = TYPES[d.type].fields.filter(f => (f.kind === 'photo' || f.kind === 'pictures') && !full(d[f.k]) && (f.need || P.on.has(f.k))).map(f => f.k);
+      if (d.code?.kind === 'qr' && !d.code.src && !d.code.qr) d.slots.push('code');
       if (a && !val(P.edit)) d[a] = b ? { ...d[a], [b]: '\u200b' } : '\u200b';   // an emptied text keeps its place while someone is in it
     }
     const k = JSON.stringify([d, P.sel]);
@@ -324,19 +341,21 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
   const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; let upField = '';
   input.addEventListener('change', () => { const f = input.files[0]; input.value = ''; if (f) take(f, upField); });
   async function take(f, upField) {
-    const c = P.cur, fd = c && fieldOf(upField), photo = fd?.kind === 'photo' || fd?.photo; if (!fd) return; P.err = '';
+    const c = P.cur, fd = c && fieldOf(upField), photo = fd?.kind === 'photo' || fd?.photo, qr = fd?.kind === 'code'; if (!fd) return; P.err = '';
     if (!photo && fd.max > 1 && c.data[upField]?.length >= fd.max) { P.err = `There is room for ${fd.max} pictures. Remove one first.`; return refresh(); }
     if (!fd.need && !P.on.has(upField)) flip(upField, true);
     try {
-      let pic; try { pic = photo ? await shrinkPhoto(f, TYPES[c.type].fields.find(f => f.kind === 'color')?.options.find(o => o[0] === c.data.color)?.[2] || '#fff') : await (await fetch((await shrinkImage(f)).data)).blob(); } catch { throw new Problem('not_a_picture'); }
+      let pic; try { pic = qr ? await shrinkPhoto(f, '#fff') : photo ? await shrinkPhoto(f, TYPES[c.type].fields.find(f => f.kind === 'color')?.options.find(o => o[0] === c.data.color)?.[2] || '#fff') : await (await fetch((await shrinkImage(f)).data)).blob(); } catch { throw new Problem('not_a_picture'); }
       const { src } = await call('images', { method: 'POST', body: pic });
       if (P.cur !== c) return;
+      if (qr) { Object.assign(c.data[upField], { kind: 'qr', up: true, src }); P.err = ''; return redo(upField); }
       if (fd.photo) { const l = c.data[upField] || []; if (!whole(fd, l)) P.stash[`${upField}.cut`] = l; c.data[upField] = [{ src, alt: '', full: true, focus: [50, 50] }]; }   // it takes the space; the cut-outs wait until it is removed
       else if (photo) c.data[upField] = { src, alt: '', focus: [50, 50] }; else addPic(c, upField, { src, alt: '' }); P.err = ''; redo(upField);
     } catch (e) { if (P.cur === c) { P.err = say(e); refresh(); } }
   }
   let leaving = false;
   const press = b => { leaving = false; P.err = ''; b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  const again = (a, v) => { leaving = false; P.err = ''; redo('code'); box.querySelector(`[data-a=${a}][data-v=${v}]`)?.focus({ preventScroll: true }); };   // the fields under a choice changed with it
   const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
   const create = (type = Object.keys(TYPES)[0], data) => open({ id: newId(), type, name: freshName(), on: false, start: P.today, end: '', data: structuredClone(data || TYPES[type].start) }, true);
   /* ---------- editing on the preview: tap a piece there and its field lights up here; both follow each other ---------- */
@@ -384,6 +403,10 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     color: b => { P.cur.data[b.dataset.f] = b.dataset.v; press(b); refresh(); show2(); },
     choose: b => { P.cur.data[b.dataset.f] = b.dataset.v; press(b); refresh(); show2(); },
     style: b => { (P.cur.data[b.dataset.f] ||= {}).style = b.dataset.v; press(b); refresh(); show2(); },
+    // a line above that nobody changed follows the kind of code
+    ckind: b => { const c = P.cur.data.code, F = fieldOf('code').first, v = b.dataset.v; if (c.kind === v) return; if (c.lead === F[c.kind].lead) c.lead = F[v].lead; c.kind = v; if (v === 'text' && !c.text) sample('code.text', about('code.text').eg); again('ckind', v); },
+    cfrom: b => { const c = P.cur.data.code, up = b.dataset.v === 'up'; if (up === !!(c.up || c.src)) return; if (up) c.src = P.stash['code.src']; else { P.stash['code.src'] = c.src; delete c.src; } c.up = up; again('cfrom', b.dataset.v); },
+    cwhere: b => { P.cur.data.code.where = b.dataset.v; press(b); refresh(); show2(); },
     layout: b => layout(b.dataset.v),
     upload: b => { upField = b.dataset.f; input.click(); },
     focus: (b, e) => { if (!e.detail) return; const q = b.getBoundingClientRect(); setFocus(b, (e.clientX - q.left) / q.width * 100, (e.clientY - q.top) / q.height * 100); },   // detail 0 = Enter or Space, which has no place
@@ -431,9 +454,9 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
 
   /* ---------- the Export panel ---------- */
   const EX = files && $('pxm') && exporter({ B, BASE, ICONS, toast, box: $('pxm'), stage: $('pxStage'), files, now: () => {
-    const c = P.cur; if (!c) return null; const data = { id: 'export', type: c.type, ...c.data }, tint = TYPES[c.type].fields.find(f => f.kind === 'color')?.options.find(o => o[0] === c.data.color);
+    const c = P.cur; if (!c) return null; const data = { id: 'export', type: c.type, ...plain(c) }, tint = TYPES[c.type].fields.find(f => f.kind === 'color')?.options.find(o => o[0] === c.data.color);
     // only what would leave a hole in the picture stops an export; where a button goes doesn't matter here
-    return { id: c.id, title: title(c), data, art: c.data.art || '', face: tint?.[2] || '', paper: tint?.[0] === 'paper' || c.data.sign === 'light', need: missing(c.type, { ...c.data, button: { label: '-', link: '#menu' }, button2: null }) };
+    return { id: c.id, title: title(c), data, art: c.data.art || '', face: tint?.[2] || '', paper: tint?.[0] === 'paper' || c.data.sign === 'light', need: missing(c.type, { ...plain(c), button: { label: '-', link: '#menu' }, button2: null }) };
   } });
   let asked = false;
   const firstLoad = () => { if (!asked) { asked = true; draw(); load(); } };

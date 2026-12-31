@@ -297,6 +297,10 @@ textarea.fi{resize:vertical;line-height:1.4}
 .plg>.win{width:100%;height:100%}.plg .lockup{height:100%}
 .pimg img{width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 1.2cqmin 1.4cqmin rgba(0,0,0,.18))}
 .pstamp svg{width:100%;height:100%;rotate:-11deg;overflow:visible;filter:drop-shadow(0 .5cqmin .8cqmin rgba(0,0,0,.22))}
+.tix{position:relative;isolation:isolate;box-sizing:border-box;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;color:#333132;font-family:var(--fb);line-height:1.2;background:var(--tkt,#FFFBF7)}
+.tix::before{content:"";position:absolute;z-index:-1;inset:0;border:1.6em solid transparent;border-image:var(--tki,none) 66 fill stretch}
+.tix b{font-family:var(--fd);font-weight:400;color:#AB221C;white-space:nowrap;line-height:1.2}.pe .tix small{display:block;color:inherit;font-size:.95em;white-space:nowrap}.pe .tix small.l{font-size:1.1em;font-weight:600}
+.tix.q{flex-direction:row;gap:.9em}.tix.q div{display:grid;gap:.25em;text-align:left}.tix.q small.l{font-size:1.4em}.tix img{display:block;background:#fff;object-fit:contain}
 .live .pe{animation:pein 1s steps(24,end) both;animation-delay:calc(var(--i)*.09s + .3s)}
 .live .pe.pimgw{animation-name:pdrop}
 @keyframes pein{from{opacity:0;translate:0 2.5cqh}}
@@ -525,7 +529,7 @@ textarea.fi{resize:vertical;line-height:1.4}
 .exf{display:grid;gap:2px}.exr{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:6px 4px;border-radius:8px;font-size:14px;cursor:pointer}.exr:hover{background:var(--well)}.exr small{color:var(--mute);font-size:12px}
 .exgo{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;border:0;border-radius:10px;background:#0D99FF;color:#fff;font-weight:600;font-size:14px}.exgo:disabled{opacity:.45}.exgo svg{width:18px;height:18px}
 .exm .hint{margin:0}.tvbox{display:grid;gap:8px;margin-top:10px;padding-top:14px;border-top:1px solid var(--line)}.tvrow{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;font-size:14px}.tvrow button{display:inline-flex;align-items:center;gap:6px;min-height:34px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:0 10px;font-size:13px}.tvrow svg{width:15px;height:15px}
-html.tvmode,html.tvmode body{background:#000;cursor:none;overflow:hidden}html.tvmode .top,html.tvmode .app,html.tvmode .fsx,html.tvmode .toast{display:none!important}html.tvmode .fs{background:#000}.exk button:disabled{opacity:.45;cursor:not-allowed}
+html.tvmode,html.tvmode body{background:#000;cursor:none;overflow:hidden}html.tvmode header.top,html.tvmode .app,html.tvmode .fsx,html.tvmode .toast{display:none!important}html.tvmode .fs{background:#000}.exk button:disabled{opacity:.45;cursor:not-allowed}
 
 /* ---------- Library (Billy, Dec 13): brand products + the owner's uploads, each with its details; drag onto the board ---------- */
 #libList h3{display:flex;justify-content:space-between;align-items:baseline}#libList h3 small{font-weight:400;color:var(--mute);font-size:12px}
@@ -666,6 +670,7 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
 <script src="../menu/menu.js"></script>
 <script src="brands/36streets/brand.js"></script>
 <script src="menu-live.js"></script>
+<script src="../popup/qr.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -965,6 +970,10 @@ function mosaicHtml(list, ctr, fmt) {
    logo mark, products in a row with script labels: Coffee Flight). Positions are worked out in frame pixels from the
    safe area, so every format gets the same design, just re-proportioned. Text is sized to fill its slot (never past it),
    images are only resized to fit their slot (owner can nudge 85-115%), never stretched or freely moved. */
+/* The promo code of a promo: the same object as on a pop-up (CODE in popup/fields.js), plus on, up (an uploaded QR picture) and
+   that picture's place in the Library (aid). It sits on a paper ticket, so it reads and scans on any ground. */
+const CWHERE = {both: 'Online and in store', online: 'Online orders only', shop: 'In store only'}, CLEAD = {text: 'Use this code', qr: 'Scan this code'};
+const codeOf = () => { const c = S.promo.code; if (!c || !c.on) return null; const text = c.kind === 'text' ? (c.text || '').trim() : '', src = c.kind === 'qr' ? (c.up ? c.src : QRPic(c.qr)) || '' : ''; return text || src ? {text, src, lead: (c.lead || '').trim(), where: CWHERE[c.where] || CWHERE.both} : null; };
 const PT = {
   single: {n: 'Single product', d: 'One product with its name in script, logo above. From the Coconut Coffee posts.', max: 1, def: ['dua']},
   spread: {n: 'Spread', d: 'Two or three products grouped under a big logo, brand line below. From the egg coffee, waffle and panini promo.', max: 3, def: ['panini', 'trung', 'waffle']},
@@ -1057,6 +1066,13 @@ function promoLayout(fmt, th) {
     cb = 'prod:0'; if (!p.src) return null; const s = Math.min(1.15, Math.max(.85, sc || 1));
     let w = Math.min(bw, bh * p.ar), h = w / p.ar; w *= s; h *= s;
     return put(bx + bw / 2 - w / 2, by + bh - h, w, h, `<img src="${p.src}" alt="">`, 'pimg', 'img' + (z || 1));
+  };
+  const code = S.type === 'promo' && codeOf(), cAr = code && (code.src ? 2.25 : 2.75);
+  const ticket = (cx, y, maxW, maxH) => {   // -> its height
+    cb = 'code'; const h = Math.min(maxH, maxW / cAr), w = h * cAr, f = h / 7.6, lead = code.lead ? `<small class="l">${esc(code.lead)}</small>` : '', where = `<small>${esc(code.where)}</small>`;
+    const say = code.src ? Math.min(1, (w - h - 1.6 * f) / Math.max(1, tw(code.lead, `600 ${f * 1.4}px ${B.fonts.body}`), tw(code.where, `400 ${f * .95}px ${B.fonts.body}`))) : 1;
+    const q = h - 2.9 * f, big = code.text && Math.min(f * 2.4, (w - 4.4 * f) / tw(code.text, `400 100px ${FD}`) * 100);
+    put(cx - w / 2, y, w, h, `<div class="tix${code.src ? ' q' : ''}" style="font-size:${f.toFixed(1)}px${B.textures.ticket ? `;--tkt:none;--tki:url(${BASE}${B.textures.ticket})` : ''}">${code.src ? `<img src="${esc(code.src)}" alt="QR code" style="width:${q.toFixed(1)}px;height:${q.toFixed(1)}px"><div style="font-size:${say.toFixed(3)}em">${lead}${where}</div>` : `${lead}<b style="font-size:${big.toFixed(1)}px">${esc(code.text)}</b>${where}`}</div>`, 'ptix', 'text'); return h;
   };
   const scs = promoImgs().map(x => x.sc);
   const stamp = (cx, cy, d) => price && (cb = 'price') && put(cx - d / 2, cy - d / 2, d, d, stampSvg(price, th), 'pstamp', 'stamp');
@@ -1173,7 +1189,8 @@ function promoLayout(fmt, th) {
     const cx = U / 2; let gap = V * .04;
     /* One composition: the header group (logo, headline, subhead) and the product group sit a fixed gap apart, and the
        pair is centred between the top and the brand line. The price stamp is placed afterwards and never moves them. */
-    const bottom = V - tagH - (tagH ? V * .03 : 0);
+    const foot = V - tagH - (tagH ? V * .03 : 0), cMax = V * (code && code.src ? .19 : .14), up = code && paperSide() === 'top';   // the code goes on the paper half
+    const bottom = code && !up ? foot - Math.min(cMax, U * .8 / cAr) - V * .025 : foot; if (code && !up) ticket(cx, bottom + V * .025, U * .8, cMax);
     if (tagH) tagline(cx, V - tagH, U * .8, tagH);
     const shift = (a, b, dy) => { for (let k = a; k < b; k++) out[k].y += dy; };
     const span = (a, b) => [Math.min(...out.slice(a, b).map(e => e.y - Y0)), Math.max(...out.slice(a, b).map(e => e.y - Y0 + e.h))];
@@ -1188,6 +1205,7 @@ function promoLayout(fmt, th) {
       if (head) { if (y) y += V * .025; y += headline(cx, y, U * .92, V * .09); }
       if (sub) { if (y) y += V * .012; y += subline(cx, y, U * .8, V * .028); }
     }
+    if (up) { if (y) y += V * .02; y += ticket(cx, y, U * .8, cMax); }
     const sd = U * .2, rowStamp = P.tpl === 'headline' && price;   // a row has labels on top: its stamp gets its own room in the gap
     if (rowStamp) gap = Math.max(gap, sd * .95);
     const g1 = out.length, room = bottom - top0 - y - gap;
@@ -1198,7 +1216,7 @@ function promoLayout(fmt, th) {
       label(cx, (r ? r.y + r.h : y + gap + ph) + V * .012, U * .8, V * .07, V * .028, p, 'down');
     } else cluster(U * .06, y + gap, U * .88, Math.min(room, U * 1.05, V * .56));
     const g2 = out.length;
-    if (g2 > g1) { const [pt] = span(g1, g2); shift(g1, g2, y + gap - pt); }
+    if (g2 > g1 && (!code || P.tpl === 'single')) { const [pt] = span(g1, g2); shift(g1, g2, y + gap - pt); }   // with a code there is no room to spare for clear margins
     const [, pb] = g2 > g0 ? span(g0, g2) : [0, y];
     shift(g0, g2, top0 + Math.max(0, (bottom - top0 - pb) / 2));
     if (g2 > g1) { const [pt] = span(g1, g2); if (rowStamp) stamp(U * .84, pt - gap / 2, sd); else stamp(U * .84, pt + U * .07, sd); }
@@ -1210,16 +1228,19 @@ function promoLayout(fmt, th) {
       if (sub) y += subline(cx, y, U * .6, V * .045) + V * .015;
       if (tagH) tagline(cx, V - tagH, U * .5, tagH);
       const rb = V - tagH - (tagH ? V * .03 : 0);
-      row(U * .14, y, U * .72, rb - y, [V * .075, V * .03]);
-      stamp(U * .93, V * .58, V * .24);
+      if (code) {   // the products move over, the code takes the right side
+        const tw2 = U * .29, th2 = Math.min(V * .3, tw2 / cAr), ty = y + (rb - y - th2) / 2 + (price ? V * .1 : 0);
+        row(0, y, U * .67, rb - y, [V * .075, V * .03]); ticket(U - tw2 / 2, ty, tw2, V * .3); stamp(U - tw2 / 2, ty - V * .13, V * .22);
+      } else { row(U * .14, y, U * .72, rb - y, [V * .075, V * .03]); stamp(U * .93, V * .58, V * .24); }
     } else {
       const colW = U * (P.tpl === 'spread' ? .4 : .44), cx = colW / 2;
-      const lh = corner ? 0 : head ? (sub ? V * .2 : V * .24) : V * .34, hh = head ? V * .2 : 0, sh = sub ? V * .05 : 0;
-      const tot = lh + (head ? V * .04 + hh : 0) + (sub ? V * .025 + sh : 0) + (tagH ? V * .06 + tagH : 0);
+      const lh = corner ? 0 : head ? (sub ? V * .2 : V * .24) : V * .34, hh = head ? V * .2 : 0, sh = sub ? V * .05 : 0, cMax = V * (code && code.src ? .26 : .2), ch = code ? Math.min(cMax, colW * .92 / cAr) : 0;
+      const tot = lh + (head ? V * .04 + hh : 0) + (sub ? V * .025 + sh : 0) + (tagH ? V * .06 + tagH : 0) + (code ? ch + V * .035 : 0);
       let y = top0 + Math.max(0, (V - top0 - tot) / 2);
       if (lh) { stackLogo(cx, y, lh); y += lh + V * .04; }
       if (head) y += headline(cx, y, colW * .96, hh) + V * .025;
       if (sub) y += subline(cx, y, colW * .9, sh) + V * .025;
+      if (code) y += V * .01 + ticket(cx, y + V * .01, colW * .92, cMax) + V * .025;
       if (tagH) tagline(cx, y + V * .035, colW * .9, tagH);
       const rx = colW + U * .03, rw = U - rx;
       if (P.tpl === 'single') {
@@ -1955,11 +1976,11 @@ const AL = (() => {
   return {sync, place, reveal};
 })();
 // uploaded pictures are shrunk to 900px and re-encoded as WebP (JPEG if the browser can't), so they stay small
-async function shrinkImage(file) {
+async function shrinkImage(file, under) {   // under: a colour behind see-through parts
   const url = URL.createObjectURL(file), img = new Image(); img.src = url; await img.decode();
   const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
   c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+  const x = c.getContext('2d'); if (under) { x.fillStyle = under; x.fillRect(0, 0, c.width, c.height); } x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
   let blob = await new Promise(r => c.toBlob(r, 'image/webp', .82));
   if (!blob || blob.type !== 'image/webp') blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
   const data = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
@@ -2275,6 +2296,18 @@ $('bumpBox').addEventListener('click', e => { const b = e.target.closest('button
 $('bumpBox').addEventListener('change', e => { if (e.target.dataset.ba === 'anim') { S.bump.anim = e.target.checked; save(); render(true); return; } if (e.target.dataset.ba === 'tag') { S.bump.tag = e.target.checked; save(); render(true); } });
 /* ---------- promo content panel ---------- */
 let pupFor = -1;
+const codeOn = on => { const P = S.promo; P.code = P.code || {kind: 'text', text: 'WELCOME10', lead: CLEAD.text, where: 'both'}; P.code.on = on; };
+function codeHtml() {   // the same controls as a pop-up's promo code
+  const c = S.promo.code || {}, seg = (k, name, v, o) => `<div class="cr" data-sec="code"><span>${name}</span><div class="seg cseg" role="group" aria-label="${name}">${o.map(([id, n]) => `<button type="button" data-pa="${k}" data-v="${id}" aria-pressed="${v === id}">${n}</button>`).join('')}</div></div>`;
+  const line = (k, name, v, max, eg, more = '') => `<label class="cr" data-sec="code"><span>${name}</span><input class="fi" data-pa="${k}" maxlength="${max}" value="${esc(v || '')}" placeholder="${esc(eg)}" autocomplete="off" spellcheck="false"${more}></label>`;
+  return `<label class="tog" data-sec="code"><span>Promo code</span><input type="checkbox" data-pa="con" role="switch"${c.on ? ' checked' : ''}><i></i></label>` + (!c.on ? '' :
+    seg('ckind', 'Type', c.kind, [['text', 'Typed code'], ['qr', 'QR code']]) +
+    (c.kind === 'text' ? line('code', 'Code', c.text, 20, 'WELCOME10', ' autocapitalize="characters"')
+      : seg('cfrom', 'QR code', c.up ? 'up' : 'make', [['make', 'Make one'], ['up', 'Upload']]) + (c.up ? `<div class="cup" data-sec="code">${c.src ? `<img class="pqr" src="${esc(c.src)}" alt="The QR code in use">` : ''}<button type="button" class="add" data-pa="cup">${ic(c.src ? 'plus' : 'image')}${c.src ? 'Upload another' : 'Add the QR code'}</button></div>`
+        : line('cqr', 'It says', c.qr, 200, '36streetsofficial.com', ' autocapitalize="off"') + '<p class="hint" data-sec="code">A web address that phones open, or a code for the register to scan. Short ones scan best.</p>')) +
+    seg('cwhere', 'Works', c.where, [['both', 'Both'], ['online', 'Online'], ['shop', 'In store']]) + line('clead', 'Line above', c.lead, 24, 'Leave empty for none') +
+    `<p class="hint" data-sec="code">This shows the code. Set up the discount itself in ${esc(B.menu?.register || 'your register')}.</p>`);
+}
 function promoUI() {
   const P = S.promo, t = PT[P.tpl], list = promoImgs(), all = S.promo.imgs[P.tpl];
   const opts = (sel) => S.items.filter(x => !S.gone.includes(x.id) && (x.src || base(x).img)).map(x => `<option value="${x.id}"${x.id === sel ? ' selected' : ''}>${esc(x.en || base(x).en)}</option>`).join('');
@@ -2284,6 +2317,7 @@ function promoUI() {
     <label class="fl" data-sec="price">Price stamp<div class="szr pr1"><span class="cur">$</span><input class="fi" data-pa="price" value="${esc(money(P.price))}" inputmode="decimal" placeholder="Optional"></div></label>
     <label class="fl" data-sec="price">Price comes from<select class="fi" data-pa="from"><option value="">What I type</option>${S.items.filter(x => BY[x.id] && (LM.sells(S, x) || (P.from && P.from.id === x.id))).map(x => BY[x.id].sizes.map(([z]) => `<option value="${x.id}|${esc(z)}"${P.from && P.from.id === x.id && P.from.size === z ? ' selected' : ''}>${esc(x.en)}${isSize(z) ? ' ' + esc(z) : ''}, $${money(LM.price(S, x.id, z))}</option>`).join('')).join('')}</select></label>
     <div data-sec="price">${shopHtml()}</div>
+    ${codeHtml()}
     <label class="tog" data-sec="tag"><span>Brand line (${esc((B.tagline || []).map(p => p.join(' ')).join(' · '))})</span><input type="checkbox" data-pa="tag" role="switch"${P.tag ? ' checked' : ''}><i></i></label>
     <div class="fonly" data-sec="logo"><p class="lab">Logo</p><div class="seg">${[['stack', 'Stacked, centred'], ['corner', 'Side by side, top-left']].map(([v, n]) => `<button type="button" data-pa="logo" data-v="${v}" aria-pressed="${P.logo === v}">${n}</button>`).join('')}</div></div>
     <h3 data-sec="prods">Products <small class="cnt">${list.length} of ${t.max}</small></h3>
@@ -2300,6 +2334,7 @@ function promoUI() {
 $('promoBox').addEventListener('input', e => {
   const t = e.target, a = t.dataset.pa, P = S.promo, L = S.promo.imgs[P.tpl]; if (!a) return;
   if (a === 'head' || a === 'sub') P[a] = t.value;
+  if (a === 'code') P.code.text = t.value; if (a === 'cqr') P.code.qr = t.value; if (a === 'clead') P.code.lead = t.value;
   if (a === 'price') { const v = t.value.trim().replace(/^\$/, ''), n = parseFloat(v); P.price = v === '' ? '' : isFinite(n) ? n : P.price; delete P.from; $('promoBox').querySelector('[data-pa="from"]').value = ''; }
   if (a === 'vn' || a === 'en') L[+t.dataset.k][a] = t.value;
   if (a === 'sc') { L[+t.dataset.k].sc = +t.value / 100; t.nextElementSibling.textContent = t.value + '%'; }
@@ -2308,6 +2343,7 @@ $('promoBox').addEventListener('input', e => {
 $('promoBox').addEventListener('change', e => {
   const t = e.target, a = t.dataset.pa, P = S.promo, L = S.promo.imgs[P.tpl]; if (!a) return;
   if (a === 'tag') P.tag = t.checked;
+  if (a === 'con') { codeOn(t.checked); promoUI(); if (SEL === 'code' && !t.checked) deselect(); $('promoBox').querySelector('[data-pa="con"]').focus(); }
   if (a === 'from') { const [id, size] = t.value.split('|'); if (id) { P.from = {id, size}; LM.sync(S); } else delete P.from; promoUI(); $('promoBox').querySelector('[data-pa="from"]').focus(); }
   if (a === 'pid' && t.value) { const p = L[+t.dataset.k]; L[+t.dataset.k] = {id: t.value, sc: p.sc || 1}; promoUI(); }
   save(); render(true);
@@ -2319,10 +2355,18 @@ $('promoBox').addEventListener('click', e => {
   if (a === 'padd' && L.length < PT[P.tpl].max) { const used = L.map(p => p.id); const nx = S.items.find(x => shown(x) && base(x).img && !used.includes(x.id)); L.push({id: nx ? nx.id : L[0].id, sc: 1}); }
   if (a === 'pup') { pupFor = k; $('pfile').click(); return; }
   if (a === 'logo') { P.logo = b.dataset.v; syncUI(); }
-  save(); promoUI(); render(true);
+  if (a === 'cup') { pupFor = 'code'; $('pfile').click(); return; }
+  const c = P.code, v = b.dataset.v;
+  if (a === 'ckind' && c.kind !== v) { if (c.lead === CLEAD[c.kind]) c.lead = CLEAD[v]; c.kind = v; }
+  if (a === 'cfrom') c.up = v === 'up'; if (a === 'cwhere') c.where = v;
+  save(); promoUI(); render(true); if (/^c(kind|from|where)$/.test(a)) $('promoBox').querySelector(`[data-pa="${a}"][data-v="${v}"]`)?.focus({preventScroll: true});
 });
 $('pfile').addEventListener('change', async e => {
-  const f = e.target.files[0], L = S.promo.imgs[S.promo.tpl]; e.target.value = ''; if (!f || !L[pupFor]) return;
+  const f = e.target.files[0], L = S.promo.imgs[S.promo.tpl]; e.target.value = ''; if (!f || !(pupFor === 'code' || L[pupFor])) return;
+  if (pupFor === 'code') {
+    try { const {data, ar} = await shrinkImage(f, '#fff'), a = await assetPut({id: newAid(), src: data, ar, en: 'QR code', vn: '', desc: '', kind: 'picture', sz: [['', '']], cm: 0, t: Date.now()}); if (!a) throw 0; Object.assign(S.promo.code, {aid: a.id, src: a.src, up: true}); save(); promoUI(); render(true); libUI(); }
+    catch (err) { toast('That picture could not be used. Try a JPG, PNG or WebP.'); } return;
+  }
   try { const {data, ar} = await shrinkImage(f), p = L[pupFor], pc = promoPic(p), a = await assetPut({id: newAid(), src: data, ar, en: pc.en || '', vn: pc.vn || '', desc: '', kind: 'product', sz: [['', '']], cm: 0, t: Date.now()}); if (!a) throw 0; L[pupFor] = {aid: a.id, src: a.src, ar, sc: p.sc || 1, en: pc.en, vn: pc.vn}; save(); promoUI(); render(true); libUI(); }
   catch (err) { toast('That picture could not be used. Try a JPG, PNG or WebP.'); }
 });
@@ -2342,10 +2386,10 @@ const bName = b => {
   if (b.startsWith('prod:')) { const k = +b.slice(5), p = promoImgs()[k]; return p ? (promoPic(p).en || `Product ${k + 1}`) : `Product ${k + 1}`; }
   if (b.startsWith('item:')) { const x = itemOf(b); return x ? x.en || base(x).en : 'Item'; }
   if (b.startsWith('cat:')) return (catName(b.slice(4)) || 'Group') + ' (group)';
-  return {head: 'Headline', sub: 'Subhead', price: 'Price', tag: 'Brand line', logo: 'Logo', 'bump.head': S.bump.style === 'line' ? 'Line' : 'Message', 'bump.sub': 'Small line'}[b] || b;
+  return {head: 'Headline', sub: 'Subhead', price: 'Price', code: 'Promo code', tag: 'Brand line', logo: 'Logo', 'bump.head': S.bump.style === 'line' ? 'Line' : 'Message', 'bump.sub': 'Small line'}[b] || b;
 };
-const TEXT_B0 = ['head', 'sub', 'price', 'bump.head', 'bump.sub'], isText = b => TEXT_B0.includes(b) || /^(item|cat):/.test(b);
-const getV = b => b.startsWith('item:') ? (itemOf(b) || {}).en || '' : b.startsWith('cat:') ? catName(b.slice(4)) : b === 'price' ? money(S.promo.price) : b.startsWith('bump.') ? S.bump[b.slice(5)] || '' : S.promo[b] || '';
+const TEXT_B0 = ['head', 'sub', 'price', 'bump.head', 'bump.sub'], isText = b => TEXT_B0.includes(b) || (b === 'code' && S.promo.code?.kind === 'text') || /^(item|cat):/.test(b);
+const getV = b => b.startsWith('item:') ? (itemOf(b) || {}).en || '' : b.startsWith('cat:') ? catName(b.slice(4)) : b === 'price' ? money(S.promo.price) : b === 'code' ? S.promo.code?.text || '' : b.startsWith('bump.') ? S.bump[b.slice(5)] || '' : S.promo[b] || '';
 function syncEditorName() { const f = $('editView').querySelector('[data-a="name"], [data-a="en"]'); const x = S.items.find(i => i.id === editId); if (f && x && f !== document.activeElement) f.value = x.en; }
 function syncField(b) {   // keep the panel's own field in step while typing on the board
   const sel = b === 'price' ? '[data-pa="price"]' : b.startsWith('bump.') ? `[data-ba="${b.slice(5)}"]` : `[data-pa="${b}"]`, f = document.querySelector('#promoBox ' + sel + ', #bumpBox ' + sel);
@@ -2355,6 +2399,7 @@ function setV(b, v) {
   if (b.startsWith('item:')) { const x = itemOf(b); if (x) x.en = v; return; }
   if (b.startsWith('cat:')) { const c = S.cats.find(c => c.id === b.slice(4)); if (c) c.n = v; return; }
   if (b === 'price') { const n = parseFloat(String(v).replace(/[^0-9.]/g, '')); S.promo.price = String(v).trim() === '' ? '' : isFinite(n) ? n : S.promo.price; delete S.promo.from; }
+  else if (b === 'code') { if (S.promo.code) S.promo.code.text = [...v].slice(0, 20).join(''); }
   else if (b.startsWith('bump.')) S.bump[b.slice(5)] = v; else S.promo[b] = v;
 }
 const pieces = b => {   // the pieces of one part, on the first screen that shows it
@@ -2378,7 +2423,7 @@ function hoverTo(b) {
 function missing() {
   if (S.type === 'promo') {
     const P = S.promo, out = [];
-    if (!P.head) out.push(['head', 'Headline']); if (!P.sub) out.push(['sub', 'Subhead']); if (P.price === '' || P.price == null) out.push(['price', 'Price']);
+    if (!P.head) out.push(['head', 'Headline']); if (!P.sub) out.push(['sub', 'Subhead']); if (P.price === '' || P.price == null) out.push(['price', 'Price']); if (!codeOf()) out.push(['code', 'Promo code']);
     if (!P.tag && (B.tagline || []).length) out.push(['tag', 'Brand line']); if (promoImgs().length < PT[P.tpl].max) out.push(['prod', 'Product']);
     return out;
   }
@@ -2395,6 +2440,7 @@ function addPart(b) {
   if (b === 'head') P.head = 'New this week'; else if (b === 'sub') P.sub = 'Fresh from the phin';
   else if (b === 'price') { const id = (promoImgs()[0] || {}).id; if (id && BY[id]) { P.from = {id, size: BY[id].sizes[0][0]}; LM.sync(S); } else P.price = 6; }
   else if (b === 'tag') P.tag = true;
+  else if (b === 'code') { codeOn(true); if (!codeOf()) Object.assign(P.code, {kind: 'text', text: 'WELCOME10', lead: CLEAD.text}); }
   else if (b === 'prod') { const used = L.map(p => p.id), nx = S.items.find(x => shown(x) && base(x).img && !used.includes(x.id)); L.push({id: nx ? nx.id : L[0].id, sc: 1}); b = 'prod:' + (L.length - 1); }
   else if (b === 'bump.head') S.bump.head = S.bump.style === 'line' ? 'Open until 9 tonight' : 'Back in a moment';
   else if (b === 'bump.sub') S.bump.sub = 'Open until 9 tonight';
@@ -2414,7 +2460,8 @@ function barHtml(b) {
   if (b.startsWith('item:')) { const x = itemOf(b); return h + btn('edit', 'Rename', 'edit') + btn('fav', 'Favourite', 'star', !!(x && x.ft)) + btn('hide', 'Hide', 'eyeoff'); }
   if (b.startsWith('cat:')) return h + btn('edit', 'Rename', 'edit');
   if (b === 'logo' && isMenu()) return h + (S.den === 'grid' ? btn('lprev', 'Move', 'left') + btn('lnext', '', 'right') : btn('left', 'Top-left', null, S.tpl === 'left') + btn('center', 'Centred', null, S.tpl === 'center') + btn('right', 'Top-right', null, S.tpl === 'right'));
-  if (isText(b)) h += btn('edit', 'Edit', 'edit') + btn('clear', 'Remove', 'bin');
+  if (b === 'code') h += (isText(b) ? btn('edit', 'Edit', 'edit') : '') + btn('clear', 'Remove', 'bin');
+  else if (isText(b)) h += btn('edit', 'Edit', 'edit') + btn('clear', 'Remove', 'bin');
   else if (b === 'tag') h += btn('hide', 'Hide', 'eyeoff');
   else if (b.startsWith('prod:')) h += btn('up', 'Picture', 'image') + '<i></i>' + btn('smaller', '−') + btn('bigger', '+') + (L.length > 1 ? '<i></i>' + btn('pdel', 'Remove', 'bin') : '');
   else if (b === 'logo' && S.type === 'promo') h += btn('stack', 'Stacked', null, P.logo === 'stack') + btn('corner', 'Top-left', null, P.logo === 'corner');
@@ -2441,7 +2488,7 @@ edbar.addEventListener('click', e => {
     if (a === 'left' || a === 'center' || a === 'right') S.tpl = a;
     save(); syncUI(); if (editId) renderEditor(); else itemsUI(); render(false); if (!SEL) deselect(); return;
   }
-  if (a === 'clear') { setV(SEL, ''); SEL = null; }
+  if (a === 'clear') { if (SEL === 'code') P.code.on = false; else setV(SEL, ''); SEL = null; }
   if (a === 'hide') { if (S.type === 'promo') P.tag = false; else S.bump.tag = false; SEL = null; }
   if (a === 'up') { pupFor = k; $('pfile').click(); return; }
   if (a === 'smaller' || a === 'bigger') L[k].sc = Math.min(1.15, Math.max(.85, (L[k].sc || 1) + (a === 'bigger' ? .05 : -.05)));
@@ -2574,7 +2621,7 @@ const assetPut = a => { a.dirty = true; CLOUD?.back(a.id); CLOUD?.touch(a.id); r
 async function assetKeep(a) { ASSET[a.id] = a; try { await idbDo('readwrite', st => st.put(a)); } catch (e) { /* no database (private window): kept for this visit only */ } return a; }
 const assetDel = id => { delete ASSET[id]?.rev; CLOUD?.forget(id, 0); return assetDrop(id); };
 async function assetDrop(id) { delete ASSET[id]; try { await idbDo('readwrite', st => st.delete(id)); } catch (e) {} }
-const holders = () => [...S.items, ...Object.values(S.promo.imgs || {}).flat()];
+const holders = () => [...S.items, ...(S.promo.code ? [S.promo.code] : []), ...Object.values(S.promo.imgs || {}).flat()];
 function hydrate() { for (const h of holders()) if (h.aid) { const a = ASSET[h.aid]; if (a) { h.src = a.src; h.ar = a.ar; } } }   // without its picture for now, the design still remembers which one it was
 const libReady = idbDo('readonly', st => st.getAll()).then(all => { for (const a of all || []) ASSET[a.id] = a; }).catch(() => {}).then(async () => {
   let moved = false;
@@ -2653,6 +2700,7 @@ av.addEventListener('click', e => {
   if (k === 'del') {
     const snap = JSON.stringify({items: S.items, promo: S.promo});
     for (const x of S.items) if (x.aid === a.id) { delete x.src; delete x.ar; delete x.aid; }
+    if (S.promo.code?.aid === a.id) { delete S.promo.code.src; delete S.promo.code.aid; }
     for (const [tp, L] of Object.entries(S.promo.imgs)) { const keep = L.filter(p => p.aid !== a.id); S.promo.imgs[tp] = keep.length ? keep : PT[tp].def.filter(i => BY[i]).slice(0, 1).map(id => ({id, sc: 1})); }
     assetDel(a.id); closeAsset(); changed(); if (S.type !== 'menu') promoUI();
     toast(`Deleted ${a.en || 'the picture'}`, () => { const o = JSON.parse(snap); S.items = o.items; S.promo = o.promo; assetPut(a); changed(); libUI(); if (S.type === 'promo') promoUI(); });

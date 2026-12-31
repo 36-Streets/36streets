@@ -44,6 +44,11 @@ export function clean(type, d) {
     else if (f.kind === 'choice') out[f.k] = f.options.some(o => o[0] === v) ? v : TYPES[type].start[f.k];
     else if (f.kind === 'photo') { if (okPicture(v)) out[f.k] = { src: v.src, alt: text(v.alt, 120), focus: focus(v) }; }
     else if (f.kind === 'offer') { out[f.k] = { style: f.options.some(o => o[0] === v?.style) ? v.style : f.options[0][0] }; for (const [k, , max] of f.parts) out[f.k][k] = text(k === 'was' || k === 'now' ? String(v?.[k] ?? '').replace(/\$/g, '') : v?.[k], max); }
+    else if (f.kind === 'code') {   // only what this kind of code shows
+      if (!f.kinds.some(o => o[0] === v?.kind)) continue;
+      const max = Object.fromEntries(f.parts.map(p => [p[0], p[2]])), c = out[f.k] = { kind: v.kind, lead: text(v.lead, max.lead), where: f.places.some(o => o[0] === v.where) ? v.where : f.places[0][0] };
+      if (v.kind === 'text') c.text = text(v.text, max.text); else if (okPicture(v)) c.src = v.src; else c.qr = text(v.qr, max.qr);
+    }
     else if (f.kind === 'button') {
       const b = { label: text(v?.label, f.max) };
       if (!f.nolink) { const l = text(v?.link, 500); b.link = okLink(l) ? l : ''; }
@@ -91,7 +96,7 @@ export class PopupStore extends DurableObject {
     return id;
   }
   sweep() {   // pictures no pop-up uses, once they are a day old (a newer one may belong to a pop-up that isn't saved yet)
-    const used = new Set(this.all().flatMap(p => [...(p.data.pictures || []), p.data.photo].filter(Boolean).map(i => i.src.split('/').pop())));
+    const used = new Set(this.all().flatMap(p => [...(p.data.pictures || []), p.data.photo, p.data.code].filter(i => i?.src).map(i => i.src.split('/').pop())));
     for (const { id } of this.sql.exec('SELECT id FROM images WHERE t < ?', Date.now() - 864e5).toArray()) if (!used.has(id)) this.sql.exec('DELETE FROM images WHERE id = ?', id);
   }
 }

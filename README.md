@@ -42,6 +42,8 @@ Sign-in is Cloudflare Access, which emails a one-time code. Until it is set up, 
 
 To add or remove a person later, edit the policy. Pull request previews have no sign-in and their own empty storage, so anyone with a preview's address can try things there without touching the real ones.
 
+A promo code on a pop-up or a promo is one object, described at `CODE` in `popup/fields.js`: a typed code or a QR code, and whether it works online, in store or both. QR codes are made in the browser by `popup/qr.js`, which the homepage only loads when today's pop-up has one. It only shows the code; the discount itself is set up in Clover.
+
 ## Studio's saved designs
 
 Menus, promos, logo screens and the pictures uploaded for them are kept on the website too, by `worker/designs.js` in a Durable Object of its own, behind the same sign-in. There is nothing extra to set up.

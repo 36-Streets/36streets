@@ -52,7 +52,7 @@ addEventListener('click', e => {
   const el = e.target.closest('[data-k]') || e.target.closest('.p-go')?.querySelector('[data-k]');
   if (!el) { sel = ''; mark(); tell({ t: 'none' }); return; }
   if (el.matches('.p-drop')) tell({ t: 'upload', k: el.dataset.k });
-  else if (el.matches('.p-stamp,.p-pics,.p-shot')) tell({ t: 'pick', k: el.dataset.k });
+  else if (el.matches('.p-stamp,.p-pics,.p-shot,.p-qr,.p-where')) tell({ t: 'pick', k: el.dataset.k });
   else type(el, e.clientX, e.clientY);
 }, true);
 addEventListener('focusout', e => { if (e.target === ed?.el) finish(); });
@@ -63,11 +63,12 @@ addEventListener('beforeinput', e => {
 addEventListener('input', e => { if (ed && e.target === ed.el) tell({ t: 'text', k: ed.k, v: [...words(ed.el)].slice(0, ed.max).join('') }); });
 addEventListener('keydown', e => { if (ed && !e.isComposing && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); e.stopPropagation(); ed.el.blur(); } }, true);
 // a picture dragged in from the desktop, or from another app on a tablet
-const zone = e => last?.edit && e.target.closest?.('.p-drop,.p-pics,.p-shot'), lit = z => document.querySelectorAll('.over').forEach(x => x !== z && x.classList.remove('over'));
+const zone = e => last?.edit && e.target.closest?.('.p-drop,.p-pics,.p-shot,.p-qr'), lit = z => document.querySelectorAll('.over').forEach(x => x !== z && x.classList.remove('over'));
 addEventListener('dragover', e => { const z = zone(e); e.preventDefault(); e.dataTransfer.dropEffect = z ? 'copy' : 'none'; lit(z); z?.classList.add('over'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) lit(); });
 addEventListener('drop', e => { e.preventDefault(); lit(); const z = zone(e), f = e.dataTransfer.files[0]; if (z && f) tell({ t: 'file', k: z.dataset.k || z.querySelector('[data-k]').dataset.k, file: f }); });
 </script>
+<script src="qr.js"></script>
 <script src="popup.js"></script>
 </body>
 </html>

@@ -22,6 +22,14 @@ const OFFER = { k: 'offer', in: 'Offer', label: 'Discount', kind: 'offer',
   parts: [['big', 'Amount', 16, '20% off'], ['lead', 'Text above', 40, 'Save'], ['after', 'Text below', 40, 'any bag of beans'], ['was', 'Price before', 8, '18'], ['now', 'Price after', 8, '14']],
   options: [['words', 'Big words'], ['stamp', 'Stamp']] };
 
+/* A promo code: one object that says everything about it, so other things than a pop-up can hold one too (Studio's promos do).
+   { kind: 'text', text } a code to type or say, or { kind: 'qr', qr: what a made one says } or { kind: 'qr', src: an uploaded one };
+   lead = the line above it, where = 'both' | 'online' | 'shop'. It only shows the code: the discount itself lives in the register. */
+export const CODE = { k: 'code', in: 'Promo code', label: 'Promo code', kind: 'code',
+  parts: [['text', 'Promo code', 20, 'WELCOME10'], ['lead', 'Line above the code', 24, 'Use this code'], ['qr', 'What the QR code says', 200, '36streetsofficial.com']],
+  kinds: [['text', 'Typed code'], ['qr', 'QR code']], places: [['both', 'Both'], ['online', 'Online'], ['shop', 'In store']],
+  first: { text: { kind: 'text', lead: 'Use this code', where: 'both' }, qr: { kind: 'qr', lead: 'Scan this code', where: 'both' } } };
+
 // `photo: true` on pictures = an uploaded one fills that part of the card by itself; the rest are cut-outs that stand on its colour
 export const TYPES = {
   promo: {
@@ -31,7 +39,7 @@ export const TYPES = {
       HEADING, VIET, TEXT, FINE,
       { k: 'pictures', in: 'Pictures', label: 'Pictures', kind: 'pictures', max: 3, need: true, photo: true },
       { k: 'price', in: 'Offer', label: 'Price', max: 6, eg: '13' },
-      OFFER,
+      OFFER, CODE,
       CTA, CTA2,
       { k: 'color', in: 'Style', label: 'Colour', always: true, kind: 'color', options: [['red', 'Red', '#AB221C'], ['navy', 'Navy', '#3A5276'], ['yellow', 'Yellow', '#FBAB1A']] },
     ],
@@ -43,7 +51,7 @@ export const TYPES = {
     fields: [
       ART,
       HEADING, VIET, TEXT, FINE,
-      PHOTO[0], OFFER, CTA, CTA2, PHOTO[1], PHOTO[2],
+      PHOTO[0], OFFER, CODE, CTA, CTA2, PHOTO[1], PHOTO[2],
     ],
     start: { heading: 'Come sit with us', viet: '', text: 'Coffee dripped slowly, the way we grew up with it.', photo: { src: '/popup/photos/kir-phin.webp', alt: 'A 36 Streets phin filter on a glass in front of two bags of our coffee', focus: [50, 50] }, side: 'left', color: 'paper', button: { label: 'See the menu', link: '#menu' }, fine: '', art: 'coffee' },
   },
@@ -65,7 +73,7 @@ export const TYPES = {
       HEADING, VIET, { ...TEXT, max: 160 }, FINE,
       { k: 'tag', in: 'Text', label: 'Red tag', max: 14, eg: 'New' },
       { k: 'pictures', in: 'Picture', label: 'Picture', kind: 'pictures', max: 1 },
-      CTA, CTA2,
+      CODE, CTA, CTA2,
       { k: 'sign', in: 'Style', label: 'Sign', kind: 'choice', always: true, options: [['dark', 'Dark wood'], ['light', 'Light metal']] },
     ],
     start: { sign: 'dark', tag: 'New', heading: 'Something new', viet: '', text: 'Tell people what is new and when it starts.', button: { label: 'See the menu', link: '#menu' }, fine: '', art: 'farm' },
@@ -86,6 +94,9 @@ export function missing(type, data) {
     else if (f.kind === 'offer') {
       if (v && !v.big && (v.lead || v.after)) out.push('Fill in the discount itself, or remove the text around it.');
       else if (v && !v.big && v.was && !v.now) out.push('Add the discount or the price after it.');
+    } else if (f.kind === 'code') {
+      if (v?.kind === 'text' && !v.text) out.push('Add the promo code.');
+      else if (v?.kind === 'qr' && !v.qr && !v.src) out.push('Add the QR code.');
     } else if (f.kind === 'button') {
       if (f.need && !v?.label) out.push('Add the text on the button.');
       if (!f.nolink && v?.label && !v.link) out.push(`Choose where the ${f.label} goes.`);
