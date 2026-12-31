@@ -18,7 +18,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-u
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid #3A5276;outline-offset:2px}
-
 .top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px max(16px,3vw);background:#1d1d20;color:#f0f0ee}
 .top h1{font:700 20px/1.05 Onest,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
 /* white label (Billy, Dec 14): the brand's own horizontal lockup, then the app name; no brand picker, no description */
@@ -32,7 +31,6 @@ button{cursor:pointer}
 .top p{margin:0;color:rgba(240,240,238,.66);font-size:14px;flex:1 1 220px}
 .go{background:#f0f0ee;color:#1d1d20;border:0;border-radius:10px;min-height:44px;padding:0 18px;font:600 14px/1 Onest,system-ui,sans-serif}
 .ghost{background:transparent;border:1px solid rgba(240,240,238,.35);color:#f0f0ee;border-radius:10px;min-height:44px;padding:0 14px;font-size:14px}
-
 .app{display:grid;grid-template-columns:76px 360px minmax(0,1fr);min-height:calc(100% - 68px);position:relative;--pe:cubic-bezier(.32,.72,0,1);--pd:.46s;transition:grid-template-columns var(--pd) var(--pe)}
 /* collapsible panel (Billy, Dec 14): the column eases shut; contents keep their width and fade, so nothing reflows mid-slide */
 .app.pmin{grid-template-columns:76px 0px minmax(0,1fr)}
@@ -50,8 +48,6 @@ button{cursor:pointer}
 .rail button .ic{width:40px;height:34px;border-radius:9px;display:grid;place-items:center}
 .rail button .ic svg{width:22px;height:22px}
 .rail button:hover{color:var(--ink)}
-.rail button[aria-pressed=true]{color:var(--ink);font-weight:600}
-.rail button[aria-pressed=true] .ic{background:var(--ink);color:var(--bg)}
 .rail button[hidden]{display:none}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.rail{flex-direction:row;height:auto;position:static;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}.rail button{flex:1;min-width:72px}.panel{border-right:0;border-bottom:1px solid var(--line)}}
 .panel{padding:16px 16px 28px;border-right:1px solid var(--line);align-content:start}
@@ -71,10 +67,6 @@ button{cursor:pointer}
 .tog{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;min-height:44px;font-size:14px;cursor:pointer}
 .tog>span{display:flex;align-items:center;gap:8px}
 .tog input{position:absolute;opacity:0;width:1px;height:1px}
-.tog i{width:42px;height:24px;border-radius:12px;background:color-mix(in srgb,var(--ink) 34%,var(--card));position:relative;flex:none;transition:background .2s}
-.tog i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:translate .2s,background .2s}
-.tog input:checked+i{background:var(--ink)}.tog input:checked+i::after{background:var(--bg);translate:18px 0}
-.tog input:focus-visible+i{outline:3px solid #0D99FF;outline-offset:2px}
 .promo{display:grid;justify-items:center;gap:6px;text-align:center;padding:80px 20px;border:1px dashed var(--line);border-radius:14px;background:var(--card)}
 .promo .ic svg{width:34px;height:34px}.promo h2{margin:6px 0 0;font:600 18px/1.2 Onest,system-ui,sans-serif}.promo p{margin:0;color:var(--mute);font-size:14px}
 .promo[hidden],.stage [hidden]{display:none}
@@ -86,19 +78,11 @@ button{cursor:pointer}
 #tip{position:fixed;z-index:200;max-width:260px;padding:8px 10px;border-radius:8px;background:#111;color:#f3f1ec;font-size:12.5px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .14s,transform .14s}
 #tip.on{opacity:1;transform:none}
 .pick button small{display:none}.pick button{padding:8px 10px;row-gap:0}.pick button .ic{grid-row:auto;width:32px;height:32px;border-radius:8px}.pick button .ic svg{width:18px;height:18px}.pick{gap:6px}
-.seg.stack{flex-direction:column}.seg.stack button{flex:none;text-align:left;padding:4px 12px;min-height:36px}
-.seg{display:flex;background:var(--well);border-radius:12px;padding:3px;gap:3px;margin-bottom:8px}
-.seg button{flex:1;border:0;background:transparent;border-radius:9px;min-height:40px;font-size:13px;padding:4px 6px;line-height:1.15}
-.seg button{color:var(--mute)}.seg button:hover{color:var(--ink)}
-/* the chosen side is filled, so it can't be missed in light or dark (Billy, Dec 30) */
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
 .lab{font-size:13px;color:var(--mute);margin:0 0 4px}
 .themes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .themes button{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;padding:0;min-height:44px}
 .themes button i{width:46%;aspect-ratio:1;border-radius:50%;display:block;box-shadow:inset 0 0 0 .35em var(--c2)}
-.themes button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
 .tname{font-size:13px;color:var(--mute);margin:6px 0 0}
-
 .items{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .gh{display:flex;align-items:center;gap:4px;padding:12px 0 2px;border-radius:8px}
 .gh:first-child{padding-top:2px}
@@ -161,12 +145,10 @@ button{cursor:pointer}
 .al .row.off .al-lead,.al .row.off .al-text{opacity:.42}
 .al .row.off .rs>:not(.hd):not(.sw-tog){opacity:1}
 .al .exp .ic{transition:rotate .25s cubic-bezier(.23,1,.32,1)}.al .row.open .exp .ic{rotate:180deg}
-
 .fl{display:grid;gap:4px;font-size:12px;color:var(--mute)}
 .edb{display:flex;flex-wrap:wrap;gap:6px}
 .edb button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--well);color:var(--ink);border-radius:8px;min-height:36px;padding:0 10px;font-size:13px}
 .edb button:hover{filter:brightness(1.2)}
-.edb .ftb[aria-pressed=true]{background:#f2b23a;color:#1d1d20;border-color:#f2b23a}
 .al .row.drag{opacity:.35}
 .al .fav[aria-pressed=true]{color:#f2b23a}.al .fav[aria-pressed=true] svg path{fill:currentColor}
 .al .row.open .rs{filter:brightness(1.16);box-shadow:inset 0 0 0 1px rgba(244,244,245,.35)}
@@ -264,11 +246,9 @@ textarea.fi{resize:vertical;line-height:1.4}
 .add{display:flex;align-items:center;gap:6px;justify-content:center;border:1px dashed var(--line);background:transparent;border-radius:10px;min-height:42px;font-size:14px;margin-top:8px}
 .add:hover{background:var(--well)}
 .reset{border:1px solid var(--line);background:transparent;border-radius:10px;min-height:44px;padding:0 14px;font-size:14px;margin-top:10px}
-
 .stage{padding:16px max(16px,2vw) 32px;display:grid;gap:12px;align-content:start;background:var(--well)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tabs button{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:44px;padding:0 14px;font-size:14px}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .big{display:flex;gap:12px;justify-content:center;align-items:flex-start;min-height:200px}
 .note{margin:0;font-size:14px;color:var(--mute);text-align:center}
 .note b{color:var(--ink);font-weight:600}
@@ -425,7 +405,6 @@ textarea.fi{resize:vertical;line-height:1.4}
 .seg.vis .vs{background:var(--well) center/contain no-repeat;aspect-ratio:3/2}
 .seg.vis[data-k=illo] .vi{aspect-ratio:3/2}
 .seg.vis .vw i{position:absolute;inset:0}
-.seg.vis button[aria-pressed=true]{background:none;color:var(--ink);font-weight:600}.seg.vis button[aria-pressed=true] .vi{outline:3px solid var(--ink);outline-offset:2px}
 .seg.vis button:hover .vi{border-color:color-mix(in srgb,var(--ink) 45%,transparent)}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 30%}
 .sel{width:100%;min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
@@ -503,7 +482,6 @@ textarea.fi{resize:vertical;line-height:1.4}
 .cell .chd{min-height:2.45em}
 .cell .ds{min-height:2.15em}
 .cell .ph{min-width:0}
-
 .fs{position:fixed;inset:0;z-index:50;background:#111;display:flex;align-items:center;justify-content:center;gap:0}
 .fs[hidden]{display:none}
 .fs .fw{box-shadow:none;border-radius:0}
@@ -519,7 +497,7 @@ textarea.fi{resize:vertical;line-height:1.4}
 .eds b{display:none}
 .edbar{position:fixed;z-index:160;display:flex;gap:2px;align-items:center;background:#1E1E1E;color:#fff;border-radius:10px;padding:4px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
 .edbar button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font:500 12.5px/1 Onest,system-ui,sans-serif;padding:7px 9px;border-radius:7px;min-height:30px}
-.edbar button:hover,.edbar button:focus-visible{background:#383838}.edbar button[aria-pressed=true]{background:#0D99FF}
+.edbar button:hover,.edbar button:focus-visible{background:#383838}
 .edbar .ic{display:inline-flex}.edbar .ic svg,.edbar button svg{width:15px;height:15px}.edbar i{width:1px;align-self:stretch;margin:4px 2px;background:#444}
 .edbar .nm{padding:0 8px 0 6px;color:#9ea3aa;font:600 11px/1 Onest,system-ui,sans-serif;white-space:nowrap}
 .frame .editing{outline:2px solid #0D99FF;outline-offset:3px;cursor:text;caret-color:#0D99FF}
@@ -533,7 +511,7 @@ textarea.fi{resize:vertical;line-height:1.4}
 #panel.focus #promoBox>:not(.on),#panel.focus #bumpBox>:not(.on),#panel.focus .pims>:not(.on){display:none}
 .fonly{display:none}#panel.focus .fonly.on{display:block}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 10px;font-size:12.5px}
-.chips button[aria-pressed=true]{border-color:#0D99FF;color:#0D99FF}.chips button.add{border-style:dashed;color:var(--mute)}
+.chips button.add{border-style:dashed;color:var(--mute)}
 
 /* ---------- Designs + Export (Billy, Dec 14) ---------- */
 .dcard{position:relative;display:grid;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px}
@@ -566,6 +544,7 @@ html.lib-drag,html.lib-drag *{cursor:grabbing!important}
 html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.28;outline:2px dashed #0D99FF;outline-offset:-2px}
 .ev .ro{margin:0;color:var(--ink);font-size:14px;line-height:1.4}.ev .vnro{font-family:Licorice,cursive;font-size:22px}
 </style>
+<link rel="stylesheet" href="toggle.css">
 </head>
 <body>
 <header class="top">

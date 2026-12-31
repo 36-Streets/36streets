@@ -7,7 +7,6 @@
 .cr.cx{grid-template-columns:96px minmax(0,1fr) 32px;gap:10px 4px}.cr.cx .cut{grid-column:3;grid-row:1}.cr.cx select{grid-column:2}
 .cut{width:32px;height:44px;border:0;border-radius:9px;background:transparent;color:var(--mute);display:grid;place-items:center;padding:0}.cut:hover{background:var(--well);color:var(--ink)}.cut svg{width:16px;height:16px}
 .ca{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}.ca button{display:flex;align-items:center;gap:5px;min-height:38px;padding:0 12px 0 9px;border:0;border-radius:9px;background:var(--well);color:var(--ink);font-size:13.5px}.ca button:hover{background:color-mix(in srgb,var(--ink) 14%,var(--well))}.ca svg{width:15px;height:15px}
-.cseg{margin:0}.cseg button{min-height:38px}
 .nb{display:flex;align-items:center;gap:4px;min-width:0;flex:1}.nb h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}.nb .fi{min-height:40px;font-weight:600;margin-right:14px}
 .nb-e{width:36px;height:36px;flex:none;border:0;border-radius:9px;background:transparent;color:var(--mute);display:grid;place-items:center;padding:0}.nb-e:hover{background:var(--well);color:var(--ink)}.nb-e svg{width:18px;height:18px}
 .cut:focus-visible,.ca button:focus-visible,.nb-e:focus-visible{outline:3px solid #3A5276;outline-offset:1px}
