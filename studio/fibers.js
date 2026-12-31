@@ -4,7 +4,8 @@
    dashes and lines, tips, parting on hover, and colour gradients.
    fibers() -> { el, run(on), settle(), lost } or null when the browser can't draw it; the page behind it is then simply plain. */
 const LOOK = { line: [129 / 255, 129 / 255, 129 / 255], layers: 3, twist: 1.2, threads: 72, waves: 1.05, volume: .75, spread: 1.5, rotation: -19, perspective: .47,
-  speed: .3, roll: -.27, flow: .4, dof: 1.05, particles: .7, sparkle: .5, vignette: .3, grain: .06 };
+  speed: .075, roll: -.4725, flow: .095,   // set by Billy on the tuning bench, Dec 31 (with the opacity in start.css)
+   dof: 1.05, particles: .7, sparkle: .5, vignette: .3, grain: .06 };
 const MAX_DIM = 2400, INTRO = 2.6, CAMERA = 7.5, FOV = .56, LENGTH = 24, DOTS = 260;
 const PLACES = [[0, 0, 0, 0], [1.9, -4.6, -.08, 2.4], [-1.05, 2, .12, 4.1]], GAINS = [1, .5, .55];
 const f = n => n.toFixed(5), clamp = (v, a, b) => Math.min(b, Math.max(a, v));

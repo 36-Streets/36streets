@@ -16,7 +16,7 @@
 /* the moving background behind the opening question (fibers.js): black ink, turned white for a dark screen */
 .start{position:relative}
 .fibers{position:fixed;inset:68px 0 0;pointer-events:none}.fibers canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
-@media(prefers-color-scheme:dark){.fibers canvas{filter:invert(1)}}
+@media(prefers-color-scheme:dark){.fibers{opacity:.35}.fibers canvas{filter:invert(1)}}
 .start .st-in{position:relative}.st-ask :is(h2,b,small){text-shadow:0 0 6px var(--bg),0 0 14px var(--bg),0 0 22px var(--bg)}
 .st-in{max-width:1240px;margin:0 auto;display:grid;gap:26px}
 .st-top{display:grid;gap:10px;justify-items:start}
@@ -36,7 +36,6 @@
 .st-lib :is(.dv-bar h2,.dv-note,.dv-list>p){text-shadow:0 0 6px var(--bg),0 0 14px var(--bg),0 0 22px var(--bg)}
 .st-lib .dv-kind button:not([aria-pressed=true]){background:var(--bg)}
 .st-lib .dv-list.rows .dcard{background:color-mix(in srgb,var(--bg) 88%,transparent);padding-inline:10px}.st-lib .dv-list.rows .dcard:hover{background:var(--well)}
-.st-mode button[aria-pressed=true]{background:light-dark(#fff,#3b3b42)}
 /* the opening question has the screen to itself: the tiles sit in the middle of what the toggle leaves */
 .st-ask .st-q{display:grid;gap:clamp(22px,3.4vw,40px);align-content:center;min-height:calc(100dvh - 68px - 52px - 72px - 80px - 9vh)}
 .st-ask .st-q h2{margin:0;text-align:center;font:700 clamp(28px,3.6vw,44px)/1.1 Onest,system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance;outline:none}
