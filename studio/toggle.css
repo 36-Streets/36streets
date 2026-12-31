@@ -1,0 +1,42 @@
+/* Studio's one toggle (Billy, Dec 31). Everything that is picked or switched on is filled with the ink colour, in every panel, in light
+   and dark. Loaded after index.html's own styles. A new control uses one of these shapes and adds no selected style of its own:
+   .seg      short choices side by side, or .stack for a list (pick() in controls.js)
+   .tog      on or off (part() in controls.js); .exr is the same switch in a list of formats
+   .seg.vis, .play4   choices with an icon: the tile is filled
+   .themes, .pgrid, .part5, .pcol, .seg.vis with a picture   the picture gets the frame and the filled check
+   .rail, .tabs, .chips, .edb, .edbar   buttons that stay pressed */
+:root{--on:var(--ink);--on-ink:var(--bg);--off:color-mix(in srgb,var(--ink) 34%,var(--card));
+  --check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.6 8.4 2.9 2.9 5.9-6.2' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+@media(prefers-color-scheme:dark){:root{--check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.6 8.4 2.9 2.9 5.9-6.2' fill='none' stroke='%2317171a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
+
+/* choices */
+.seg{display:flex;background:var(--well);border-radius:12px;padding:3px;gap:3px;margin-bottom:8px}
+.seg button{flex:1;border:0;background:transparent;color:var(--mute);border-radius:9px;min-height:40px;font-size:13px;padding:4px 6px;line-height:1.15}
+.seg.cseg{margin:0}.seg.cseg button{min-height:38px}
+.seg.stack{flex-direction:column}.seg.stack button{flex:none;text-align:left;padding:4px 12px;min-height:36px}
+@media(hover:hover){.seg button:hover{color:var(--ink)}}
+.seg button[aria-pressed=true],.tabs button[aria-pressed=true],.chips button[aria-pressed=true],.edb button[aria-pressed=true],.play4 button[aria-pressed=true]{background:var(--on);color:var(--on-ink);border-color:var(--on);font-weight:600}
+.rail button[aria-pressed=true]{color:var(--ink);font-weight:600}.rail button[aria-pressed=true] .ic{background:var(--on);color:var(--on-ink)}
+.edbar button[aria-pressed=true]{background:#f0f0ee;color:#17171a}   /* this bar is dark in both modes */
+
+/* on or off */
+.tog i,.exr input{flex:none;position:relative;width:42px;height:24px;border-radius:12px;background:var(--off);transition:background .2s}
+.tog i::after,.exr input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:translate .2s,background .2s}
+.tog input:checked+i,.exr input:checked{background:var(--on)}
+.tog input:checked+i::after,.exr input:checked::after{background:var(--on-ink);translate:18px 0}
+.exr input{appearance:none;-webkit-appearance:none;margin:0;order:3;cursor:pointer}.exr{grid-template-columns:1fr auto auto;min-height:44px}
+
+/* choices with an icon */
+.seg.vis button{color:var(--ink)}
+.seg.vis button[aria-pressed=true]{background:none;color:var(--ink)}
+.seg.vis button[aria-pressed=true] .vi.ic{background:var(--on);color:var(--on-ink);border-color:var(--on)}
+
+/* choices with a picture */
+.themes button,.pgrid button,.part5 button,.pcol i{position:relative}
+.themes button[aria-pressed=true],.pgrid button[aria-pressed=true],.part5 button[aria-pressed=true],.pcol button[aria-pressed=true] i,.seg.vis button[aria-pressed=true] :is(.vw,.vs){outline:3px solid var(--on);outline-offset:2px}
+.part5 button[aria-pressed=true]{outline-offset:-1px;font-weight:600}
+.themes button[aria-pressed=true]::after,.pgrid button[aria-pressed=true]::after,.part5 button[aria-pressed=true]::after,.pcol button[aria-pressed=true] i::after,.seg.vis button[aria-pressed=true] :is(.vw,.vs)::after{content:"";position:absolute;right:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--on) var(--check) center/14px no-repeat;box-shadow:0 0 0 2px var(--on-ink)}
+.themes button[aria-pressed=true]::after,.pcol button[aria-pressed=true] i::after{right:-6px;top:-6px}
+
+:is(.seg,.themes,.pgrid,.part5,.play4,.tabs,.chips,.rail) button:focus-visible,.tog input:focus-visible+i,.exr input:focus-visible,.pcol button:focus-visible{outline:3px solid #0D99FF;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.tog i,.tog i::after,.exr input,.exr input::after{transition:none}}

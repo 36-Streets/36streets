@@ -4,11 +4,9 @@
    and, unless asked for, the buttons. popup-paint.js paints the card; this file sets the scene, keeps the time and makes the files. */
 import { esc, pick } from './controls.js';
 import { readCard } from './popup-paint.js';
+import { FPS, LENGTHS, canVideo, recorder } from './video.js';
 
-const FPS = 30, LENGTHS = [[6, '6 sec'], [10, '10 sec'], [15, '15 sec']], CODEC = 'avc1.640028';
 const ease = t => 1 - (1 - Math.min(1, Math.max(0, t))) ** 4;
-const rest = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); });   // lets the page breathe; timers crawl in a tab in the background
-const setup = (w, h) => ({ codec: CODEC, width: w, height: h, bitrate: 12e6, framerate: FPS, avc: { format: 'avc' } });
 
 /* now() -> { data, title, id, art, face, need } of the open pop-up */
 export function exporter({ B, BASE, ICONS, toast, box, stage, files, now }) {
@@ -17,7 +15,7 @@ export function exporter({ B, BASE, ICONS, toast, box, stage, files, now }) {
   const picks = () => FMTS.filter(f => X.fm.includes(f.id) && !(X.kind === 'mp4' && f.id === 'print'));
   const matched = () => { const p = now(), l = C.walls?.[p.art] || C.walls?.none || [0]; return l.find(i => B.themes[i].g.toLowerCase() !== p.face.toLowerCase() && !(p.paper && B.themes[i].light)) ?? l[0]; };
   const theme = () => X.th ?? matched();
-  globalThis.VideoEncoder?.isConfigSupported(setup(1080, 1920)).then(r => { X.video = !!r.supported; if (on) draw(); }).catch(() => {});
+  canVideo().then(r => { X.video = r; if (on) draw(); });
 
   /* ---------- the panel ---------- */
   function draw() {
@@ -122,17 +120,8 @@ export function exporter({ B, BASE, ICONS, toast, box, stage, files, now }) {
 
   /* ---------- the files ---------- */
   async function movie(f, step) {
-    const { Muxer, ArrayBufferTarget } = await import('./mp4-muxer.js'), paint = await scene(f, 1, true), c = Object.assign(document.createElement('canvas'), { width: f.w, height: f.h }), x = c.getContext('2d', { alpha: false }), n = X.sec * FPS;
-    const mux = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: f.w, height: f.h, frameRate: FPS }, fastStart: 'in-memory' }); let bad = null;
-    const enc = new VideoEncoder({ output: (chunk, meta) => mux.addVideoChunk(chunk, meta), error: e => { bad = e; } }); enc.configure(setup(f.w, f.h));
-    try {
-      for (let i = 0; i < n; i++) {
-        if (X.stop) return null; if (bad) throw bad; paint(x, i * 1000 / FPS);
-        const v = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); enc.encode(v, { keyFrame: i % (FPS * 2) === 0 }); v.close(); step((i + 1) / n);
-        do await rest(); while (enc.encodeQueueSize > 4 && !bad);
-      }
-      await enc.flush(); if (bad) throw bad; mux.finalize(); return new Blob([mux.target.buffer], { type: 'video/mp4' });
-    } finally { if (enc.state !== 'closed') enc.close(); }
+    const paint = await scene(f, 1, true), c = Object.assign(document.createElement('canvas'), { width: f.w, height: f.h }), x = c.getContext('2d', { alpha: false }), n = X.sec * FPS, rec = await recorder(f.w, f.h);
+    try { for (let i = 0; i < n; i++) { if (X.stop) return null; paint(x, i * 1000 / FPS); await rec.add(c, i); step((i + 1) / n); } return await rec.file(); } finally { rec.close(); }
   }
   async function photo(f) { const paint = await scene(f, 1, false), c = Object.assign(document.createElement('canvas'), { width: f.w, height: f.h }); paint(c.getContext('2d'), 1e6); return new Promise(ok => c.toBlob(ok, 'image/png')); }
   async function go() {

@@ -30,7 +30,7 @@ Made and scheduled in Studio (`/studio/`, **Website pop-up**). `worker/popups.js
 
 - `popup/fields.js`: the fields and limits of each kind. Studio's form and the Worker's checks both read it.
 - `popup/popup.js`, `popup/popup.css`: how a pop-up looks. Studio's preview uses the same files.
-- Studio's **Export** panel turns the open pop-up into PNGs or MP4 videos for Instagram, stories and screens (`studio/popup-export.js`). `studio/popup-paint.js` paints the card from `popup.css` as the browser lays it out; a new kind of CSS effect there has to be added to the painter too. `studio/mp4-muxer.js` is a third-party file (MIT).
+- Studio's **Export** panel turns the open pop-up into PNGs or MP4 videos for Instagram, stories and screens (`studio/popup-export.js`). `studio/popup-paint.js` paints the card from `popup.css` as the browser lays it out; a new kind of CSS effect there has to be added to the painter too. `studio/mp4-muxer.js` is a third-party file (MIT). Menus, promos and logo screens export the same way from `studio/index.html` (`exportPNG`, `exportMP4`), drawn with HTML-in-Canvas, which needs a recent Chrome. In a video, anything that moves must take its time from the clock passed to it (`filmClock`), not from `performance.now` or `setTimeout`. `studio/video.js` is the encoder both use.
 - Days are Seattle days. If two overlap, the one that starts later shows.
 
 Sign-in is Cloudflare Access, which emails a one-time code. Until it is set up, nobody can save a pop-up, and Studio's other designs stay in the browser they were made in. In the Cloudflare dashboard:
