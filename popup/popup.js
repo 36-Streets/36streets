@@ -1,6 +1,8 @@
 /* 36 Streets homepage pop-ups: one renderer for the site and for Studio's preview.
    SitePopup.open(data, {base, onSubmit, onClose, animate, layout}) shows one now, replacing any open one (animate:false skips the entrance). SitePopup.auto(list, opts) applies the homepage rules.
    SitePopup.update(data, opts) changes the open one in place, touching only what differs (Studio's preview while someone types); it opens a new one if the type changed.
+   SitePopup.hold(data, {base, join, buttons}) builds one without playing it, for Studio's export: seek(ms) puts it at any moment of its entrance or the motion after it. Nothing in it can be tapped:
+   no close button, a sign-up form becomes the line `join`, and buttons are left out unless `buttons` is true.
    data-k marks what each piece shows, as field or field.part. Studio's preview adds edit:true (buttons that don't act) and slots:['photo'|'pictures'] (a drop zone where that picture will go); neither is ever saved or sent to visitors.
    data: {id, type:'promo'|'photo'|'newsletter'|'announcement', heading, viet, text, fine, button:{label, link, note} (note = small text under it), button2: a second, outlined button with the same fields,
      promo: pictures:[{src, alt}] (1 to 3 cut-outs, or one {src, alt, full:true, focus:[x, y]}: a photo that fills the coloured side by itself), price (on the stamp), color:'red'|'navy'|'yellow', offer (as below; a stamped offer takes the price's stamp)
@@ -277,6 +279,16 @@
     return `translate(${(x * Math.cos(r) - y * Math.sin(r)).toFixed(1)}px,${(x * Math.sin(r) + y * Math.cos(r)).toFixed(1)}px) rotate(${pc.dataset.e === 'l' || pc.dataset.e === 't' ? -14 : 14}deg) scale(.72)`;
   }
   const POP = 'cubic-bezier(.3,1.45,.55,1)';
+  const growAt = i => 620 + i * 95;
+  // the same entrance, paused, with every drawn frame loaded; a piece only shows once its turn has come
+  async function growHeld(dlg) {
+    const out = [];
+    await Promise.all([...dlg.querySelectorAll('.p-pc')].map(async (pc, i) => {
+      const mv = pc.firstElementChild, im = [...mv.querySelectorAll('img')]; im.slice(1).forEach(m => { m.src = m.dataset.src; });
+      try { await Promise.all(im.map(m => m.decode())); } catch (_) { pc.remove(); return; }
+      mv.classList.add('on'); out.push(mv.animate({transform: [tuck(pc), 'none']}, {duration: 820, delay: growAt(i), easing: POP, fill: 'both'}), mv.animate({opacity: [0, 1]}, {duration: 1, delay: growAt(i), fill: 'both'}));
+    })); return out;
+  }
   async function growArt(dlg, animate, only) {
     const from = performance.now();
     await Promise.all((only || [...dlg.querySelectorAll('.p-pc')]).map(async (pc, i) => {
@@ -284,7 +296,7 @@
       // the drawing shows with its first frame; the wobble frames load after and then it boils
       const boil = async () => { if (still() || (navigator.connection || {}).saveData) return; try { await Promise.all(im.slice(1).map(m => { m.src = m.dataset.src; return m.decode(); })); mv.classList.add('boil'); } catch (_) {} };
       if (!animate || still()) { mv.classList.add('on'); boil(); return; }
-      await new Promise(r => setTimeout(r, Math.max(i * 60, 620 + i * 95 - (performance.now() - from)))); if (dlg._closing || !dlg.isConnected) return;
+      await new Promise(r => setTimeout(r, Math.max(i * 60, growAt(i) - (performance.now() - from)))); if (dlg._closing || !dlg.isConnected) return;
       const a = mv.animate({transform: [tuck(pc), 'none']}, {duration: 820, easing: POP, fill: 'both'}); a.pause(); mv.classList.add('on'); await film([a], 820); if (!dlg._closing) { a.cancel(); boil(); }
     }));
   }
@@ -355,8 +367,8 @@
   }
   const swing = (deg, n) => { const k = []; for (let i = 0; i <= n; i++) { const t = i / n; k.push(deg * Math.exp(-4 * t) * Math.cos(t * Math.PI * 5)); } return k; };
   const inner = dlg => [...dlg.querySelectorAll('.p-words>*,.p-back>*')];
-  function enter(dlg, type) {
-    if (still()) return;
+  function enter(dlg, type, hold) {   // hold: hand the motion over instead of playing it
+    if (!hold && still()) return;
     const el = dlg.querySelector('.p-body').firstElementChild, a = [dlg.animate({'--bd': [0, 1]}, {duration: 400, fill: 'both'})], o = {fill: 'both', easing: EXPO}, late = type === 'announcement' ? 420 : 320;
     if (type === 'announcement') { const h = Math.round(innerHeight * .9), ks = swing(5, 40);
       a.push(el.animate({translate: [`0 ${-h}px`, '0 0']}, {...o, duration: 900}), el.animate({rotate: ks.map(d => d.toFixed(2) + 'deg')}, {duration: 3000, fill: 'both', delay: 120}));
@@ -366,7 +378,8 @@
     dlg.querySelectorAll('.p-pics img').forEach((im, i) => a.push(im.animate({transform: ['translateY(110px) rotate(5deg)', 'none'], opacity: [0, 1]}, {...o, duration: 1000, delay: late - 120 + i * 100})));
     const ph = dlg.querySelector('.p-shot img,.p-fill img'); if (ph) a.push(ph.animate({scale: [1.16, 1]}, {...o, duration: 1500}));
     const s = dlg.querySelector('.p-stamp,.p-tag'); if (s) a.push(s.animate({scale: [1.9, .93, 1.03, 1], opacity: [0, 1, 1, 1]}, {duration: 460, delay: 960, fill: 'both', easing: 'ease-out'}));
-    const x = dlg.querySelector('.p-x'); a.push(x.animate({scale: [.3, 1], opacity: [0, 1]}, {duration: 420, delay: 760, fill: 'both', easing: POP}));
+    const x = dlg.querySelector('.p-x'); if (x) a.push(x.animate({scale: [.3, 1], opacity: [0, 1]}, {duration: 420, delay: 760, fill: 'both', easing: POP}));
+    if (hold) return a;
     film(a, type === 'announcement' ? 3150 : 1650).then(() => { if (!dlg._closing) a.forEach(x => x.cancel()); });
   }
   // out the way it came: illustrations duck behind the card, the loose pieces lift off, then the card leaves
@@ -445,6 +458,21 @@
     return {close: () => close('closed'), el: dlg};
   }
 
+  /* For Studio's export: the same card and the same motion, but time stands still until seek() moves it. */
+  async function hold(d, opt = {}) {
+    if (current) current.remove(); uid++;
+    const type = make[d.type] ? d.type : 'announcement', base = esc(opt.base || ''), dlg = document.createElement('dialog'), d2 = opt.buttons ? d : {...d, button2: null, ...(type === 'newsletter' ? {} : {button: null})};
+    dlg.className = 'pop'; dlg.innerHTML = `<div class="p-stage"><div class="p-rig">${art(d, type, base, LAYOUT)}<div class="p-body">${make[type](d2, base)}</div></div></div>`; current = dlg;
+    dlg.querySelector('.p-x').remove(); const f = dlg.querySelector('form'); if (f) { const p = document.createElement('p'); p.className = 'p-text p-join'; p.textContent = opt.join || ''; f.replaceWith(p); }
+    document.body.append(dlg); dlg.setAttribute('open', '');   // not showModal(): it would take the cursor out of Studio's form
+    void dlg.offsetWidth; await document.fonts.ready; dress(dlg, type, LAYOUT); sketch(dlg.querySelector('.p-box'), type === 'announcement' ? 12 : 20);
+    await Promise.all([...dlg.querySelectorAll('.p-pics[data-n="1"] img')].map(trim)); await Promise.all([...dlg.querySelectorAll('.p-body img')].map(m => m.decode().catch(() => m.remove())));
+    const a = [...enter(dlg, type, true), ...await growHeld(dlg)], css = dlg.getAnimations({subtree: true}).filter(x => x instanceof CSSAnimation);
+    [...a, ...css].forEach(x => x.pause());
+    return {el: dlg, type,
+      seek(ms) { for (const x of [...a, ...css]) x.currentTime = ms; }, remove() { dlg.remove(); if (current === dlg) current = null; }};
+  }
+
   /* Homepage rules: one pop-up a visit, the first in the list that this visitor hasn't put away.
      It waits for the logo intro and 8 seconds, or until they reach the menu, and never opens over the cart, the phone menu or a field in use.
      Closed: back after 7 days (newsletter 30). Button used or signed up: not again. A new id counts as a new pop-up. */
@@ -458,6 +486,6 @@
       let joined = false; open(d, {...opt, onJoin: () => { joined = true; keep(8.64e15); }, onClose: why => { if (!joined) keep(why === 'button' ? 8.64e15 : Date.now() + DAY * (d.type === 'newsletter' ? 30 : 7)); }}); }, 400);
   }
   if (global.CSS && CSS.registerProperty) try { CSS.registerProperty({name: '--bd', syntax: '<number>', inherits: true, initialValue: '1'}); } catch (_) {}
-  global.SitePopup = {open, update, auto, themes: Object.keys(LAYOUT.themes).map(id => ({id, name: LAYOUT.themes[id].name})),
+  global.SitePopup = {open, update, auto, hold, themes: Object.keys(LAYOUT.themes).map(id => ({id, name: LAYOUT.themes[id].name})),
     tool: {layout: LAYOUT, defaults: DEFAULT_ART, animals: Object.keys(ZODIAC), animal, real, pin, piece, dress, grow: growArt}};   // for the tuning bench
 })(window);

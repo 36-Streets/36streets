@@ -31,6 +31,9 @@ const SHORT = {
   // homepage pop-ups: the website's own server, its field list and its preview page. Leave this out and Studio has no Pop-ups page.
   designs: {api: '/api/studio/designs'},   // where designs are kept for everyone who signs in (worker/designs.js)
   popups: {api: '/api/studio', fields: '../popup/fields.js', preview: '../popup/preview.html', zone: 'Seattle time',
+    site: '36streetsofficial.com',   // the address written under an exported pop-up
+    // walls behind an exported pop-up, by its illustrations: numbers from `themes` below, best first. The first one that isn't the card's own colour is used
+    walls: {coffee: [0, 5], landmarks: [5, 0], farm: [7, 0], tet: [3, 0], none: [0, 5]},
     photos: [['/popup/photos/kir-storefront.webp', 'The Kirkland shop at night: lit 36 Streets sign, neon open sign and rattan lamps in the window'], ['/popup/photos/lyn-lounge.webp', 'Lynnwood lounge chairs beside the 36 Streets banner and the Ding Tea mural'], ['/popup/photos/kir-counter.webp', 'The Kirkland counter: white plaster bar, espresso machine and trailing plants under the 36 Streets sign'], ['/popup/photos/lyn-window.webp', 'Lynnwood sofa and blue resin table by the front windows, with olive trees and hanging bulbs'], ['/popup/photos/kir-phin.webp', 'A 36 Streets phin filter on a glass in front of two bags of our coffee'], ['/popup/photos/lyn-tables.webp', 'A row of wooden chairs and tables along the bench in Lynnwood']]},
   fontsCss: 'fonts/fonts.css',   // self-hosted (Dec 14): the Google Fonts link broke once and fonts silently fell back
   fonts: {display: '"Dela Gothic One",sans-serif', script: 'Licorice,cursive', body: '"Be Vietnam Pro",sans-serif', label: '"Work Sans",sans-serif', tag: '"Bebas Neue",sans-serif'},   // tag: the brand line, in the site's stand-in for the logo wordmark

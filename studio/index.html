@@ -635,7 +635,7 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
       <div id="dlist"></div>
     </section>
     <section class="pn" data-p="popups"><div id="ppBox"></div></section>
-    <section class="pn" data-p="export"><div id="exm" class="exm"></div></section>
+    <section class="pn" data-p="export"><div id="exm" class="exm"></div><div id="pxm" class="exm" hidden></div></section>
     <section class="pn" data-p="lib">
       <div id="libView">
         <div class="phd"><h2>Media</h2><button type="button" class="plus" id="libadd" aria-label="Upload pictures" title="Upload pictures"><span class="ic" data-i="plus"></span></button></div>
@@ -673,7 +673,7 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
     <p class="note" id="note"></p>
     <h2 id="allh">Every format from the same menu</h2>
     <div class="all" id="all"></div>
-    <div id="ppStage"></div>
+    <div id="ppStage"></div><div id="pxStage"></div>
   </section>
 </main>
 <div class="addm" id="addm" popover="auto" role="menu"><button type="button" role="menuitem" data-a="newitem"><span class="ic" data-i="receipt"></span>New item</button><button type="button" role="menuitem" data-a="newgroup"><span class="ic" data-i="list"></span>New group</button></div>
@@ -1716,14 +1716,14 @@ let tm = 0;
 function render(live = false, delay = 0) { clearTimeout(tm); tm = setTimeout(() => { if (VIEW !== 'design') return; renderBig(live); renderAll(); }, delay); }
 
 /* ---------- controls ---------- */
-const tabFns = [];   // told on every sync whether a pop-up (popups.js) is open
+const tabFns = [];   // told on every sync whether a pop-up (popups.js) is open, and which panel is
 const tabNow = () => VIEW === 'popup' ? PTAB : S.tab;
 function syncUI() {
   const menu = S.type === 'menu';
   if (!menu && S.tab === 'items') S.tab = 'content'; if (menu && S.tab === 'content') S.tab = 'items';
   const pp = VIEW === 'popup', tab = tabNow();   // the rail only offers what this kind of design has
-  for (const b of $('rail').children) { const p = b.dataset.p; b.setAttribute('aria-pressed', p === tab); b.hidden = pp ? !['designs', 'popups'].includes(p) : p === 'items' ? !menu : p === 'content' ? menu : p === 'popups'; }
-  document.querySelector('.app').classList.toggle('pp', pp); $('play').hidden = pp; tabFns.forEach(f => f(pp));
+  for (const b of $('rail').children) { const p = b.dataset.p; b.setAttribute('aria-pressed', p === tab); b.hidden = pp ? !['designs', 'popups', 'export'].includes(p) : p === 'items' ? !menu : p === 'content' ? menu : p === 'popups'; }
+  document.querySelector('.app').classList.toggle('pp', pp); document.querySelector('.app').classList.toggle('px', pp && tab === 'export'); $('exm').hidden = pp; $('pxm').hidden = !pp; $('play').hidden = pp; tabFns.forEach(f => f(pp, tab));
   for (const p of document.querySelectorAll('.pn')) p.hidden = p.dataset.p !== tab;
   $('menuStyle').hidden = !menu; $('promoStyle').hidden = S.type !== 'promo'; $('bumpStyle').hidden = S.type !== 'bumper';
   $('promoBox').hidden = S.type !== 'promo'; $('bumpBox').hidden = S.type !== 'bumper';
@@ -1734,7 +1734,7 @@ function syncUI() {
   const n = S.items.filter(shown).length + 1; S.lc = Math.min(S.lc, n - 1);
   $('lcell').innerHTML = Array.from({length: n}, (_, k) => `<option value="${k}"${k === S.lc ? ' selected' : ''}>Cell ${k + 1}${k === 0 ? ' (first)' : k === n - 1 ? ' (last)' : ''}</option>`).join('');
   $('ptpl').innerHTML = Object.entries(PT).map(([k, t]) => `<button type="button" data-v="${k}" data-tip="${esc(t.d)}">${esc(t.n)}</button>`).join('');
-  for (const g of document.querySelectorAll('.seg,.pick')) for (const b of g.children) b.setAttribute('aria-pressed', (g.dataset.k === 'ptpl' ? S.promo.tpl : g.dataset.k === 'plogo' ? S.promo.logo : g.dataset.k === 'bstyle' ? S.bump.style : S[g.dataset.k]) === b.dataset.v);
+  for (const g of document.querySelectorAll('[data-k]:is(.seg,.pick)')) for (const b of g.children) b.setAttribute('aria-pressed', (g.dataset.k === 'ptpl' ? S.promo.tpl : g.dataset.k === 'plogo' ? S.promo.logo : g.dataset.k === 'bstyle' ? S.bump.style : S[g.dataset.k]) === b.dataset.v);
   if (S.type === 'promo') promoUI(); if (S.type === 'bumper') bumpUI();
   $('people').checked = S.people; $('tree').checked = S.shade === 'tree'; $('vnd').checked = S.vnd !== false; $('birds').checked = S.birds; $('iamb').checked = S.iamb; $('iredraw').checked = !!S.iredraw; $('illoMotion').hidden = S.illo === 'none';
   $('illoSeg').innerHTML = [['none', 'None'], ...ILLOS.map(x => [x.id, x.n])].map(([v, n]) => `<button type="button" data-v="${v}" aria-pressed="${S.illo === v}"><span class="vi${v === 'none' ? ' ic' : ' vs'}"${v === 'none' ? '' : ` data-il="${v}"`}>${v === 'none' ? ICONS.enone : ''}</span><span class="vl">${esc(n)}</span></button>`).join('');
@@ -3173,7 +3173,7 @@ async function boot() {
   setName = nameBar($('tname2'), {max: 60, label: 'Name of this design', icon: ic('edit'), onRename: v => titleFor?.onName(v)});
   startUI = start({B, KEY, KINDS, ICONS, ago, killLogos, act, match: (q, t) => hit(norm(q).split(/\s+/).filter(Boolean), t), host: $('start'), panel: $('dlist'), designs: () => DESIGNS, templates: () => TPLS, cur: () => VIEW === 'design' ? CUR : VIEW === 'popup' ? location.hash.slice(7) : '', draw: drawThumb, popups: () => PPA, store: () => CLOUD?.state()});
   if (B.designs) CLOUD = (await import('./cloud.js')).cloud({api: B.designs.api, KEY, D: cloudD});
-  if (pop) PPA = await pop.start({B, BASE, ITEMS, ICONS, toast, shrinkImage, title: t => { if (VIEW !== 'popup') return; if (t) title(t); else if (PTAB === 'popups') goStart('saved=popup'); }, onTab: f => { tabFns.push(f); f(VIEW === 'popup'); }});
+  if (pop) PPA = await pop.start({B, BASE, ITEMS, ICONS, toast, shrinkImage, title: t => { if (VIEW !== 'popup') return; if (t) title(t); else if (PTAB === 'popups') goStart('saved=popup'); }, onTab: f => { tabFns.push(f); f(VIEW === 'popup', tabNow()); }, files: {FMTS, logoData, give: giveFile, zip: zipStore, name: fileName}});
   let first = true;   // a pop-up's own address has to wait for the website's list
   PPA?.onList(() => {
     if (VIEW === 'popup' && PPA.current()) history.replaceState(null, '', here = `#popup=${PPA.current()}`);   // a new pop-up has a lasting address once it is saved
