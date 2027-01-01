@@ -39,6 +39,8 @@
 .st-ask .st-q{display:grid;gap:clamp(22px,3.4vw,40px);align-content:center;min-height:calc(100dvh - 68px - 52px - 72px - 80px - 9vh)}
 .st-ask .st-q h2{margin:0;text-align:center;font:700 clamp(28px,3.6vw,44px)/1.1 Onest,system-ui,sans-serif;letter-spacing:-.02em;text-wrap:balance;outline:none}
 .st-ask .st-card{text-align:center;justify-items:center}.st-ask .st-art{width:100%}.st-ask .st-card b{font-size:18px}.st-ask .st-card small{max-width:26ch}
+/* five kinds: three over two, small enough that both rows fit a tablet */
+@media(min-width:1001px){.st-kinds[data-odd]{grid-template-columns:repeat(6,minmax(0,1fr));width:min(100%,960px,118vh);margin-inline:auto}.st-kinds[data-odd]>*{grid-column:span 2}.st-kinds[data-odd]>:nth-child(4){grid-column:2/span 2}}
 @media(max-width:1000px){.st-kinds,.st-new{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1000px){.st-ask .st-in{max-width:760px}.st-ask .st-q{align-content:start;min-height:0;padding-top:8px}}
 @media(max-width:420px){.st-ask .st-card b{font-size:15.5px}.st-kinds,.st-new{gap:14px 12px}.st-card b{font-size:15px}.st-card small{font-size:12.5px}}
@@ -46,6 +48,7 @@
 
 /* pictures of designs, drawn by the same code as the board; a pop-up is its own preview page, shrunk */
 .dth{display:grid;place-items:center;pointer-events:none}
+.cth{display:block;width:100%;height:100%;background:#FBAB1A}.cth path{fill:none;stroke:#333132;stroke-width:1.6}.cth circle{fill:#333132}.cth rect{fill:#fff6e3;stroke:#333132;stroke-width:1.4}
 .dth.pth{position:relative;display:block;overflow:hidden;background:#FBAB1A}.dth.pth iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .25s}.dth.pth iframe.on{opacity:1}
 
 /* the Designs view */
@@ -81,3 +84,4 @@
 .svd{flex:none;border:0;background:none;padding:6px 0;margin:0;font:inherit;font-size:12.5px;line-height:1.2;color:rgba(240,240,238,.72);text-align:left}
 .svd:not(:disabled){color:#f0f0ee;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .svd:not(:disabled):focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px}
+@media(min-width:801px){body:has(#campaign:not([hidden])) .toast{left:434px}}   /* beside the campaign's panel, not over it */

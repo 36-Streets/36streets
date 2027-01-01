@@ -46,9 +46,22 @@ To add or remove a person later, edit the policy. Someone removed can't save fro
 
 A promo code on a pop-up or a promo is one object, described at `CODE` in `popup/fields.js`: a typed code or a QR code, and whether it works online, in store or both. QR codes are made in the browser by `popup/qr.js`, which the homepage only loads when today's pop-up has one. It only shows the code; the discount itself is set up in Clover.
 
+## Campaigns
+
+Made in Studio (`/studio/`, **Campaign**): promos in an order, one thing a visit, with a line for people who take a promo and one for people who don't. One campaign is on at a time. It lives beside the pop-ups (`worker/campaigns.js`, same storage and sign-in), and the homepage gets it with them from `/api/popups`.
+
+- `popup/campaign.js`: what a campaign is, its limits and its wording. Studio, the Worker and the homepage all read it.
+- `popup/live.js` picks what this visitor sees and `popup/hero.js` shows it, in the hero or as a pop-up. Studio's preview (`popup/hero-preview.html`) uses the same file.
+- `studio/campaigns.js`: the editor. It sits in a shadow root, so Studio's styles don't reach it.
+- Where a visitor is in the campaign is kept only in their own browser (`camp36` in localStorage), and a visit ends after 30 minutes away. Another device or a cleared browser starts over. A scheduled pop-up goes first, and the campaign waits for the next visit.
+- "Takes it" means signed up, tapped the button or copied the code. The site can't see what someone ordered, so "ordered before" always follows No until Clover orders can be read.
+- A sign-up code is never in the page. `/api/campaign/join` gives it out once someone leaves an email or phone number. That keeps it from being read off the page, not from being passed on. Studio lists who signed up, and the owners can remove a person there. Phone numbers are only kept; no texts are sent.
+- The email step sends one email, right after someone signs up. Cloudflare only delivers to customers on its Workers Paid plan; without it, people still see their code on the page. Previews never send.
+- Codes only show. The discounts are set up in Clover, and its own automatic offers, if switched on, come on top of these.
+
 ## Promo codes in the cart
 
-The cart's **Promo code** field asks `/api/promo` (`worker/popups.js`), which knows the typed codes on the pop-ups that are running today. A code that is only on a promo picture or a flyer isn't in that list. An accepted code stays with the cart and shows the pop-up's discount, small print and last day.
+The cart's **Promo code** field asks `/api/promo` (`worker/popups.js`), which knows the typed codes on the pop-ups and the campaign that are running today. A code that is only on a promo picture or a flyer isn't in that list. An accepted code stays with the cart and shows the pop-up's discount, small print and last day.
 
 Nothing is taken off the subtotal, because checkout isn't connected: the cart tells people to show the code at the counter, or that an online-only code has to wait. When checkout opens, the discount has to be applied there, and the words in `HOW` in `menu/menu.js` have to change.
 

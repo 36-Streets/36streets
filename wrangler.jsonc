@@ -14,7 +14,8 @@
   ],
   "ratelimits": [
     { "name": "CONTACT_LIMIT", "namespace_id": "3601", "simple": { "limit": 5, "period": 60 } },
-    { "name": "PROMO_LIMIT", "namespace_id": "3603", "simple": { "limit": 30, "period": 60 } }
+    { "name": "PROMO_LIMIT", "namespace_id": "3603", "simple": { "limit": 30, "period": 60 } },
+    { "name": "JOIN_LIMIT", "namespace_id": "3605", "simple": { "limit": 5, "period": 60 } }
   ],
   "images": { "binding": "IMAGES" }, // shrinks the Instagram pictures
   // the pop-ups, Studio's designs and their pictures; Cloudflare creates the storage on deploy, and a separate empty one for each preview
@@ -31,7 +32,8 @@
     ],
     "ratelimits": [
       { "name": "CONTACT_LIMIT", "namespace_id": "3602", "simple": { "limit": 5, "period": 60 } },
-      { "name": "PROMO_LIMIT", "namespace_id": "3604", "simple": { "limit": 30, "period": 60 } }
+      { "name": "PROMO_LIMIT", "namespace_id": "3604", "simple": { "limit": 30, "period": 60 } },
+      { "name": "JOIN_LIMIT", "namespace_id": "3606", "simple": { "limit": 5, "period": 60 } }
     ]
   }
 }
