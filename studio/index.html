@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio</title>
+<meta name="robots" content="noindex">
+<script>
+if (location.hostname.endsWith('.github.io')) location.replace('https://36streetsofficial.com/studio/' + location.hash);   // the old address has no sign-in
+else if (/\/tv$/.test(location.pathname) && !/^#tv=./.test(location.hash)) location.replace('./');   // /studio/tv only plays a TV link
+</script>
 <meta name="claude:search" content="A prototype of a white-label, brand-locked digital menu board builder, shown with a Vietnamese coffee counter brand. Pick a layout, density, colour theme and wall background, edit and reorder menu items, and see the same menu reflow for a horizontal TV, a vertical TV, an Instagram post, a Story and a printed page, splitting onto two screens when it runs long. Like a locked-down Canva for menu boards.">
 <link href="fonts/onest.css" rel="stylesheet">
 <link href="controls.css" rel="stylesheet">
@@ -3209,7 +3214,7 @@ async function pack(obj) { const st = new Blob([JSON.stringify(obj)]).stream().p
 async function unpack(t) { const st = new Blob([unb64u(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(st).text()); }
 const tvState = () => JSON.parse(JSON.stringify(S, function (k, v) { return k === 'src' && this && this.aid ? ASSET[this.aid]?.url : k === 'aid' ? undefined : k === 'tab' ? undefined : v; }));
 const ONLINE = /^\/api\/designs\/image\/[a-z0-9]+$/;   // the only pictures a link may bring along
-async function tvLink(screen) { const base = location.href.split('#')[0]; return `${base}#tv=${await pack(tvState())}${screen ? `&s=${screen}` : ''}`; }
+async function tvLink(screen) { const base = new URL('tv', location.href.split(/[?#]/)[0]).href; return `${base}#tv=${await pack(tvState())}${screen ? `&s=${screen}` : ''}`; }
 function screensNow() { return lastBig && lastBig.frames ? lastBig.frames.length : 1; }
 function tvUI() {
   const n = screensNow(), fmt = FMTS.find(f => f.id === S.fmt), up = holders().some(h => h.aid && !ASSET[h.aid]?.url);
@@ -3281,7 +3286,7 @@ const ask = () => {
   if (!LM.on || document.hidden || Date.now() - askedAt < 60e3) return; askedAt = Date.now();
   LM.load().then(ch => { if (ch) redo(); else if (!$('shopBox').contains(document.activeElement)) $('shopBox').innerHTML = shopHtml(); }).catch(() => {});
 };
-Promise.all([fonts, logo, arReady, libReady, tvP]).catch(() => {}).then(([, , , , tv]) => { if (tv) { LM.load().catch(() => {}).then(() => { LM.sync(S); tvPlay(); }); return; } boot().then(() => { ask(); setInterval(ask, 5 * 60e3); document.addEventListener('visibilitychange', ask); }); });
+Promise.all([fonts, logo, arReady, libReady, tvP]).catch(() => {}).then(([, , , , tv]) => { if (tv) { LM.load().catch(() => {}).then(() => { LM.sync(S); tvPlay(); }); return; } if (/\/tv$/.test(location.pathname)) { location.replace('./'); return; } boot().then(() => { ask(); setInterval(ask, 5 * 60e3); document.addEventListener('visibilitychange', ask); }); });
 async function boot() {
   const TPLS = (B.templates || []).map(t => t.state ? {...t, state: {...t.state, type: t.kind}} : t);
   headerLogo(); hydrate(); libUI();

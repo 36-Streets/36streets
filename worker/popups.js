@@ -119,14 +119,15 @@ async function accessKey(team, kid) {
   }
   return find() || null;
 }
-export async function signedIn(request, env) {
+/* Who this token from Access belongs to: an email address, or Refused. */
+async function check(token, env) {
   const team = (env.ACCESS_TEAM || '').trim().replace(/^https:\/\//, '').replace(/\/+$/, ''), aud = (env.ACCESS_AUD || '').trim();
   if (!team || !aud) {
     // pull request previews have their own empty storage and no Access; wrangler.jsonc opens them for trying things out
-    if (env.STUDIO_OPEN === 'preview') return 'preview';
+    if (env.STUDIO_OPEN === 'preview') return { email: 'preview' };
     throw new Refused(503, 'not_set_up');
   }
-  const [h, p, s, extra] = (request.headers.get('cf-access-jwt-assertion') || '').split('.');
+  const [h, p, s, extra] = (token || '').split('.');
   if (!s || extra !== undefined) throw new Refused(401, 'signed_out');
   let who;
   try {
@@ -138,7 +139,23 @@ export async function signedIn(request, env) {
   } catch (e) { console.error(`studio sign-in: ${e.message}`); throw new Refused(401, 'signed_out'); }
   const now = Date.now() / 1000;
   if (who.iss !== `https://${team}` || ![].concat(who.aud).includes(aud) || !(who.exp > now) || who.nbf > now + 60 || !who.email) throw new Refused(401, 'signed_out');
-  return who.email;
+  return who;
+}
+// Access adds this header itself, and only where it stands in front (/api/studio), so that is the one saving relies on
+const passed = request => request.headers.get('cf-access-jwt-assertion');
+export const signedIn = async (request, env) => (await check(passed(request), env)).email;
+
+/* Studio's own page (/studio/, gate.js) isn't behind Access, so that TVs can open their player. Signing in leaves Access's
+   token in a cookie for that page, good for as long as the sign-in is. It opens the page and nothing else. */
+const COOKIE = 'studio_pass';
+export async function enter(request, env, to) {
+  const who = await check(passed(request), env), headers = new Headers({ location: new URL(to, request.url).href, 'cache-control': 'no-store' });
+  if (who.exp) headers.append('set-cookie', `${COOKIE}=${passed(request)}; Path=/studio; Max-Age=${Math.floor(who.exp - Date.now() / 1000)}; HttpOnly; Secure; SameSite=Lax`);
+  return new Response(null, { status: 302, headers });
+}
+export async function mayOpen(request, env) {
+  const token = (request.headers.get('cookie') || '').split(/;\s*/).find(c => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
+  try { await check(token, env); return true; } catch (e) { if (!(e instanceof Refused)) console.error(`studio page: ${e.message}`); return false; }
 }
 
 /* ---------- the routes ---------- */
@@ -168,11 +185,11 @@ export async function popups(request, env) {
 export async function studio(request, env) {
   const url = new URL(request.url), path = url.pathname.slice('/api/studio/'.length), m = request.method;
   try {
-    const who = await signedIn(request, env);
     if (path === 'login' && m === 'GET') {
       const to = url.searchParams.get('to') || '/studio/';
-      return Response.redirect(url.origin + (/^\/studio\/[\w/]*$/.test(to) ? to : '/studio/') + '#popups', 302);
+      return await enter(request, env, (/^\/studio\/[\w/]*$/.test(to) ? to : '/studio/') + '#popups');
     }
+    const who = await signedIn(request, env);
     if (m !== 'GET' && request.headers.get('origin') !== url.origin) throw new Refused(403, 'forbidden');
 
     if (path === 'popups' && m === 'GET') return reply({ who, today: today(), popups: await store(env).all() });

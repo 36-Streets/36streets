@@ -9,7 +9,7 @@
                  GET  /api/studio/designs/login          Cloudflare Access asks for the sign-in here, then back to Studio
    The sign-in is the pop-ups' one (popups.js): everything under /api/studio. */
 import { DurableObject } from 'cloudflare:workers';
-import { signedIn, Refused, reply, sniff, body } from './popups.js';
+import { signedIn, enter, Refused, reply, sniff, body } from './popups.js';
 
 const KINDS = ['menu', 'promo', 'bumper'];
 const MAX_DESIGNS = 300, MAX_ASSETS = 500, MAX_IMAGES = 800, MAX_BODY = 200e3, MAX_IMAGE = 1.5e6, BATCH = 30;
@@ -110,8 +110,8 @@ export async function designImage(request, env) {
 export async function designs(request, env) {
   const url = new URL(request.url), path = url.pathname.slice('/api/studio/designs'.length).replace(/^\//, ''), m = request.method;
   try {
+    if (path === 'login' && m === 'GET') return await enter(request, env, '/studio/');   // Studio remembers the place
     const who = await signedIn(request, env);
-    if (path === 'login' && m === 'GET') return Response.redirect(`${url.origin}/studio/`, 302);   // Studio remembers the place
     if (m !== 'GET' && request.headers.get('origin') !== url.origin) throw new Refused(403, 'forbidden');
 
     if (!path && m === 'GET') {
