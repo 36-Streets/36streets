@@ -22,3 +22,16 @@ export const MENU = {
   'pho-co': { sizes: ['Combo'], names: ['Phố Cổ Combo', 'Combo Phố Cổ'] },
   flight: { sizes: ['Flight'], names: ['3 Coffee Flight', 'Coffee Flight'] },
 };
+
+// The catering packages, by name, only to read their labels: their prices follow ezCater.
+export const CATERING = {
+  'cat-street': ['Vietnamese Street Combo'], 'cat-flight': ['Coffee Flight Package'], 'cat-lovers': ['Coffee Lover’s', 'Coffee Lovers'],
+  'cat-waffle': ['Waffle & Coffee Pairing', 'Waffle and Coffee Pairing'], 'cat-sweet': ['Sweet Treats & Coffee', 'Sweet Treats and Coffee'],
+  'cat-matcha': ['Healthy Matcha & Wellness', 'Healthy Matcha and Wellness'], 'cat-boba': ['Bubble Tea Delight'],
+};
+
+/* Labels in Clover that say where an item is sold (the API calls them tags). Studio's "Filter by" reads them.
+   A label counts when its name has one of these words in it, whatever the accents, capitals or other words: "In-store Kirkland",
+   "Online" and "Catering menu" all work. A plain "In-store" means the shop whose register it was typed into. */
+export const PLACES = { kir: ['kirkland'], lyn: ['lynnwood'], online: ['online'], catering: ['catering'] };
+export const IN_STORE = ['in store', 'instore'];

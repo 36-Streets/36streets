@@ -71,6 +71,15 @@ Secrets on the `36streets` Worker, never in this repo:
 
 `worker/menu-map.js` says which Clover item is which. Items it can't match are listed in the Worker's logs; pin them there by Clover item id.
 
+### Where each item is sold
+
+Studio's "Filter by" dropdown (In-store Kirkland, In-store Lynnwood, Online, Catering) reads the labels on the items in Clover, which its API calls tags. Give an item every label that fits, in each shop's Clover:
+
+- `In-store Kirkland`, `In-store Lynnwood`, `Online`, `Catering`. Capitals and extra words don't matter. A plain `In-store` means the shop whose Clover it is in.
+- An item without one of these goes by the website's menu: its shops and online, or catering for the catering packages.
+
+The words it looks for are `PLACES` in `worker/menu-map.js`; the dropdown's choices are `menu.places` in the brand pack. The labels only steer Studio, not what the website itself sells.
+
 ### The same menu in Studio
 
 Studio (`studio/`) has no item list of its own. It loads `menu/menu.js` for names, pictures, sizes and shops, and `/api/menu` for prices and sold-out marks, so its menu boards, promos, Media and pop-up picker match the website. `studio/brands/36streets/brand.js` only adds the short ingredient lines used on boards.
