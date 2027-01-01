@@ -3,8 +3,8 @@
    the menu. Once the owner types something else, that stays until they choose the menu's price again. */
 window.menuLive = (B, BY, KEY) => {
   const M = B.menu || {}, SHOPS = M.shops || [], store = KEY + ':prices';
-  let live = {}, at = 0;   // live: {shop: {item: {size: {price: cents, available}}}}, as the website's own menu gets it
-  try { const k = JSON.parse(localStorage.getItem(store)); if (k) { live = k.live || {}; at = k.at || 0; } } catch (e) {}
+  let live = {}, at = 0, where = {};   // where: {shop's register: {item: [places]}}, from the labels on its items there.   live: {shop: {item: {size: {price: cents, available}}}}, as the website's own menu gets it
+  try { const k = JSON.parse(localStorage.getItem(store)); if (k) { live = k.live || {}; at = k.at || 0; where = k.where || {}; } } catch (e) {}
 
   const shop = S => SHOPS.some(s => s[0] === S.shop) ? S.shop : (SHOPS[0] || [])[0];
   const shopName = S => (SHOPS.find(s => s[0] === shop(S)) || [])[1] || '';
@@ -43,23 +43,41 @@ window.menuLive = (B, BY, KEY) => {
     return z[1] !== price(S, id, z[0]) ? 'own' : hit(S, id, z[0]) ? 'register' : 'website';
   }
   const sold = (S, id, size) => (hit(S, id, size) || {}).available === false;
-  const sells = (S, x) => { const i = BY[x.id]; return !i || !i.locs || i.locs.includes(shop(S)) || x.at === shop(S); };   // x.at: put on this shop's board anyway
+
+  /* Where an item is sold: a shop, online or catering (brand pack: B.menu.places). The register's labels decide. An item nobody
+     has labelled yet goes by the website's menu (B.menu.soldAt), so the filter is useful before the labels are there. */
+  const PLACES = M.places || [], isShop = p => SHOPS.some(s => s[0] === p), labels = id => Object.values(where).flatMap(r => r[id] || []);
+  function soldAt(id, p) {
+    const i = BY[id], l = labels(id); if (!p || !i || l.includes(p)) return true;   // the owner's own items have no label, so they always show
+    // each shop has its own register, so one shop's labels say nothing about the other, unless one register labels for both
+    if (isShop(p) ? (where[p] || {})[id] || Object.entries(where).some(([s, r]) => s !== p && Object.values(r).some(a => a.includes(p))) : l.length) return false;
+    return !M.soldAt || M.soldAt(i).includes(p);
+  }
+  const place = S => PLACES.some(p => p[0] === S.place) ? S.place : '';
+  const sells = (S, x) => { const i = BY[x.id], s = shop(S); return place(S) ? soldAt(x.id, place(S)) : !i || x.at === s || (labels(x.id).some(isShop) ? soldAt(x.id, s) : !i.locs || i.locs.includes(s)); };   // x.at: put on this shop's board anyway
+  /* The one "Filter by" dropdown, for everywhere Studio lets someone choose from the menu. `key` comes back as data-mf on change */
+  function filter(p, key, note) {
+    if (!PLACES.length) return '';
+    const all = Object.keys(BY), no = all.filter(id => !labels(id).length).length, r = M.register || 'the register';
+    return `<label class="fl mf">Filter by<select class="fi" data-mf="${key}"><option value="">All menu items</option>${PLACES.map(([k, n]) => `<option value="${k}"${k === p ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`
+      + (note && p ? `<p class="pnote">${no === all.length ? `Nothing is labelled in ${r} yet, so this goes by the website’s menu.` : no ? `From the labels in ${r}. ${no} item${no > 1 ? 's have' : ' has'} no label yet and go${no > 1 ? '' : 'es'} by the website’s menu.` : `From the labels in ${r}.`}</p>` : '');
+  }
 
   async function load() {   // -> true when prices or sold-out marks changed
     if (!M.live) return false;
     const r = await fetch(M.live, {signal: AbortSignal.timeout(12000)}); if (!r.ok) throw new Error(`menu answered ${r.status}`);
-    const l = (await r.json()).locations || {}, next = {...live, ...l}, ch = JSON.stringify(next) !== JSON.stringify(live);   // a shop missing from an answer keeps its last prices
-    live = next; if (Object.keys(l).length) at = Date.now();
-    try { localStorage.setItem(store, JSON.stringify({live, at})); } catch (e) {}
+    const d = await r.json(), l = d.locations || {}, next = {...live, ...l}, nw = {...where, ...d.places}, ch = JSON.stringify([next, nw]) !== JSON.stringify([live, where]);   // a shop missing from an answer keeps its last prices
+    live = next; where = nw; if (Object.keys(l).length) at = Date.now();
+    try { localStorage.setItem(store, JSON.stringify({live, at, where})); } catch (e) {}
     return ch;
   }
-  function list() {   // every item and size with its price: [name, price]; one line when the shops agree
+  function list(p) {   // every item and size sold at a place, with its price: [name, price]; one line when the shops agree
     const txt = p => p % 1 ? p.toFixed(2) : String(p), out = [];
-    for (const i of Object.values(BY)) for (const [n] of i.sizes) {
-      const nm = i.en + (/\d/.test(n) ? ' ' + n : ''), ps = SHOPS.filter(s => !i.locs || i.locs.includes(s[0])).map(s => [s[1], txt(price({shop: s[0]}, i.id, n))]);
+    for (const i of Object.values(BY)) if (soldAt(i.id, p)) for (const [n] of i.sizes) {
+      const nm = i.en + (/\d/.test(n) ? ' ' + n : ''), ps = SHOPS.filter(s => isShop(p) ? s[0] === p : !i.locs || i.locs.includes(s[0])).map(s => [s[1], txt(price({shop: s[0]}, i.id, n))]);
       if (ps.every(p => p[1] === ps[0][1])) out.push([nm, ps[0][1]]); else for (const [s, p] of ps) out.push([`${nm}, ${s}`, p]);
     }
     return out;
   }
-  return {on: !!M.live, list, register: M.register || 'the register', SHOPS, shop, shopName, price, now, syn, follow, sync, source, sold, sells, load, at: () => at, linked: S => !!live[shop(S)]};
+  return {on: !!M.live, list, soldAt, place, isShop, filter, register: M.register || 'the register', SHOPS, shop, shopName, price, now, syn, follow, sync, source, sold, sells, load, at: () => at, linked: S => !!live[shop(S)]};
 };
