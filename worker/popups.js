@@ -1,7 +1,7 @@
 /* Homepage pop-ups, made and scheduled in Studio.
-   Public:       GET  /api/popups                    { popups: [the one for today] }, or an empty list
+   Public:       GET  /api/popups                    { popups: [the one for today], or an empty list; campaign, notice: if there are any (campaigns.js) }
                  GET  /api/popups/image/<id>         an uploaded picture
-                 GET  /api/promo?code=WELCOME10      { promo: what that code gives and where }, or null if no pop-up is running it
+                 GET  /api/promo?code=WELCOME10      { promo: what that code gives and where }, or null if no pop-up or campaign is running it
    Signed in:    GET  /api/studio/login?to=/studio/  Cloudflare Access asks for the sign-in here, then this goes back to Studio
                  GET  /api/studio/popups             everything, for the schedule page
                  PUT  /api/studio/popups/<id>        save one   DELETE removes it
@@ -11,14 +11,15 @@
    Days are shop days in Seattle time: a pop-up shows from the start of its first day to the end of its last. */
 import { DurableObject } from 'cloudflare:workers';
 import { TYPES, okLink, missing } from '../popup/fields.js';
+import { publicly, findCode, plain } from '../popup/campaign.js';
 
 const TZ = 'America/Los_Angeles';
-const MAX_POPUPS = 200, MAX_BODY = 16384, MAX_IMAGE = 1.5e6, MAX_IMAGES = 400;
+const MAX_POPUPS = 200, MAX_BODY = 16384, MAX_IMAGE = 1.5e6, MAX_IMAGES = 400, MAX_CAMPAIGNS = 60, MAX_SIGNUPS = 20000, MAX_MAILS = 300;   // MAX_MAILS: in a day
 const ID = /^[a-z0-9]{6,24}$/;
 const PICTURE = /^\/(api\/popups\/image\/[a-z0-9]{6,40}|studio\/brands\/[\w./-]+\.webp|menu\/[\w-]+\.webp|popup\/photos\/[\w-]+\.webp)$/;
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
 export const today = (now = Date.now()) => dayFormat.format(now);
-const isDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+export const isDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
 
 /* The one pop-up for a day. When two overlap, the one that starts later wins, then the one switched on last. */
 const running = (list, day) => list.filter(p => p.on && p.start <= day && (!p.end || p.end >= day))
@@ -27,7 +28,6 @@ export const pick = (list, day) => running(list, day)[0] || null;
 
 /* What a typed promo code gives, for the cart: the pop-ups running that day are the list of codes, also one that another pop-up covers.
    Capitals and spaces don't matter. Only what the pop-up itself says goes out. */
-const plain = s => String(s ?? '').normalize('NFC').replace(/\s+/g, '').toUpperCase();
 export function findPromo(list, day, typed) {
   const code = plain(typed), p = code && running(list, day).find(p => p.data.code?.kind === 'text' && plain(p.data.code.text) === code);
   if (!p) return null;
@@ -78,10 +78,13 @@ export class PopupStore extends DurableObject {
     this.sql = ctx.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS popups (id TEXT PRIMARY KEY, body TEXT NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, type TEXT NOT NULL, bytes BLOB NOT NULL, t INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS campaigns (id TEXT PRIMARY KEY, body TEXT NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS signups (id TEXT PRIMARY KEY, campaign TEXT NOT NULL, contact TEXT NOT NULL, kind TEXT NOT NULL, t INTEGER NOT NULL, mail TEXT NOT NULL, UNIQUE (campaign, contact))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
   }
   all() { return this.sql.exec('SELECT body FROM popups').toArray().map(r => JSON.parse(r.body)); }
-  live(day) { return pick(this.all(), day); }
-  promo(day, code) { return findPromo(this.all(), day, code); }
+  live(day) { return { popup: pick(this.all(), day), campaign: this.campaign(), notice: this.notice(day) }; }
+  promo(day, code) { return findPromo(this.all(), day, code) || findCode(this.campaign(), day, plain(code)); }
 
   // -> { ok, popup } or { error, status }. An error thrown here would reach the caller without its details.
   put(id, d, by, day) {
@@ -99,6 +102,39 @@ export class PopupStore extends DurableObject {
   }
   remove(id) { this.sql.exec('DELETE FROM popups WHERE id = ?', id); this.sweep(); }
 
+  /* Campaigns: one is on at a time, so putting one on takes the other down. */
+  campaigns() { return this.sql.exec('SELECT body FROM campaigns').toArray().map(r => JSON.parse(r.body)); }
+  campaign() { return this.campaigns().find(c => c.on) || null; }
+  studioCampaigns(day) { return { campaigns: this.campaigns(), notice: this.notice(day), signups: Object.fromEntries(this.sql.exec('SELECT campaign, count(*) AS n FROM signups GROUP BY campaign').toArray().map(r => [r.campaign, r.n])) }; }
+  putCampaign(id, d, by) {
+    const all = this.campaigns(), old = all.find(c => c.id === id), now = Date.now();
+    if (old ? d.rev !== old.rev : d.rev) return { error: old ? 'changed' : 'gone', status: 409 };
+    if (!old && all.length >= MAX_CAMPAIGNS) return { error: 'full', status: 409 };
+    const save = c => this.sql.exec('INSERT INTO campaigns (id, body) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET body = excluded.body', c.id, JSON.stringify(c));
+    // a new run gets a new public id, so people start at its first step again; an edit while it's on leaves them where they are
+    const c = { id, name: d.name, data: d.data, on: d.on, run: (old?.run || 0) + (d.on && !old?.on ? 1 : 0), rev: (old?.rev || 0) + 1, by, t: now };
+    if (c.on) for (const o of all) if (o.on && o.id !== id) save({ ...o, on: false, rev: o.rev + 1, t: now });
+    save(c); return { ok: true, campaign: c, campaigns: this.campaigns() };
+  }
+  // its sign-ups go with it, so nobody's address stays behind unseen
+  removeCampaign(id) { this.sql.exec('DELETE FROM campaigns WHERE id = ?', id); this.sql.exec('DELETE FROM signups WHERE campaign = ?', id); }
+
+  notice(day) { const r = this.sql.exec("SELECT v FROM settings WHERE k = 'notice'").toArray()[0], n = r && JSON.parse(r.v); return n && n.end >= day ? n : null; }
+  setNotice(n) { if (n) this.sql.exec("INSERT INTO settings (k, v) VALUES ('notice', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v", JSON.stringify(n)); else this.sql.exec("DELETE FROM settings WHERE k = 'notice'"); }
+
+  /* Someone signs up. -> { id, mail: may an email go out }. Signing up twice changes nothing and sends nothing again. */
+  join(campaign, { kind, to }, wantsMail) {
+    if (this.sql.exec('SELECT id FROM signups WHERE campaign = ? AND contact = ?', campaign, to).toArray().length) return { again: true };
+    const now = Date.now(), n = q => this.sql.exec(...q).one().n;
+    if (n(['SELECT count(*) AS n FROM signups WHERE campaign = ?', campaign]) >= MAX_SIGNUPS) return { full: true };
+    const mail = wantsMail && n(["SELECT count(*) AS n FROM signups WHERE t > ? AND mail IN ('sent', 'sending')", now - 864e5]) < MAX_MAILS, id = crypto.randomUUID().replaceAll('-', '');
+    this.sql.exec('INSERT INTO signups (id, campaign, contact, kind, t, mail) VALUES (?, ?, ?, ?, ?, ?)', id, campaign, to, kind, now, mail ? 'sending' : wantsMail ? 'failed' : '');
+    return { id, mail };
+  }
+  mailed(id, ok) { this.sql.exec('UPDATE signups SET mail = ? WHERE id = ?', ok ? 'sent' : 'failed', id); }
+  signups(campaign) { return this.sql.exec('SELECT id, contact, kind, t, mail FROM signups WHERE campaign = ? ORDER BY t DESC', campaign).toArray(); }
+  removeSignup(id) { this.sql.exec('DELETE FROM signups WHERE id = ?', id); }
+
   image(id) { return this.sql.exec('SELECT type, bytes FROM images WHERE id = ?', id).toArray()[0] || null; }
   addImage(type, bytes) {
     this.sweep();
@@ -113,7 +149,7 @@ export class PopupStore extends DurableObject {
   }
 }
 
-const store = env => env.POPUPS.get(env.POPUPS.idFromName('main'));
+export const store = env => env.POPUPS.get(env.POPUPS.idFromName('main'));
 export const reply = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
 /* ---------- who is asking ---------- */
@@ -189,9 +225,10 @@ export async function popups(request, env) {
     return p ? new Response(p.bytes, { headers: { 'content-type': p.type, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } }) : new Response(null, { status: 404 });
   }
   if (pathname !== '/api/popups') return new Response(null, { status: 404 });
-  let live = null;
-  try { live = await store(env).live(today()); } catch (e) { console.error(`popups: ${e.message}`); } // the homepage just shows none
-  return Response.json({ popups: live ? [{ id: `${live.id}-${live.run}`, type: live.type, ...live.data }] : [] }, { headers: { 'cache-control': 'public, max-age=60' } });
+  let live = {}; const day = today();
+  try { live = await store(env).live(day); } catch (e) { console.error(`popups: ${e.message}`); } // the homepage just shows none
+  const { popup: p, campaign: c, notice: n } = live;
+  return Response.json({ popups: p ? [{ id: `${p.id}-${p.run}`, type: p.type, ...p.data }] : [], ...(c && { campaign: publicly(c, day) }), ...(n && { notice: n.text }) }, { headers: { 'cache-control': 'public, max-age=60' } });
 }
 
 export async function promo(request, env) {

@@ -334,6 +334,12 @@
     return `<div class="p-tix p-scan">${box}<div class="p-say">${lead}${place}</div></div>`;
   }
 
+  function copy(btn) {   // a tap on the code
+    const w = btn.closest('.p-tix').querySelector('.p-where'), t = btn.querySelector('.p-codet'), was = btn._was || (btn._was = w.textContent);
+    const pick = () => { const s = getSelection(); s.selectAllChildren(t); w.textContent = 'Press and hold to copy'; };   // no permission to copy: at least it is selected
+    try { navigator.clipboard.writeText(t.textContent).then(() => { w.textContent = 'Copied'; }, pick); } catch (_) { pick(); } clearTimeout(btn._t); btn._t = setTimeout(() => { w.textContent = was; }, 2200);
+  }
+
   function stamp(big, low, k = 'price') {   // low = a second, smaller line
     const id = 'pst' + uid, p = String(big), n = p.length;
     return `<div class="p-stamp" data-k="${k}"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><path id="${id}" d="M100,100 m-66,0 a66,66 0 1,1 132,0 a66,66 0 1,1 -132,0"/></defs><circle cx="100" cy="100" r="90" fill="none" stroke="#AB221C" stroke-width="5"/><circle cx="100" cy="100" r="50" fill="none" stroke="#AB221C" stroke-width="2.5"/><text fill="#AB221C" style="font:700 19px 'Work Sans',sans-serif"><textPath href="#${id}" textLength="408" lengthAdjust="spacing">VIETNAM · VIETNAM · </textPath></text><text x="100" y="${low ? 92 : 102}" fill="#3A5276" text-anchor="middle" dominant-baseline="central" style="font:400 ${n < 4 ? (low ? 33 : n < 3 ? 41 : 32) : n < 5 ? 29 : 20}px 'Dela Gothic One',sans-serif">${esc(p)}</text>${low ? `<text x="100" y="121" fill="#3A5276" text-anchor="middle" dominant-baseline="central" style="font:400 ${low.length < 5 ? 20 : 13}px 'Dela Gothic One',sans-serif">${esc(low.toUpperCase())}</text>` : ''}</svg></div>`;
@@ -344,7 +350,7 @@
   const make = {
     promo: (d, b) => { const whole = (d.pictures || []).find(p => p.full); return `<div class="p-box p-promo" data-color="${['red', 'navy', 'yellow'].includes(d.color) ? d.color : 'red'}"><div class="p-wall">${whole ? `<div class="p-fill">${filled(whole, b)}</div>` : `<img class="p-leaf" src="${b}shadow-a.webp" alt="">`}<div class="p-sheet"></div></div>${whole ? '<div class="p-pics p-whole" data-n="0" data-k="pictures"></div>' : pics(d, b, 3) || '<div class="p-pics" data-n="0"></div>'}${seal(d) || (d.price ? `<span class="p-sr">$${esc(String(d.price).replace(/^\$/, ''))}</span>` + stamp('$' + String(d.price).replace(/^\$/, '')) : '')}<div class="p-words">${head(d)}${deal(d)}${text(d)}${coupon(d, b)}${go(d)}${fine(d)}</div>${X}</div>`; },
     photo: (d, b) => `<div class="p-box p-photo" ${face(d)}>${shot(d.photo, b, drop(d, 'photo', 'Add a photo'))}${seal(d)}<div class="p-words">${head(d)}${deal(d)}${text(d)}${coupon(d, b)}${go(d)}${fine(d)}</div>${X}</div>`,
-    newsletter: (d, b) => `<div class="p-box p-photo p-post" ${face(d)}>${shot(d.photo && d.photo.src ? d.photo : STREET, b, drop(d, 'photo', 'Add a photo'))}${seal(d)}<div class="p-back"><div class="p-frank">${mark()}<div class="p-tem"></div></div>${head(d)}${deal(d)}${text(d)}<form novalidate><label for="pop-e${uid}">Your email</label><div class="p-row"><input id="pop-e${uid}" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="pop-m${uid}"><${d.edit ? 'span' : 'button type="submit"'} class="p-go"><span data-k="button.label">${esc(d.button && d.button.label || 'Sign up')}</span></${d.edit ? 'span' : 'button'}></div><input class="p-hp" name="hp_note" tabindex="-1" autocomplete="off" aria-hidden="true">${d.button && d.button.note ? `<small class="p-note" data-k="button.note">${esc(d.button.note)}</small>` : ''}<p class="p-msg" id="pop-m${uid}" role="status"></p></form>${go({button2: d.button2, edit: d.edit})}</div>${X}</div>`,
+    newsletter: (d, b) => `<div class="p-box p-photo p-post" ${face(d)}>${shot(d.photo && d.photo.src ? d.photo : STREET, b, drop(d, 'photo', 'Add a photo'))}${seal(d)}<div class="p-back"><div class="p-frank">${mark()}<div class="p-tem"></div></div>${head(d)}${deal(d)}${text(d)}<form novalidate><label for="pop-e${uid}">${d.phone ? 'Your email or phone number' : 'Your email'}</label><div class="p-row"><input id="pop-e${uid}" name="email" type="${d.phone ? 'text' : 'email'}" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="pop-m${uid}"><${d.edit ? 'span' : 'button type="submit"'} class="p-go"><span data-k="button.label">${esc(d.button && d.button.label || 'Sign up')}</span></${d.edit ? 'span' : 'button'}></div><input class="p-hp" name="hp_note" tabindex="-1" autocomplete="off" aria-hidden="true">${d.button && d.button.note ? `<small class="p-note" data-k="button.note">${esc(d.button.note)}</small>` : ''}<p class="p-msg" id="pop-m${uid}" role="status"></p></form>${go({button2: d.button2, edit: d.edit})}</div>${X}</div>`,
     announcement: (d, b) => { const p = pics(d, b, 1); return `<div class="p-hang"><div class="p-box p-sign ${d.sign === 'light' ? 'p-light' : 'p-dark'} ${p ? 'p-has' : 'p-plain'}"><div class="p-board"></div><i class="p-rope l"></i><i class="p-rope r"></i>${d.tag ? `<span class="p-tag" data-k="tag">${esc(d.tag)}</span>` : ''}<div class="p-words">${head(d)}${text(d)}${coupon(d, b)}${go(d)}${fine(d)}</div>${p}${X}</div></div>`; }
   };
 
@@ -463,17 +469,17 @@
     dlg.addEventListener('pointerdown', e => { dlg._out = !e.target.closest('.p-box'); });
     dlg.addEventListener('click', e => {
       if (e.target.closest('.p-x') || (dlg._out && !e.target.closest('.p-box'))) return close('closed');
-      const code = e.target.closest('button.p-code'); if (code) { const w = code.closest('.p-tix').querySelector('.p-where'), t = code.querySelector('.p-codet'), was = PLACE[(d.code || {}).where] || PLACE.both;
-        const pick = () => { const s = getSelection(); s.selectAllChildren(t); w.textContent = 'Press and hold to copy'; };   // no permission to copy: at least it is selected
-        try { navigator.clipboard.writeText(t.textContent).then(() => { w.textContent = 'Copied'; }, pick); } catch (_) { pick(); } clearTimeout(code._t); code._t = setTimeout(() => { w.textContent = was; }, 2200); return; }
+      const code = e.target.closest('button.p-code'); if (code) { copy(code); if (opt.onCopy) opt.onCopy(); return; }
       const a = e.target.closest('a.p-go'); if (!a) return; const l = a.getAttribute('href');
       if (l[0] === '#') { e.preventDefault(); close('button', () => { const t = document.querySelector(l); if (t) scrollTo({top: t.getBoundingClientRect().top + scrollY, behavior: still() ? 'auto' : 'smooth'}); }); } else close('button'); });
     const f = dlg.querySelector('form');
     if (f) f.addEventListener('submit', async e => { e.preventDefault(); const i = f.elements.email, m = f.querySelector('.p-msg'), b = f.querySelector('.p-go'); if (f._busy) return;
-      if (!i.checkValidity()) { i.setAttribute('aria-invalid', 'true'); m.textContent = i.value ? 'That email address looks off.' : 'Please add your email.'; i.focus(); return; }
+      const ok = d.phone ? /^\S+@\S+\.\S{2,}$/.test(i.value.trim()) || (/^\s*\+?[\d\s().-]+$/.test(i.value) && /^\d{10,15}$/.test(i.value.replace(/\D/g, ''))) : i.checkValidity();
+      if (!ok) { i.setAttribute('aria-invalid', 'true'); m.textContent = d.phone ? (i.value ? 'That doesn’t look like an email or a phone number.' : 'Please add your email or phone number.') : i.value ? 'That email address looks off.' : 'Please add your email.'; i.focus(); return; }
       i.removeAttribute('aria-invalid'); f._busy = true; m.textContent = 'Sending…';
-      try { await (opt.onSubmit || post)(i.value.trim(), f.elements.hp_note.value, Math.round(performance.now() - t0)); const h = dlg.querySelector('h2'), v = dlg.querySelector('.p-vn'); f.closest('.p-back').style.minHeight = f.closest('.p-back').offsetHeight + 'px'; h.textContent = 'You’re on the list'; if (v) v.textContent = 'Cảm ơn bạn'; const p = dlg.querySelector('.p-text'), t = d.thanks || 'See you at the counter.'; if (p) p.textContent = t; f.remove(); h.focus(); if (opt.onJoin) opt.onJoin(d); }
-      catch (_) { m.textContent = 'Sorry, that didn’t send. Please try again in a moment.'; } f._busy = false; });
+      try { const got = await (opt.onSubmit || post)(i.value.trim(), f.elements.hp_note.value, Math.round(performance.now() - t0)); const h = dlg.querySelector('h2'), v = dlg.querySelector('.p-vn'); f.closest('.p-back').style.minHeight = f.closest('.p-back').offsetHeight + 'px'; h.textContent = got && got.code ? 'Here’s your code' : 'You’re on the list'; if (v) v.textContent = 'Cảm ơn bạn'; const p = dlg.querySelector('.p-text'), t = got && got.text || d.thanks || 'See you at the counter.'; if (p) p.textContent = t;
+        if (got && got.code) { f.insertAdjacentHTML('beforebegin', coupon({code: got.code}, esc(base))); draw(dlg, R); } f.remove(); h.focus(); if (opt.onJoin) opt.onJoin(got || d); }
+      catch (e) { m.textContent = e && e.say || 'Sorry, that didn’t send. Please try again in a moment.'; } f._busy = false; });
     return {close: () => close('closed'), el: dlg};
   }
 
@@ -506,5 +512,6 @@
   }
   if (global.CSS && CSS.registerProperty) try { CSS.registerProperty({name: '--bd', syntax: '<number>', inherits: true, initialValue: '1'}); } catch (_) {}
   global.SitePopup = {open, update, auto, hold, themes: Object.keys(LAYOUT.themes).map(id => ({id, name: LAYOUT.themes[id].name})),
+    code: {html: (c, base = '') => coupon({code: c}, base), draw: el => sketch(el, 14), copy},   // the promo code's box on its own, for a campaign in the hero (hero.js) and in Studio
     tool: {layout: LAYOUT, defaults: DEFAULT_ART, animals: Object.keys(ZODIAC), animal, real, pin, piece, dress, grow: growArt}};   // for the tuning bench
 })(window);

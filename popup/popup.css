@@ -140,7 +140,7 @@
 .pop .p-post form{align-self:stretch;margin-top:6px}
 .pop .p-post label{display:block;font-weight:500;font-size:15px;margin-bottom:6px}
 .pop .p-post .p-row{display:flex;flex-wrap:wrap;gap:10px}.pop .p-post .p-row .p-go{margin:0;flex:1 0 auto}
-.pop .p-post input[type=email]{flex:20 1 168px;height:50px;padding:0 14px;border:1.5px solid rgba(51,49,50,.5);border-radius:11px;background:#fff;color:var(--ink);font:400 16px "Be Vietnam Pro",system-ui,sans-serif}
+.pop .p-post input[name=email]{flex:20 1 168px;height:50px;padding:0 14px;border:1.5px solid rgba(51,49,50,.5);border-radius:11px;background:#fff;color:var(--ink);font:400 16px "Be Vietnam Pro",system-ui,sans-serif}
 .pop .p-post input[aria-invalid=true]{border-color:var(--red)}
 .pop .p-post .p-msg{margin:8px 0 0;min-height:21px;font-size:14px;color:var(--red)}.pop :is([data-color=red],[data-color=navy]).p-post .p-msg{color:var(--cream)}.pop [data-color=yellow].p-post .p-msg{color:#7a120d}
 .pop :is([data-color=red],[data-color=navy]) .p-frank .p-mark{opacity:.8;color:var(--cream)}
@@ -219,7 +219,7 @@
   .pop .p-post .p-mark{display:none}
   .pop .p-post h2,.pop .p-post[data-side=top] h2{margin-top:18px;padding-right:0}
   .pop .p-post:has(.p-stamp) .p-frank{display:none}
-  .pop .p-post .p-row{flex-direction:column}.pop .p-post input[type=email]{flex:none;width:100%}
+  .pop .p-post .p-row{flex-direction:column}.pop .p-post input[name=email]{flex:none;width:100%}
   .pop .p-hang{width:min(var(--cw)*1px,100vw - 32px)}
   .pop .p-rope.l{left:0}.pop .p-rope.r{right:0}.pop .p-light .p-rope.l{left:9px}.pop .p-light .p-rope.r{right:9px}.pop .p-sign .p-x{right:28px}
   .pop .p-sign{grid-template-columns:minmax(0,1fr);min-height:0}

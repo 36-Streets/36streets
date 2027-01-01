@@ -2,16 +2,18 @@ import { fibers } from './fibers.js';
 /* Studio's start screen and the Designs view (Billy, Dec 29): pick what to make, then start from scratch, from a template or
    from something saved. The Designs view (saved files + templates, as pictures or as a list) is one component, used on the
    start screen and in the editor's side panel. index.html owns the designs, the drawing and the navigation; this only shows them. */
-export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel, designs, templates, cur, draw, popups, store = () => '', act }) {
+export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel, designs, templates, cur, draw, popups, campaigns = () => null, store = () => '', act }) {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ic = n => `<span class="ic">${ICONS[n]}</span>`;
   const low = t => t.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());   // "TV promos" keeps its capitals
-  const kinds = Object.keys(KINDS).filter(k => k !== 'popup' || B.popups);
+  const kinds = Object.keys(KINDS).filter(k => (k !== 'popup' || B.popups) && (k !== 'campaign' || B.campaigns));
   let look = localStorage.getItem(KEY + ':dview') === 'list' ? 'list' : 'grid';
 
   /* ---------- what there is to show ---------- */
   const pops = () => (popups()?.list() || []).map(p => ({ src: 'popup', id: p.id, kind: 'popup', name: p.title, t: p.t || 0, note: p.label, status: p.status, pop: p }));
-  const saved = k => [...designs().map(d => ({ src: 'design', id: d.id, kind: d.type || 'menu', name: d.name, t: d.t })), ...pops()]
+  const camps = () => (campaigns()?.list() || []).map(c => ({ src: 'campaign', id: c.id, kind: 'campaign', name: c.title, t: c.t || 0, note: c.signups ? `${c.label}, ${c.signups} sign-up${c.signups > 1 ? 's' : ''}` : c.label, status: c.status, camp: c }));
+  const site = { popup: popups, campaign: campaigns };   // kept on the website by an editor of their own
+  const saved = k => [...designs().map(d => ({ src: 'design', id: d.id, kind: d.type || 'menu', name: d.name, t: d.t })), ...pops(), ...camps()]
     .filter(x => !k || x.kind === k).sort((a, b) => b.t - a.t);
   const ready = k => templates().filter(x => !k || x.kind === k).map(x => ({ src: 'tpl', id: x.id, kind: x.kind, name: x.name, note: x.about, tpl: x }));
 
@@ -21,9 +23,13 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   const queue = (el, x, w, h, o) => { jobs.push([el, x, w, h, o]); busy ||= setTimeout(run); };
   function paint(el, x, w, h, o = {}) {
     if (el.firstChild) { if (!o.again || x.kind === 'popup') return; killLogos(el); el.innerHTML = ''; }
+    if (x.kind === 'campaign') { el.style.cssText = `width:${w}px;height:${Math.round(o.fmt ? h : w * .625)}px`; el.innerHTML = path((x.camp || x.tpl).data); return; }
     if (x.kind === 'popup') { el._pop = x.pop || x.tpl; el.classList.add('pth'); el.style.cssText = `width:${w}px;height:${Math.round(o.fmt ? h : w * .625)}px`; seen.observe(el); return; }
     try { const f = draw(el, x.src === 'design' ? x.id : x.tpl.state, w, h, o); const n = el.closest('[data-id]')?.querySelector('.dfm'); if (n) n.textContent = f; } catch (e) { console.error(e); }
   }
+  // a campaign's picture: its first promos as cards on a line
+  const path = d => { const l = (d?.promos || []).slice(0, 3), at = l.length < 3 ? [[18, 26], [68, 26]] : [[18, 26], [68, 9], [68, 45]], n = Math.max(1, l.length);
+    return `<svg class="cth" viewBox="0 0 128 80" aria-hidden="true"><path d="M8 39h10${n < 3 ? `M50 39h18${n > 1 ? 'M100 39h20' : ''}` : 'M50 39c10 0 8-17 18-17M50 39c10 0 8 19 18 19M100 22h20M100 58h20'}"/><circle cx="8" cy="39" r="4"/>${at.slice(0, n).map(([x, y], i) => `<rect x="${x}" y="${y}" width="32" height="26" rx="5"/>${l[i]?.pic ? `<image href="${esc(l[i].pic)}" x="${x + 3}" y="${y + 2}" width="26" height="22"/>` : ''}`).join('')}</svg>`; };
   const seen = new IntersectionObserver(l => l.forEach(({ target: el, isIntersecting: on }) => {
     if (!el.isConnected) { seen.unobserve(el); return; }
     if (!on) { el.innerHTML = ''; return; }
@@ -85,23 +91,23 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   function sift(V) {
     const q = V.q.trim(); let n = 0;
     for (const c of V.list.children) { const ok = match(q, c.querySelector('.dtx').textContent + (c.querySelector('.dren')?.value || '')); c.classList.toggle('fhide', !ok); n += ok; }
-    const note = V.el.querySelector('.dv-note'), st = V.tab === 'saved' && (!V.kind || V.kind === 'popup') && B.popups ? popups()?.state() || 'loading' : 'ready', many = V.kind ? low(KINDS[V.kind].many) : 'designs';
-    const door = { out: 'Pop-ups are kept on the website. <button type="button" data-a="signin">Sign in to see them</button>', setup: 'Pop-ups will show here once the website’s Studio sign-in is set up.', error: 'The website did not answer, so its pop-ups are missing here. Reload to try again.' }[st] || '';
-    const ds = V.tab === 'saved' && V.kind !== 'popup' ? store() : '', both = !V.kind && st === ds;   // the same sign-in, so one note for both
+    const note = V.el.querySelector('.dv-note'), own = V.kind in site, st = V.tab === 'saved' && (!V.kind || own) && B.popups ? (site[V.kind] || popups)()?.state() || 'loading' : 'ready', what = V.kind === 'campaign' ? 'Campaigns' : V.kind || !B.campaigns ? 'Pop-ups' : 'Pop-ups and campaigns', many = V.kind ? low(KINDS[V.kind].many) : 'designs';
+    const door = { out: `${what} are kept on the website. <button type="button" data-a="signin">Sign in to see them</button>`, setup: `${what} will show here once the website’s Studio sign-in is set up.`, error: 'The website did not answer, so what is kept there is missing here. Reload to try again.' }[st] || '';
+    const ds = V.tab === 'saved' && !own ? store() : '', both = !V.kind && st === ds;   // the same sign-in, so one note for both
     const mine = { out: `${n ? 'These are the ones on this device. ' : ''}<button type="button" data-a="signin2">Sign in to see everything on the website</button>`, setup: 'Designs stay on this device until the website’s Studio sign-in is set up.', offline: 'No connection, so other people’s latest changes may be missing.', error: 'The website did not answer, so other people’s latest changes may be missing.' }[ds] || '';
-    const none = n ? '' : (st === 'loading' && V.kind === 'popup') || (ds === 'loading' && !q) ? 'Loading…' : q ? 'Nothing matches.' : door && V.kind === 'popup' ? '' : V.tab === 'tpl' ? `No templates for ${many} yet.` : `No saved ${many} yet.`;
+    const none = n ? '' : (st === 'loading' && own) || (ds === 'loading' && !q) ? 'Loading…' : q ? 'Nothing matches.' : door && own ? '' : V.tab === 'tpl' ? `No templates for ${many} yet.` : `No saved ${many} yet.`;
     const l = [none, mine, both && mine ? '' : door].filter(Boolean); note.innerHTML = l.map(t => `<p>${t}</p>`).join(''); note.hidden = !l.length;
   }
   const pick = c => {
     const { src, id } = c.dataset, th = c.querySelector('.dth').firstElementChild;
-    if (src === 'design') act.open(id, th); else if (src === 'popup') act.openPopup(id); else act.create(templates().find(t => t.id === id), th);
+    if (src === 'design') act.open(id, th); else if (src === 'popup') act.openPopup(id); else if (src === 'campaign') act.openCampaign(id); else act.create(templates().find(t => t.id === id), th);
   };
 
   /* ---------- the ... menu ---------- */
   const m = document.createElement('div'); m.className = 'addm'; m.popover = 'auto'; m.setAttribute('role', 'menu'); document.body.append(m);
   let on = null;
   function more(V, b, { id, src }) {
-    const p = popups(), can = src === 'design' ? ['rename', 'dup', 'del'] : ['dup', 'del'].filter(k => p?.[{ dup: 'duplicate', del: 'remove' }[k]]), T = { rename: ['edit', 'Rename'], dup: ['copy', 'Duplicate'], del: ['bin', 'Delete'] };
+    const p = site[src]?.(), can = src === 'design' ? ['rename', 'dup', 'del'] : ['dup', 'del'].filter(k => p?.[{ dup: 'duplicate', del: 'remove' }[k]]), T = { rename: ['edit', 'Rename'], dup: ['copy', 'Duplicate'], del: ['bin', 'Delete'] };
     if (on?.b === b && m.matches(':popover-open')) { m.hidePopover(); return; }
     m.innerHTML = can.map(k => `<button type="button" role="menuitem" data-m="${k}">${ic(T[k][0])}<span>${T[k][1]}</span></button>`).join('');
     on = { V, b, id, src }; const r = b.getBoundingClientRect(); m.style.left = `${Math.max(8, r.right - 190)}px`; m.style.top = `${Math.min(innerHeight - can.length * 40 - 20, r.bottom + 6)}px`; m.showPopover(); m.firstElementChild?.focus();
@@ -109,12 +115,12 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
   m.addEventListener('keydown', e => { if (!/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault(); const l = [...m.children]; l[(l.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); });
   m.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b || !on) return; const { V, id, src } = on, k = b.dataset.m;
-    if (src === 'popup' && k === 'del' && !b.dataset.sure) {   // no undo for these: they leave the website's own list
-      b.dataset.sure = 1; b.lastChild.textContent = saved('popup').find(x => x.id === id)?.status === 'live' ? 'On the site now. Delete?' : 'Tap again to delete'; return;
+    if (src in site && k === 'del' && !b.dataset.sure) {   // no undo for these: they leave the website's own list
+      b.dataset.sure = 1; const x = saved(src).find(x => x.id === id); b.lastChild.textContent = x?.status === 'live' ? 'On the site now. Delete?' : x?.camp?.signups ? 'Delete its sign-ups too?' : 'Tap again to delete'; return;
     }
     m.hidePopover();
     if (k === 'rename') { V.ren = id; fill(V); }
-    else if (src === 'popup') { try { await popups()[k === 'del' ? 'remove' : 'duplicate'](id); } catch (err) { act.say(err.code === 'signed_out' ? 'Your sign-in ran out. Reload to sign in again.' : err.code === 'full' ? 'There is no room for more pop-ups. Delete some old ones first.' : 'The website could not do that. Try again in a moment.'); } }
+    else if (src in site) { try { await site[src]()[k === 'del' ? 'remove' : 'duplicate'](id); } catch (err) { act.say(err.code === 'signed_out' ? 'Your sign-in ran out. Reload to sign in again.' : err.code === 'full' ? 'There is no room for more. Delete some old ones first.' : 'The website could not do that. Try again in a moment.'); } }
     else { act[k](id); refresh(); }
   });
 
@@ -134,7 +140,7 @@ export function start({ B, KEY, KINDS, ICONS, ago, match, killLogos, host, panel
           ${tpl.map((x, i) => `<button type="button" class="st-card" data-tpl="${esc(x.id)}" style="--i:${i + 1}"><span class="st-art"><span class="dth"></span></span><b>${esc(x.name)}</b><small>${esc(x.note || '')}</small></button>`).join('')}</div></div>`
       : load ? `<div class="st-in">${mode}<section class="st-lib"></section></div>`
       : `<div class="st-in">${mode}<div class="st-q"><h2 tabindex="-1">What are you making?</h2>
-        <div class="st-kinds">${kinds.map((k, i) => `<button type="button" class="st-card" data-go="${k}" style="--i:${i}"><span class="st-art"><span class="dth"></span></span><b>${esc(KINDS[k].n)}</b><small>${esc(KINDS[k].about)}</small></button>`).join('')}</div></div></div>`;
+        <div class="st-kinds"${kinds.length > 4 ? ' data-odd' : ''}>${kinds.map((k, i) => `<button type="button" class="st-card" data-go="${k}" style="--i:${i}"><span class="st-art"><span class="dth"></span></span><b>${esc(KINDS[k].n)}</b><small>${esc(KINDS[k].about)}</small></button>`).join('')}</div></div></div>`;
     back(!kind);   // behind both sides of the toggle
     if (load) { browser(host.querySelector('.st-lib'), { filter: page.slice(6), wide: true, tabs: true, head: 'Designs' }); return; }
     art();
