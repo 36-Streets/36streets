@@ -1,6 +1,7 @@
 /* Homepage pop-ups, made and scheduled in Studio.
    Public:       GET  /api/popups                    { popups: [the one for today] }, or an empty list
                  GET  /api/popups/image/<id>         an uploaded picture
+                 GET  /api/promo?code=WELCOME10      { promo: what that code gives and where }, or null if no pop-up is running it
    Signed in:    GET  /api/studio/login?to=/studio/  Cloudflare Access asks for the sign-in here, then this goes back to Studio
                  GET  /api/studio/popups             everything, for the schedule page
                  PUT  /api/studio/popups/<id>        save one   DELETE removes it
@@ -20,9 +21,19 @@ export const today = (now = Date.now()) => dayFormat.format(now);
 const isDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
 
 /* The one pop-up for a day. When two overlap, the one that starts later wins, then the one switched on last. */
-export function pick(list, day) {
-  return list.filter(p => p.on && p.start <= day && (!p.end || p.end >= day))
-    .sort((a, b) => b.start.localeCompare(a.start) || b.onAt - a.onAt)[0] || null;
+const running = (list, day) => list.filter(p => p.on && p.start <= day && (!p.end || p.end >= day))
+  .sort((a, b) => b.start.localeCompare(a.start) || b.onAt - a.onAt);
+export const pick = (list, day) => running(list, day)[0] || null;
+
+/* What a typed promo code gives, for the cart: the pop-ups running that day are the list of codes, also one that another pop-up covers.
+   Capitals and spaces don't matter. Only what the pop-up itself says goes out. */
+const plain = s => String(s ?? '').normalize('NFC').replace(/\s+/g, '').toUpperCase();
+export function findPromo(list, day, typed) {
+  const code = plain(typed), p = code && running(list, day).find(p => p.data.code?.kind === 'text' && plain(p.data.code.text) === code);
+  if (!p) return null;
+  const o = p.data.offer || {}, words = o.big ? [o.lead, o.big, o.after].filter(Boolean).join(' ') : '';
+  const price = o.now ? `$${o.now}${o.was ? ` instead of $${o.was}` : ''}` : '';
+  return { code: p.data.code.text, where: p.data.code.where, offer: [words, price].filter(Boolean).join(', '), fine: p.data.fine || '', end: p.end || '' };
 }
 
 /* Keep only the fields this type has, as plain text within their limits. */
@@ -70,6 +81,7 @@ export class PopupStore extends DurableObject {
   }
   all() { return this.sql.exec('SELECT body FROM popups').toArray().map(r => JSON.parse(r.body)); }
   live(day) { return pick(this.all(), day); }
+  promo(day, code) { return findPromo(this.all(), day, code); }
 
   // -> { ok, popup } or { error, status }. An error thrown here would reach the caller without its details.
   put(id, d, by, day) {
@@ -180,6 +192,16 @@ export async function popups(request, env) {
   let live = null;
   try { live = await store(env).live(today()); } catch (e) { console.error(`popups: ${e.message}`); } // the homepage just shows none
   return Response.json({ popups: live ? [{ id: `${live.id}-${live.run}`, type: live.type, ...live.data }] : [] }, { headers: { 'cache-control': 'public, max-age=60' } });
+}
+
+export async function promo(request, env) {
+  if (request.method !== 'GET') return new Response(null, { status: 405, headers: { allow: 'GET' } });
+  const code = new URL(request.url).searchParams.get('code') || '';
+  if (!code || code.length > 100) return reply({ promo: null });
+  const { success } = await env.PROMO_LIMIT.limit({ key: request.headers.get('cf-connecting-ip') || 'unknown' });   // no guessing codes
+  if (!success) return reply({ error: 'slow_down' }, 429);
+  try { return reply({ promo: await store(env).promo(today(), code) }); }
+  catch (e) { console.error(`promo: ${e.message}`); return reply({ error: 'unavailable' }, 503); }
 }
 
 export async function studio(request, env) {

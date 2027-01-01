@@ -1,9 +1,9 @@
 /* 36 Streets site Worker: the static site, GET /api/menu (Clover prices, see menu.js), GET /api/instagram (the
-   Instagram wall, see instagram.js), the homepage pop-ups and Studio's schedule page (popups.js), Studio's saved designs (designs.js), the sign-in on Studio's own page (gate.js), a weekly check of the Instagram key, and POST /api/contact, which emails the contact form to the owners.
+   Instagram wall, see instagram.js), the homepage pop-ups, the cart's promo codes and Studio's schedule page (popups.js), Studio's saved designs (designs.js), the sign-in on Studio's own page (gate.js), a weekly check of the Instagram key, and POST /api/contact, which emails the contact form to the owners.
    The inbox address is NOT in this public repo. It is the Worker secret CONTACT_TO (several addresses: separate with commas). */
 import { menu } from './menu.js';
 import { instagram, keyProblem } from './instagram.js';
-import { popups, studio, PopupStore } from './popups.js';
+import { popups, promo, studio, PopupStore } from './popups.js';
 import { designs, designImage, DesignStore } from './designs.js';
 import { studioPage } from './gate.js';
 
@@ -77,6 +77,7 @@ export default {
     if (pathname === '/api/menu') return menu(request, env, ctx);
     if (pathname === '/api/instagram' || pathname.startsWith('/api/instagram/')) return instagram(request, env, ctx);
     if (pathname === '/api/popups' || pathname.startsWith('/api/popups/')) return popups(request, env);
+    if (pathname === '/api/promo') return promo(request, env);
     if (pathname.startsWith('/api/designs/')) return designImage(request, env);
     if (pathname === '/api/studio/designs' || pathname.startsWith('/api/studio/designs/')) return designs(request, env);
     if (pathname.startsWith('/api/studio/')) return studio(request, env);

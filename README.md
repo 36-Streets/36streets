@@ -46,6 +46,12 @@ To add or remove a person later, edit the policy. Someone removed can't save fro
 
 A promo code on a pop-up or a promo is one object, described at `CODE` in `popup/fields.js`: a typed code or a QR code, and whether it works online, in store or both. QR codes are made in the browser by `popup/qr.js`, which the homepage only loads when today's pop-up has one. It only shows the code; the discount itself is set up in Clover.
 
+## Promo codes in the cart
+
+The cart's **Promo code** field asks `/api/promo` (`worker/popups.js`), which knows the typed codes on the pop-ups that are running today. A code that is only on a promo picture or a flyer isn't in that list. An accepted code stays with the cart and shows the pop-up's discount, small print and last day.
+
+Nothing is taken off the subtotal, because checkout isn't connected: the cart tells people to show the code at the counter, or that an online-only code has to wait. When checkout opens, the discount has to be applied there, and the words in `HOW` in `menu/menu.js` have to change.
+
 ## Studio's saved designs
 
 Menus, promos, logo screens and the pictures uploaded for them are kept on the website too, by `worker/designs.js` in a Durable Object of its own, behind the same sign-in. There is nothing extra to set up.
