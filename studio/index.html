@@ -490,6 +490,16 @@ textarea.fi{resize:vertical;line-height:1.4}
 .cell .chd{min-height:2.45em}
 .cell .ds{min-height:2.15em}
 .cell .ph{min-width:0}
+/* featured card on tall frames (Billy, Dec 31): the card is wide, so it lies on its side: picture left, name, description and prices right */
+@container (aspect-ratio < 1.3){
+  .feat.n1 .fcell{display:grid;grid-template:1fr auto auto auto 1fr/minmax(0,.9fr) minmax(0,1.1fr);gap:0 1.3em;padding:1em 1.6em 1em 1em}
+  .feat.n1 .fcell,.feat.n1 .fcell.long{font-size:min(1.45em,3.2cqw)}   /* capped by the frame: a tall TV's menu type is too big for half a card; 3.2 still keeps its description over the TV floor */
+  .feat.n1 .fcell .chd{display:contents}
+  .feat.n1 .fcell .ph{grid-area:1/1/-1/2;margin:0;align-items:center}.feat.n1 .fcell .ph img{object-position:50% 50%}
+  .feat.n1 .fcell .nm{grid-area:2/2;font-size:1.35em;text-wrap:balance}
+  .feat.n1 .fcell .ds{grid-area:3/2;text-align:left;min-height:0;margin-top:.5em;text-wrap:pretty}
+  .feat.n1 .fcell .prs{grid-area:4/2;flex-direction:row;justify-content:flex-start;align-items:baseline;gap:1.2em;margin-top:.7em;font-size:1.1em}
+}
 .fs{position:fixed;inset:0;z-index:50;background:#111;display:flex;align-items:center;justify-content:center;gap:0}
 .fs[hidden]{display:none}
 .fs .fw{box-shadow:none;border-radius:0}
