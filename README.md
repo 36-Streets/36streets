@@ -35,12 +35,14 @@ Made and scheduled in Studio (`/studio/`, **Website pop-up**). `worker/popups.js
 
 Sign-in is Cloudflare Access, which emails a one-time code. Until it is set up, nobody can save a pop-up, and Studio's other designs stay in the browser they were made in. In the Cloudflare dashboard:
 
-1. Open **Zero Trust** and choose a team name if there isn't one.
+1. Open **Zero Trust** and choose a team name if there isn't one. Under **Integrations > Identity providers**, add **One-time PIN**; new accounts don't have it.
 2. Under **Access controls > Applications**, add a **self-hosted** application for `36streetsofficial.com` with the path `api/studio`. Leave the rest of the site out of it.
-3. Give it an **Allow** policy that lists the email addresses of the people who may use Studio, with **One-time PIN** as the login method.
+3. Give it an **Allow** policy that lists the email addresses of the people who may use Studio, with **One-time PIN** as the only login method.
 4. On the `36streets` Worker, under **Settings > Variables and secrets**, add `ACCESS_TEAM` (such as `yourteam.cloudflareaccess.com`) and `ACCESS_AUD` (the application's **Application Audience (AUD) Tag**).
 
-To add or remove a person later, edit the policy. Pull request previews have no sign-in and their own empty storage, so anyone with a preview's address can try things there without touching the real ones.
+`/studio/` itself asks for the sign-in too (`worker/gate.js`). Signing in leaves a cookie that opens the page until the sign-in ends; saving still relies on Access alone. Don't add `/studio` to the Access application: TVs play their links at `/studio/tv`, which has to open without a sign-in and only shows the design in the link. This keeps visitors out of the tool, but its code is public in this repo.
+
+To add or remove a person later, edit the policy. Someone removed can't save from then on, but the page itself may keep opening for them until their sign-in ends. Pull request previews have no sign-in and their own empty storage, so anyone with a preview's address can try things there without touching the real ones.
 
 A promo code on a pop-up or a promo is one object, described at `CODE` in `popup/fields.js`: a typed code or a QR code, and whether it works online, in store or both. QR codes are made in the browser by `popup/qr.js`, which the homepage only loads when today's pop-up has one. It only shows the code; the discount itself is set up in Clover.
 
