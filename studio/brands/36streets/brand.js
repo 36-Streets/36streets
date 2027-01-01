@@ -110,6 +110,9 @@ const SHORT = {
   pictures: '../menu/',
   menu: {
     live: '/api/menu', register: 'Clover', shops: [['lyn', 'Lynnwood'], ['kir', 'Kirkland']],
+    // "Filter by" in every menu picker. Ids are the shops' own, or the other places worker/menu-map.js finds in the register's labels
+    places: [['kir', 'In-store Kirkland'], ['lyn', 'In-store Lynnwood'], ['online', 'Online'], ['catering', 'Catering']],
+    soldAt: i => i.cat === 'catering' ? ['catering'] : [...i.locs, 'online'],   // for items without a label: what the website's own menu and cart do
     // names and prices Studio carried before it followed the menu (Dec 2026), so designs saved back then update too. Don't change these.
     shipped: {
       'trung': ['Egg Coffee', [['12oz', 6], ['16oz', 6.75]]],

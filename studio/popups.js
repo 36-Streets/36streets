@@ -9,7 +9,7 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
   const C = B.popups, $ = id => document.getElementById(id), box = $('ppBox'), stage = $('ppStage');
   const { TYPES, PLACES, missing } = await import(new URL(C.fields, document.baseURI));
   const ic = n => `<span class="ic">${ICONS[n]}</span>`;
-  const P = { state: 'loading', list: [], today: '', who: '', cur: null, saved: null, busy: false, err: '', on: new Set(), stash: {}, base: {}, pool: {}, sample: new Map(), wiped: null, edit: '', sel: '' };
+  const P = { place: '', state: 'loading', list: [], today: '', who: '', cur: null, saved: null, busy: false, err: '', on: new Set(), stash: {}, base: {}, pool: {}, sample: new Map(), wiped: null, edit: '', sel: '' };
 
   /* ---------- server ---------- */
   class Problem extends Error { constructor(code) { super(code); this.code = code; } }
@@ -102,8 +102,9 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
     }
   }
 
+  const filter = () => B.menuLive?.filter(P.place, 'popup') || '';   // the same "Filter by" as the other editors
   // a price can be filled in from the live menu; it is a copy, so it stays as it is until someone changes it
-  const fromMenu = at => { const l = B.menuPrices?.() || []; return l.length ? `<select class="fi" data-menu ${at} aria-label="Fill in a price from the menu"><option value="">Fill in from the menu…</option>${l.map(([n, v]) => `<option value="${esc(v)}">${esc(n)}, $${esc(v)}</option>`).join('')}</select>` : ''; };
+  const fromMenu = at => { const l = B.menuLive?.list(P.place) || []; return l.length || P.place ? `${filter()}<select class="fi" data-menu ${at} aria-label="Fill in a price from the menu"><option value="">Fill in from the menu…</option>${l.map(([n, v]) => `<option value="${esc(v)}">${esc(n)}, $${esc(v)}</option>`).join('')}</select>` : ''; };
   const whole = (f, v) => f.photo && (v || []).find(p => p.full), tally = (f, v) => whole(f, v) ? '' : `${v?.length || 0}/${f.max}`;   // an uploaded photo that fills its part of the card
   function bodyHtml(f) {
     const v = P.cur.data[f.k], at = `data-f="${f.k}"`;
@@ -139,8 +140,9 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
           ${C.photos?.length ? `<details${P.more ? ' open' : ''}><summary>Use a shop photo</summary><div class="pgrid wide">${C.photos.map(([s, n]) => `<button type="button" data-a="photo" ${at} data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${v?.src === s}"><img src="${esc(s)}" alt="" loading="lazy"></button>`).join('')}</div></details>` : ''}`;
     }
     if (f.kind === 'pictures') {
-      const pics = ITEMS.filter(i => i.img).map(i => [new URL(i.url, document.baseURI).pathname, i.en]), l = v || [], most = l.length >= f.max;
-      const whole = f.photo && l.find(p => p.full), menu = shut => `<details${P.more ? ' open' : ''}><summary>${whole ? 'Use menu pictures instead' : 'Use a menu picture'}</summary><div class="pgrid">${pics.map(([s, n]) => { const on = l.some(p => p.src === s); return `<button type="button" data-a="pic" ${at} data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${on}"${shut && !on ? ' disabled' : ''}><img src="${esc(s)}" alt="" loading="lazy"></button>`; }).join('')}</div></details>`;
+      const l = v || [], most = l.length >= f.max, path = i => new URL(i.url, document.baseURI).pathname;
+      const pics = ITEMS.filter(i => i.img && (!P.place || B.menuLive.soldAt(i.id, P.place) || l.some(p => p.src === path(i)))).map(i => [path(i), i.en]);
+      const whole = f.photo && l.find(p => p.full), menu = shut => `<details${P.more ? ' open' : ''}><summary>${whole ? 'Use menu pictures instead' : 'Use a menu picture'}</summary>${filter()}<div class="pgrid">${pics.map(([s, n]) => { const on = l.some(p => p.src === s); return `<button type="button" data-a="pic" ${at} data-v="${esc(s)}" data-n="${esc(n)}" aria-label="${esc(n)}" title="${esc(n)}" aria-pressed="${on}"${shut && !on ? ' disabled' : ''}><img src="${esc(s)}" alt="" loading="lazy"></button>`; }).join('')}</div></details>`;
       if (whole) return `${aim(whole)}
           ${row('Shows', field(`${at} data-i="0"`, whole.alt, 120, 'What the photo shows', 'For people who can’t see it'))}
           <div class="prow"><button type="button" class="add" data-a="upload" ${at}>${ic('plus')}Upload another</button><button type="button" class="add" data-a="nopic" ${at} data-i="0">Remove</button></div>${menu()}`;
@@ -430,6 +432,11 @@ export async function start({ B, BASE, ITEMS, ICONS, toast, shrinkImage, onTab, 
   for (const el of [box, stage]) el.addEventListener('click', e => { const b = e.target.closest('[data-a],[data-add],[data-cut]'); if (!b) return; if (b.dataset.add || b.dataset.cut) extra(b.dataset.add || b.dataset.cut, !!b.dataset.add); else clickAct[b.dataset.a]?.(b, e); });
   let tm = 0;
   box.addEventListener('input', e => {
+    if (e.target.dataset.mf) {   // every picker on the page follows it
+      e.stopImmediatePropagation(); const k = e.target.closest('[data-part]').dataset.part; P.place = e.target.value;
+      for (const n of new Set([...box.querySelectorAll('[data-mf]')].map(m => m.closest('[data-part]').dataset.part))) { P.more = !!box.querySelector(`[data-part="${n}"] details[open]`); redo(n); P.more = false; }
+      box.querySelector(`[data-part="${k}"] [data-mf]`)?.focus({ preventScroll: true }); return;
+    }
     if (e.target.matches('[data-menu]')) {   // hand the picked price to the box above it, as if it had been typed
       e.stopImmediatePropagation(); const t = e.target, i = t.parentElement.querySelector('input.fi'); if (!t.value || !i) return;
       i.value = t.value; t.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return;

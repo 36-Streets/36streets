@@ -225,7 +225,7 @@ textarea.fi{resize:vertical;line-height:1.4}
 .pimf{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pimf .fi{font-size:13px;min-height:34px;padding:6px 8px}
 .rng{display:grid;grid-template-columns:auto 1fr 40px;gap:8px;align-items:center;font-size:12px;color:var(--mute)}.rng input{width:100%}.rng output{text-align:right}
 .szp{font-variant-numeric:tabular-nums}
-.pnote{margin:4px 0 0;font-size:12px;line-height:1.45;color:var(--mute)}.szr>.pnote{grid-column:1/-1;margin:-1px 0 5px}.szr>.pnote:empty{display:none}
+.mf{margin-bottom:8px}#libFilter .mf{margin:0 0 12px}.mf+.pnote{margin:-4px 0 12px}.pnote{margin:4px 0 0;font-size:12px;line-height:1.45;color:var(--mute)}.szr>.pnote{grid-column:1/-1;margin:-1px 0 5px}.szr>.pnote:empty{display:none}
 .pnote button{border:0;background:none;padding:4px 2px;margin:-4px 0;font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;cursor:pointer}
 #shopBox{display:grid;gap:6px;margin:0 0 12px}#shopBox:empty{display:none}
 .so{font:700 .8em/1.05 var(--fb);display:inline-block;width:min-content;text-align:right;vertical-align:middle}
@@ -644,7 +644,7 @@ html.lib-drag{user-select:none;-webkit-user-select:none}.frame .mvsrc{opacity:.2
       <div id="libView">
         <div class="phd"><h2>Media</h2><button type="button" class="plus" id="libadd" aria-label="Upload pictures" title="Upload pictures"><span class="ic" data-i="plus"></span></button></div>
         <p class="hint">Drag a picture onto the board: onto an item or product to swap its picture, anywhere else to add it. Click one to see or edit its details.</p>
-        <label class="psrch"><span class="ic" data-i="search"></span><input type="search" class="psi" data-s="lib" placeholder="Search media" aria-label="Search media" autocomplete="off" spellcheck="false"></label><p class="snone" data-sn="lib" hidden>No pictures match.</p><div id="libList"></div>
+        <label class="psrch"><span class="ic" data-i="search"></span><input type="search" class="psi" data-s="lib" placeholder="Search media" aria-label="Search media" autocomplete="off" spellcheck="false"></label><p class="snone" data-sn="lib" hidden>No pictures match.</p><div id="libFilter"></div><div id="libList"></div>
       </div>
       <div id="assetView" class="ev" hidden></div>
       <input type="file" id="libfile" accept="image/*" multiple hidden>
@@ -751,7 +751,7 @@ const PICS = B.pictures || BASE, picUrl = img => `${PICS}${img}.webp`;   // prod
 const ITEMS = B.items.map(i => ({...i, url: i.img ? picUrl(i.img) : ''}));
 const BY = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 const LM = menuLive(B, BY, `studio-v1-${BID}`);   // live names, prices and sold-out marks (menu-live.js)
-B.menuPrices = () => LM.list();   // for the Pop-ups page
+B.menuLive = LM;   // for the Pop-ups page
 
 // formats: pixel size and safe area (top/bottom in % of height, sides in % of width)
 const FMTS = [
@@ -1923,10 +1923,21 @@ const lead = (x, cls = '') => `<span class="al-lead ${cls}">${thumb(x) ? `<img s
 const priceLine = x => x.sz.map(z => ((x.sz.length > 1 || z[0]) && z[0] ? z[0] + ' ' : '') + (money(z[1]) || '–')).join('  ·  ');
 const itemNote = x => !LM.sells(S, x) ? `Not sold in ${LM.shopName(S)}  ·  ` : x.sz.length && x.sz.every(z => LM.sold(S, x.id, z[0])) ? 'Sold out  ·  ' : x.sz.some(z => LM.sold(S, x.id, z[0])) ? 'Partly sold out  ·  ' : '';
 /* whose prices the open design shows, on the Menu items panel and the promo panel */
-const shopHtml = () => { if (!LM.on || LM.SHOPS.length < 2) return ''; const t = LM.at();
-  return `<label class="fl shopf">Prices for<select class="fi" data-a="shop">${LM.SHOPS.map(([k, n]) => `<option value="${k}"${k === S.shop ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-    <p class="pnote">${LM.linked(S) ? `Following ${esc(LM.register)}, last checked ${new Date(t).toLocaleString([], Date.now() - t > 72e6 ? {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'} : {hour: 'numeric', minute: '2-digit'})}.` : `${esc(LM.register)} can’t be reached, so these are the website’s written prices.`}</p>`; };
+const shopHtml = () => { if (!LM.on || LM.SHOPS.length < 2) return ''; const t = LM.at();   // a shop picked under Filter by brings its own prices
+  return `${LM.isShop(LM.place(S)) ? '' : `<label class="fl shopf">Prices for<select class="fi" data-a="shop">${LM.SHOPS.map(([k, n]) => `<option value="${k}"${k === S.shop ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`}
+    <p class="pnote">${LM.linked(S) ? `Following ${esc(LM.register)}${LM.isShop(LM.place(S)) ? `, ${esc(LM.shopName(S))}` : ''}, last checked ${new Date(t).toLocaleString([], Date.now() - t > 72e6 ? {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'} : {hour: 'numeric', minute: '2-digit'})}.` : `${esc(LM.register)} can’t be reached, so these are the website’s written prices.`}</p>`; };
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.a === 'shop') { S.shop = e.target.value; LM.sync(S); changed(); libUI(); if (S.type === 'promo') promoUI(); document.querySelector('.pn:not([hidden]) [data-a="shop"]')?.focus(); } });
+/* "Filter by": one choice per design, so a board only shows what is sold there and every picker in that design lists the same items */
+function setPlace(p) {
+  const was = {place: S.place, shop: S.shop, on: null};
+  if (p) S.place = p; else delete S.place;
+  if (LM.isShop(p)) S.shop = p; LM.sync(S);
+  const own = S.items.filter(x => BY[x.id] && LM.soldAt(x.id, p));
+  if (p && S.type === 'menu' && own.length && !own.some(x => x.on)) { own.forEach(x => { x.on = true; }); was.on = own; }   // an empty board starts with everything sold there
+  const all = () => { changed(); libUI(); if (S.type === 'promo') promoUI(); if (editId) renderEditor(); };
+  all(); if (was.on) toast(`Added the ${own.length} item${own.length > 1 ? 's' : ''} sold there.`, () => { was.on.forEach(x => { x.on = false; }); if (was.place) S.place = was.place; else delete S.place; S.shop = was.shop; LM.sync(S); all(); });
+}
+document.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.mf; if (!k || k === 'popup') return; setPlace(e.target.value); document.querySelector(`[data-mf="${k}"]`)?.focus({preventScroll: true}); });
 // under each size in the item editor: where its price comes from, and the way back to the menu's price
 const priceSrc = (x, z, k) => { const s = LM.source(S, x.id, z), so = LM.sold(S, x.id, z[0]) ? ' Sold out right now.' : '';
   return !s ? '' : s === 'register' ? `From ${esc(LM.register)}, ${esc(LM.shopName(S))}.${so}` : s === 'website' ? `Website price. ${esc(LM.register)} has no match for this size.` : `Your price. The menu says $${money(LM.price(S, x.id, z[0]))}.${so} <button type="button" data-a="szuse" data-k="${k}">Use it</button>`; };
@@ -2137,11 +2148,11 @@ addm.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === '
 
 /* ---------- menu items: groups the owner can rename, reorder, add and delete; items drag between them ---------- */
 function itemsUI(entrance = false) {
-  $('shopBox').innerHTML = shopHtml();
+  $('shopBox').innerHTML = LM.filter(LM.place(S), 'items', true) + shopHtml();
   let html = '';
   S.cats.forEach((g, gi) => {
-    const its = S.items.filter(x => x.cat === g.id);
-    html += `<li class="gh" data-g="${g.id}"><input class="gni" value="${esc(g.n)}" aria-label="Group name" data-a="gn"><span class="cnt" title="shown / total">${its.filter(shown).length}/${its.length}</span>` +
+    const its = S.items.filter(x => x.cat === g.id), here = its.filter(x => LM.soldAt(x.id, LM.place(S)));
+    html += `<li class="gh" data-g="${g.id}"><input class="gni" value="${esc(g.n)}" aria-label="Group name" data-a="gn"><span class="cnt" title="shown / total">${here.filter(shown).length}/${here.length}</span>` +
       `<button type="button" class="ib" data-a="gup" aria-label="Move group up"${gi ? '' : ' disabled'}>${ic('up')}</button>` +
       `<button type="button" class="ib" data-a="gdn" aria-label="Move group down"${gi < S.cats.length - 1 ? '' : ' disabled'}>${ic('down')}</button>` +
       `<button type="button" class="ib" data-a="gdel" aria-label="Delete group"${its.length ? ' disabled title="Move its items to another group first"' : ' title="Delete group"'}>${ic('bin')}</button></li>`;
@@ -2161,7 +2172,7 @@ function itemsUI(entrance = false) {
   $('items').innerHTML = html;
   for (const li of $('items').querySelectorAll('.row')) swipeRow(li, () => removeItem(li.dataset.id));
   AL.sync(entrance);
-  if (document.querySelector('.psi[data-s="items"]')?.value) applySearch('items');
+  applySearch('items');
 }
 const find = el => { const li = el.closest('.row'); return li && S.items.find(x => x.id === li.dataset.id); };
 const newGroup = () => { const g = {id: 'g' + Date.now().toString(36), n: 'New group'}; S.cats.push(g); return g; };
@@ -2336,19 +2347,22 @@ function codeHtml() {   // the same controls as a pop-up's promo code
     seg('cwhere', 'Works', c.where, [['both', 'Both'], ['online', 'Online'], ['shop', 'In store']]) + line('clead', 'Line above', c.lead, 24, 'Leave empty for none') +
     `<p class="hint" data-sec="code">This shows the code. Set up the discount itself in ${esc(B.menu?.register || 'your register')}.</p>`);
 }
+const nextProd = used => S.items.find(x => (LM.place(S) ? LM.sells(S, x) : shown(x)) && base(x).img && !used.includes(x.id));   // what Add a product starts with
 function promoUI() {
   const P = S.promo, t = PT[P.tpl], list = promoImgs(), all = S.promo.imgs[P.tpl];
-  const opts = (sel) => S.items.filter(x => !S.gone.includes(x.id) && (x.src || base(x).img)).map(x => `<option value="${x.id}"${x.id === sel ? ' selected' : ''}>${esc(x.en || base(x).en)}</option>`).join('');
+  const opts = (sel) => S.items.filter(x => !S.gone.includes(x.id) && (x.src || base(x).img) && (x.id === sel || LM.soldAt(x.id, LM.place(S)))).map(x => `<option value="${x.id}"${x.id === sel ? ' selected' : ''}>${esc(x.en || base(x).en)}</option>`).join('');
   $('promoBox').innerHTML = `
     <label class="fl" data-sec="head">Headline<input class="fi" data-pa="head" value="${esc(P.head)}" placeholder="${P.tpl === 'headline' ? 'e.g. Coffee Flight' : 'Optional, e.g. New this week'}"></label>
     <label class="fl" data-sec="sub">Subhead<input class="fi" data-pa="sub" value="${esc(P.sub)}" placeholder="Optional, e.g. Three coffees, one tray"></label>
     <label class="fl" data-sec="price">Price stamp<div class="szr pr1"><span class="cur">$</span><input class="fi" data-pa="price" value="${esc(money(P.price))}" inputmode="decimal" placeholder="Optional"></div></label>
+    <div data-sec="price">${LM.filter(LM.place(S), 'price')}</div>
     <label class="fl" data-sec="price">Price comes from<select class="fi" data-pa="from"><option value="">What I type</option>${S.items.filter(x => BY[x.id] && (LM.sells(S, x) || (P.from && P.from.id === x.id))).map(x => BY[x.id].sizes.map(([z]) => `<option value="${x.id}|${esc(z)}"${P.from && P.from.id === x.id && P.from.size === z ? ' selected' : ''}>${esc(x.en)}${isSize(z) ? ' ' + esc(z) : ''}, $${money(LM.price(S, x.id, z))}</option>`).join('')).join('')}</select></label>
     <div data-sec="price">${shopHtml()}</div>
     ${codeHtml()}
     <label class="tog" data-sec="tag"><span>Brand line (${esc((B.tagline || []).map(p => p.join(' ')).join(' · '))})</span><input type="checkbox" data-pa="tag" role="switch"${P.tag ? ' checked' : ''}><i></i></label>
     <div class="fonly" data-sec="logo"><p class="lab">Logo</p><div class="seg">${[['stack', 'Stacked, centred'], ['corner', 'Side by side, top-left']].map(([v, n]) => `<button type="button" data-pa="logo" data-v="${v}" aria-pressed="${P.logo === v}">${n}</button>`).join('')}</div></div>
     <h3 data-sec="prods">Products <small class="cnt">${list.length} of ${t.max}</small></h3>
+    <div data-sec="prods">${LM.filter(LM.place(S), 'prods')}</div>
     <div class="pims">${list.map((p, k) => { const pc = promoPic(p); return `<div class="pim" data-sec="prod:${k}">
       <div class="pimh">${pc.src ? `<img src="${pc.src}" alt="">` : '<span class="noimg"></span>'}<select class="fi" data-pa="pid" data-k="${k}" aria-label="Product ${k + 1}">${p.src ? '<option value="" selected>Own picture</option>' : ''}${opts(p.src ? '' : p.id)}</select>
         <button type="button" class="ib" data-pa="pup" data-k="${k}" title="Upload a picture" aria-label="Upload a picture for product ${k + 1}">${ic('image')}</button>
@@ -2380,7 +2394,7 @@ $('promoBox').addEventListener('click', e => {
   const b = e.target.closest('button[data-pa]'); if (!b) return;
   const a = b.dataset.pa, P = S.promo, L = S.promo.imgs[P.tpl], k = +b.dataset.k;
   if (a === 'pdel' && L.length > 1) L.splice(k, 1);
-  if (a === 'padd' && L.length < PT[P.tpl].max) { const used = L.map(p => p.id); const nx = S.items.find(x => shown(x) && base(x).img && !used.includes(x.id)); L.push({id: nx ? nx.id : L[0].id, sc: 1}); }
+  if (a === 'padd' && L.length < PT[P.tpl].max) { const used = L.map(p => p.id); const nx = nextProd(used); L.push({id: nx ? nx.id : L[0].id, sc: 1}); }
   if (a === 'pup') { pupFor = k; $('pfile').click(); return; }
   if (a === 'logo') { P.logo = b.dataset.v; syncUI(); }
   if (a === 'cup') { pupFor = 'code'; $('pfile').click(); return; }
@@ -2469,7 +2483,7 @@ function addPart(b) {
   else if (b === 'price') { const id = (promoImgs()[0] || {}).id; if (id && BY[id]) { P.from = {id, size: BY[id].sizes[0][0]}; LM.sync(S); } else P.price = 6; }
   else if (b === 'tag') P.tag = true;
   else if (b === 'code') { codeOn(true); if (!codeOf()) Object.assign(P.code, {kind: 'text', text: 'WELCOME10', lead: CLEAD.text}); }
-  else if (b === 'prod') { const used = L.map(p => p.id), nx = S.items.find(x => shown(x) && base(x).img && !used.includes(x.id)); L.push({id: nx ? nx.id : L[0].id, sc: 1}); b = 'prod:' + (L.length - 1); }
+  else if (b === 'prod') { const used = L.map(p => p.id), nx = nextProd(used); L.push({id: nx ? nx.id : L[0].id, sc: 1}); b = 'prod:' + (L.length - 1); }
   else if (b === 'bump.head') S.bump.head = S.bump.style === 'line' ? 'Open until 9 tonight' : 'Back in a moment';
   else if (b === 'bump.sub') S.bump.sub = 'Open until 9 tonight';
   save(); if (S.type === 'promo') promoUI(); else bumpUI();
@@ -2677,10 +2691,10 @@ function libUI() {
   const tile = a => `<button type="button" class="ltile" data-aid="${esc(a.id)}" aria-label="${esc(a.en || 'Untitled picture')}. Drag onto the board, or open its details"><span class="th"><img src="${a.src}" alt="" draggable="false"></span><b>${esc(a.en || 'Untitled')}</b><small>${esc(a.kind === 'product' ? szText(a.sz) || 'Product' : 'Picture')}</small></button>`;
   let h = `<h3>Your uploads <small>${own.length || ''}</small></h3>` + (own.length ? `<div class="lgrid">${own.map(tile).join('')}</div>` : `<button type="button" class="lempty" data-a="up">${ic('plus')} Upload your own photos</button>`);
   for (const c of Object.keys(CATS)) {
-    const its = ITEMS.filter(i => i.img && i.cat === c);
+    const its = ITEMS.filter(i => i.img && i.cat === c && LM.soldAt(i.id, LM.place(S)));
     if (its.length) h += `<h3>${esc(CATS[c][0])} <small>${its.length}</small></h3><div class="lgrid">${its.map(i => tile(assetOf('b:' + i.id))).join('')}</div>`;
   }
-  L.innerHTML = h; applySearch('lib');
+  L.innerHTML = h; $('libFilter').innerHTML = LM.filter(LM.place(S), 'lib'); applySearch('lib');
   if (assetId && !$('assetView').hidden) { if (assetOf(assetId)) assetUI(); else closeAsset(); }
 }
 // details view: takes over the Library panel, like the item editor
@@ -2925,18 +2939,18 @@ function applySearch(k) {
   }
   if (k === 'lib') { const e = document.querySelector('#libList .lempty'); if (e) { e.classList.toggle('fhide', q.length > 0); const h = e.previousElementSibling; if (h && h.tagName === 'H3') h.classList.toggle('fhide', q.length > 0); any ||= !q.length; } }
   if (k === 'items') {
-    const tr = $('items'); let gh = null, gn = 0;
-    const close = () => { if (gh) gh.classList.toggle('fhide', q.length > 0 && !gn); };
+    const tr = $('items'), p = LM.place(S); let gh = null, gn = 0, tot = 0;
+    const close = () => { if (gh) gh.classList.toggle('fhide', !gn && (q.length > 0 || (!!p && tot > 0))); };   // a group that is really empty stays, to drag into
     for (const li of tr.children) {
-      if (li.classList.contains('gh')) { close(); gh = li; gn = 0; continue; }
+      if (li.classList.contains('gh')) { close(); gh = li; gn = tot = 0; continue; }
       if (li.classList.contains('empty')) { li.classList.toggle('fhide', q.length > 0); continue; }
       if (!li.classList.contains('row')) continue;
-      const x = S.items.find(i => i.id === li.dataset.id), ok = !q.length || hit(q, x ? [x.en, base(x).desc, priceLine(x), (S.cats.find(c => c.id === x.cat) || {}).n].join(' ') : li.textContent);
+      const x = S.items.find(i => i.id === li.dataset.id), ok = (!x || LM.soldAt(x.id, p)) && (!q.length || hit(q, x ? [x.en, base(x).desc, priceLine(x), (S.cats.find(c => c.id === x.cat) || {}).n].join(' ') : li.textContent)); tot++;
       li.classList.toggle('fhide', !ok); gn += ok; any ||= ok;
     }
     close(); AL.sync(false);
   }
-  const no = document.querySelector(`.snone[data-sn="${k}"]`); if (no) no.hidden = !q.length || any;
+  const no = document.querySelector(`.snone[data-sn="${k}"]`); if (no) no.hidden = any || !(q.length || (k === 'items' && LM.place(S)));
 }
 document.querySelectorAll('.psi').forEach(i => {
   i.addEventListener('input', () => applySearch(i.dataset.s));
@@ -3284,7 +3298,7 @@ const redo = () => {
 let askedAt = 0;
 const ask = () => {
   if (!LM.on || document.hidden || Date.now() - askedAt < 60e3) return; askedAt = Date.now();
-  LM.load().then(ch => { if (ch) redo(); else if (!$('shopBox').contains(document.activeElement)) $('shopBox').innerHTML = shopHtml(); }).catch(() => {});
+  LM.load().then(ch => { if (ch) redo(); else if (!$('shopBox').contains(document.activeElement)) $('shopBox').innerHTML = LM.filter(LM.place(S), 'items', true) + shopHtml(); }).catch(() => {});
 };
 Promise.all([fonts, logo, arReady, libReady, tvP]).catch(() => {}).then(([, , , , tv]) => { if (tv) { LM.load().catch(() => {}).then(() => { LM.sync(S); tvPlay(); }); return; } if (/\/tv$/.test(location.pathname)) { location.replace('./'); return; } boot().then(() => { ask(); setInterval(ask, 5 * 60e3); document.addEventListener('visibilitychange', ask); }); });
 async function boot() {
